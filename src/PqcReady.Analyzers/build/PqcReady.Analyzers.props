@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <PqcReadyProfile Condition="'$(PqcReadyProfile)' == ''">quantum-vulnerable</PqcReadyProfile>
+  </PropertyGroup>
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)../profiles/$(PqcReadyProfile).globalconfig"
+                               Condition="Exists('$(MSBuildThisFileDirectory)../profiles/$(PqcReadyProfile).globalconfig')" />
+  </ItemGroup>
+</Project>

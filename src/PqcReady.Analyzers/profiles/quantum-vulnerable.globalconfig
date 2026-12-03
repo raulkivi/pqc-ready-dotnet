@@ -1,0 +1,15 @@
+# Default profile: severities match the analyzers' built-in defaults.
+# Package-shipped levels sit below the consumer's (100) so a consumer's own config wins.
+is_global = true
+global_level = 50
+
+dotnet_diagnostic.PQC001.severity = warning
+dotnet_diagnostic.PQC002.severity = warning
+dotnet_diagnostic.PQC003.severity = warning
+dotnet_diagnostic.PQC004.severity = warning
+dotnet_diagnostic.PQC010.severity = suggestion
+dotnet_diagnostic.PQC011.severity = silent
+dotnet_diagnostic.PQC012.severity = warning
+dotnet_diagnostic.PQC013.severity = silent
+dotnet_diagnostic.PQC020.severity = silent
+dotnet_diagnostic.PQC021.severity = warning

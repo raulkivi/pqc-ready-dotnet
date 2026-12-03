@@ -14,3 +14,18 @@ Last changed: 2026-12-03 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 | [PQC013](PQC013.md) | AES key below 256 bits | not CNSA 2.0 | hidden | warning |
 | [PQC020](PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
 | [PQC021](PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | warning | warning |
+
+## Profiles
+
+Select a profile with the `PqcReadyProfile` MSBuild property in the consuming project:
+
+```xml
+<PropertyGroup>
+  <PqcReadyProfile>cnsa2-strict</PqcReadyProfile>
+</PropertyGroup>
+```
+
+- `quantum-vulnerable` (default): the "Default profile" column above.
+- `cnsa2-strict`: the `cnsa2-strict` column above.
+
+The profile ships as a `.globalconfig` at level 50. A consumer's own `.editorconfig` or `.globalconfig` (level 100 by default) overrides it.
