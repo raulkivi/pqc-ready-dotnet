@@ -49,6 +49,75 @@ public class DiagnosticPropertiesTests
             (P.Algorithm, "RSA"),
             (P.Classification, nameof(Classification.QuantumVulnerable)));
 
+    private const string Request = "var r = new CertificateRequest(\"CN=a\", {0}, HashAlgorithmName.SHA256, {1});";
+    private const string RsaPadding = "RSASignaturePadding.Pkcs1";
+
+    [Theory]
+    [InlineData("var k = RSA.Create(3072);", "3072")]
+    [InlineData("var k = new RSACryptoServiceProvider(2048);", "2048")]
+    [InlineData("var k = DSA.Create(2048);", "2048")]
+    [InlineData("var k = RSA.Create(); k.KeySize = 4096;", "4096")]
+    public async Task Pqc001_carries_a_constant_key_size(string body, string bits) =>
+        AssertProperties(
+            await PropertiesOf<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(RuleIds.PQC001, body, Net80),
+            (P.KeySizeBits, bits));
+
+    [Theory]
+    [InlineData("var k = RSA.Create();")]
+    [InlineData("var k = RSA.Create(); k.KeySize = 2048; k.KeySize = 3072;")]
+    [InlineData("int n = Environment.ProcessorCount; var k = RSA.Create(n);")]
+    public async Task Pqc001_without_a_constant_key_size_has_no_key_size_property(string body)
+    {
+        var properties = await PropertiesOf<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(RuleIds.PQC001, "using System; " + body, Net80);
+        Assert.False(properties.ContainsKey(P.KeySizeBits));
+    }
+
+    [Fact]
+    public async Task Pqc001_carries_the_curve_of_an_ecdsa_creation() =>
+        AssertProperties(
+            await PropertiesOf<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(RuleIds.PQC001, "var e = ECDsa.Create(ECCurve.NamedCurves.nistP384);", Net80),
+            (P.Curve, "P-384"));
+
+    [Fact]
+    public async Task Pqc001_without_a_curve_has_no_curve_property()
+    {
+        var properties = await PropertiesOf<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(RuleIds.PQC001, "var e = ECDsa.Create();", Net80);
+        Assert.False(properties.ContainsKey(P.Curve));
+    }
+
+    [Fact]
+    public async Task Pqc002_carries_the_key_size_of_a_local_rsa_key() =>
+        AssertProperties(
+            await PropertiesOf<QuantumVulnerableCertificateKeyAnalyzer>(
+                RuleIds.PQC002, "using var rsa = RSA.Create(2048); " + string.Format(Request, "rsa", RsaPadding), Net80),
+            (P.Algorithm, "RSA"),
+            (P.KeySizeBits, "2048"));
+
+    [Fact]
+    public async Task Pqc002_carries_the_curve_of_a_local_ecdsa_key() =>
+        AssertProperties(
+            await PropertiesOf<QuantumVulnerableCertificateKeyAnalyzer>(
+                RuleIds.PQC002, "using var key = ECDsa.Create(ECCurve.NamedCurves.nistP384); " + "var r = new CertificateRequest(\"CN=a\", key, HashAlgorithmName.SHA384);", Net80),
+            (P.Algorithm, "ECDSA"),
+            (P.Curve, "P-384"));
+
+    [Fact]
+    public async Task Pqc002_carries_the_key_size_of_an_inline_key() =>
+        AssertProperties(
+            await PropertiesOf<QuantumVulnerableCertificateKeyAnalyzer>(
+                RuleIds.PQC002, string.Format(Request, "RSA.Create(3072)", RsaPadding), Net80),
+            (P.KeySizeBits, "3072"));
+
+    [Theory]
+    [InlineData("var rsa = RSA.Create();")]
+    [InlineData("var rsa = RSA.Create(2048); rsa = RSA.Create(4096);")]
+    public async Task Pqc002_with_an_unknown_key_size_has_no_key_size_property(string declaration)
+    {
+        var properties = await PropertiesOf<QuantumVulnerableCertificateKeyAnalyzer>(
+            RuleIds.PQC002, declaration + " " + string.Format(Request, "rsa", RsaPadding), Net80);
+        Assert.False(properties.ContainsKey(P.KeySizeBits));
+    }
+
     [Fact]
     public async Task Pqc003_carries_the_algorithm() =>
         AssertProperties(

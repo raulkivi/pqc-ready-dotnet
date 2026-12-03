@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
-- CBOM merges a parameter-less algorithm occurrence into the sized component at the same location.
+- PQC001 and PQC002 record the key size or curve when it is constant; the CBOM merges only occurrences at the same location.
 - Test projects run on xunit.v3 with Microsoft.Testing.Platform (`dotnet test --solution PqcReady.sln`); the tool hosts Roslyn 5.12 while the analyzer stays on 4.8.
 
 ### Added

@@ -51,14 +51,13 @@ public class AlgorithmComponentSetTests
     }
 
     [Fact]
-    public void Parameterless_occurrence_merges_into_the_only_sized_component_of_its_file()
+    public void Parameterless_occurrence_on_another_line_stays_separate_even_with_one_sized_component_in_the_file()
     {
         var components = Build(
             At(SampleScan.Rsa2048, "src/Program.cs", 12, RuleIds.PQC001),
             At(RsaUnsized, "src/Program.cs", 13, RuleIds.PQC001));
 
-        var rsa = Assert.Single(components);
-        Assert.Equal(2, rsa.Evidence!.Occurrences.Count);
+        Assert.Equal(["algorithm:RSA", "algorithm:RSA-2048"], components.Select(c => c.BomRef).Order(StringComparer.Ordinal));
     }
 
     [Fact]
