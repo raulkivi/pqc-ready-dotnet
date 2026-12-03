@@ -44,4 +44,10 @@ internal static class AnalyzerVerifier
 
     internal static DiagnosticResult Warning(string id, params string[] arguments) =>
         new DiagnosticResult(id, DiagnosticSeverity.Warning).WithArguments(arguments);
+
+    internal static DiagnosticResult Info(string id, params string[] arguments) =>
+        new DiagnosticResult(id, DiagnosticSeverity.Info).WithArguments(arguments);
+
+    internal static DiagnosticResult Hidden(string id, params string[] arguments) =>
+        new DiagnosticResult(id, DiagnosticSeverity.Hidden).WithArguments(arguments);
 }

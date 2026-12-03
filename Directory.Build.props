@@ -8,5 +8,9 @@
     <!-- IDE0005 (unused usings) only runs when the compiler emits an XML doc file. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- Fail restore on any known vulnerability, direct or transitive; TreatWarningsAsErrors turns NU190x into errors. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
   </PropertyGroup>
 </Project>
