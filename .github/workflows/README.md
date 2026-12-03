@@ -1,0 +1,20 @@
+# Workflows
+
+**Last changed:** 2026-12-03 · **Source:** https://github.com/raulkivi/pqc-ready-dotnet
+
+- `build.yml`: push to main, pull request, manual. Builds and tests on Linux, Windows and macOS, packs both NuGet packages, generates the repo's own CycloneDX SBOM, and scans `samples/Legacy` with the tool (SARIF goes to code scanning).
+- `codeql.yml`: push to main, pull request, weekly. CodeQL for C#, manual build mode.
+- `gitleaks.yml`: push, pull request. Secret scan over the full history.
+- `scorecard.yml`: push to main, weekly, manual. OpenSSF Scorecard, SARIF to code scanning.
+- `release.yml`: tag `v*`, manual. Builds, tests, packs with the tag version, attests provenance, creates a GitHub release, pushes to NuGet. A manual run takes a `dry-run` input (default true) that skips the push and lists the packages.
+- `spelling.yml`: push to main, pull request. codespell over added lines and the last commit message.
+
+## Release setup
+
+- Secret `NUGET_API_KEY`: a nuget.org API key scoped to the `PqcReady.*` and `pqc-ready` package ids. Store it as an environment secret on `nuget`.
+- Environment `nuget`: add required reviewers so a push waits for approval.
+- A tag containing a hyphen (`v1.0.0-beta.1`) yields a prerelease package and a prerelease GitHub release.
+
+## Scorecard
+
+`publish_results: true` requires a public repository (plan task T12). Until then the job fails at the publish step.
