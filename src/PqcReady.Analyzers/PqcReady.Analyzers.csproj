@@ -12,8 +12,14 @@
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../PqcReady.Core/PqcReady.Core.csproj" PrivateAssets="all" />
+    <InternalsVisibleTo Include="PqcReady.Analyzers.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
     <None Include="$(OutputPath)/$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <!-- Analyzers load from analyzers/dotnet/cs only; Core must sit beside the analyzer dll. -->
+    <None Include="$(OutputPath)/PqcReady.Core.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
 </Project>

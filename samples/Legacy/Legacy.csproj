@@ -7,5 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/PqcReady.Analyzers/PqcReady.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- Project-referenced analyzers do not bring their dependencies; the pack step does that for NuGet. -->
+    <ProjectReference Include="../../src/PqcReady.Core/PqcReady.Core.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>
