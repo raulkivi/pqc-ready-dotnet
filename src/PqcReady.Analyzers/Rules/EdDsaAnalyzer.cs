@@ -37,10 +37,11 @@ public sealed class EdDsaAnalyzer : DiagnosticAnalyzer
         }
 
         // The classifier decides which rule owns the algorithm, so PQC001 and PQC003 never both fire.
-        var finding = Classifier.Classify(new AlgorithmUse(algorithm)).FirstOrDefault(f => f.RuleId == Rule.Id);
+        var use = new AlgorithmUse(algorithm);
+        var finding = Classifier.Classify(use).FirstOrDefault(f => f.RuleId == Rule.Id);
         if (finding is not null)
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), finding.Algorithm));
+            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, context.Operation.Syntax.GetLocation(), finding, use, finding.Algorithm));
         }
     }
 }

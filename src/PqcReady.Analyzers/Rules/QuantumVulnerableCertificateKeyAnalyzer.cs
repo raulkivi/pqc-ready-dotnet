@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using PqcReady.Analyzers.Catalog;
 using PqcReady.Core;
 
 namespace PqcReady.Analyzers.Rules;
@@ -41,10 +42,10 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeCreation(OperationAnalysisContext context)
     {
         var creation = (IObjectCreationOperation)context.Operation;
-        var algorithm = KeyAlgorithmOf(context.Compilation, creation);
-        if (algorithm is not null)
+        var keyFinding = KeyFindingOf(context.Compilation, creation);
+        if (keyFinding is not null)
         {
-            Report(context, algorithm);
+            Report(context, keyFinding);
         }
     }
 
@@ -59,10 +60,10 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
 
         // Only a request whose creation is visible in the same method; a parameter or field has no known key.
         var creation = RequestCreationOf(invocation.Instance, context.Operation.SemanticModel);
-        var algorithm = creation is null ? null : KeyAlgorithmOf(context.Compilation, creation);
-        if (algorithm is not null)
+        var keyFinding = creation is null ? null : KeyFindingOf(context.Compilation, creation);
+        if (keyFinding is not null)
         {
-            Report(context, algorithm);
+            Report(context, keyFinding);
         }
     }
 
@@ -99,7 +100,7 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
         return operation;
     }
 
-    private static string? KeyAlgorithmOf(Compilation compilation, IObjectCreationOperation creation)
+    private static Finding? KeyFindingOf(Compilation compilation, IObjectCreationOperation creation)
     {
         var requestType = compilation.GetTypeByMetadataName(RequestType);
         if (requestType is null || !SymbolEqualityComparer.Default.Equals(creation.Constructor?.ContainingType, requestType))
@@ -115,7 +116,7 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
                 {
                     if (type.ToDisplayString() == metadataName)
                     {
-                        return AlgorithmOf(algorithm);
+                        return FindingFor(algorithm);
                     }
                 }
             }
@@ -125,9 +126,10 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
     }
 
     // Names come from the classifier so the text matches PQC001 for the same algorithm.
-    private static string? AlgorithmOf(string algorithm) =>
-        Classifier.Classify(new AlgorithmUse(algorithm)).FirstOrDefault(f => f.RuleId == RuleIds.PQC001)?.Algorithm;
+    private static Finding? FindingFor(string algorithm) =>
+        Classifier.Classify(new AlgorithmUse(algorithm)).FirstOrDefault(f => f.RuleId == RuleIds.PQC001);
 
-    private static void Report(OperationAnalysisContext context, string algorithm) =>
-        context.ReportDiagnostic(Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), algorithm));
+    private static void Report(OperationAnalysisContext context, Finding keyFinding) =>
+        context.ReportDiagnostic(DiagnosticFactory.Create(
+            Rule, context.Operation.Syntax.GetLocation(), keyFinding, new AlgorithmUse(keyFinding.Algorithm), keyFinding.Algorithm));
 }

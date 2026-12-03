@@ -14,3 +14,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PQC001–PQC004: quantum-vulnerable asymmetric algorithms (BCL and Bouncy Castle), certificate requests with quantum-vulnerable keys, EdDSA (NSec, Bouncy Castle, Chaos.NaCl), legacy TLS protocol versions.
 - PQC010–PQC013: RSA below 3072, hash below SHA-384, curves other than P-384/P-521, AES below 256 (CNSA 1.0 and 2.0 parameter rules with constant propagation).
 - PQC020–PQC021: post-quantum algorithm inventory and parameter sets below ML-KEM-1024 / ML-DSA-87.
+- Diagnostics carry structured properties (algorithm, parameters, classification, citation, dates) that the tool and SARIF consumers can read.

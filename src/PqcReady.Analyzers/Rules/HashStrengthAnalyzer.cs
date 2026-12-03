@@ -78,10 +78,11 @@ public sealed class HashStrengthAnalyzer : DiagnosticAnalyzer
 
     private static void Report(OperationAnalysisContext context, string algorithm, int bits, SyntaxNode location)
     {
-        var finding = FindingLookup.For(new AlgorithmUse(algorithm, HashOutputBits: bits), Rule.Id);
+        var use = new AlgorithmUse(algorithm, HashOutputBits: bits);
+        var finding = FindingLookup.For(use, Rule.Id);
         if (finding is not null)
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, location.GetLocation(), finding.Message));
+            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, location.GetLocation(), finding, use, finding.Message));
         }
     }
 }

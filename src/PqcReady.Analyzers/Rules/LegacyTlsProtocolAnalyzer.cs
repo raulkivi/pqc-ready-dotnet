@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using PqcReady.Analyzers.Catalog;
 using PqcReady.Core;
 
 namespace PqcReady.Analyzers.Rules;
@@ -71,7 +72,9 @@ public sealed class LegacyTlsProtocolAnalyzer : DiagnosticAnalyzer
             if (finding is not null)
             {
                 var text = finding.Message.Replace("TLS " + version, label) + note;
-                context.ReportDiagnostic(Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), text));
+                // The reported use keeps the real SSL label; the classifier only needed the numeric stand-in.
+                var reported = new AlgorithmUse("TLS", ProtocolVersion: label.StartsWith("SSL", StringComparison.Ordinal) ? label : version);
+                context.ReportDiagnostic(DiagnosticFactory.Create(Rule, context.Operation.Syntax.GetLocation(), finding, reported, text));
             }
 
             return;

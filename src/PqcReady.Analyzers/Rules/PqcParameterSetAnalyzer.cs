@@ -10,16 +10,6 @@ namespace PqcReady.Analyzers.Rules;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PqcParameterSetAnalyzer : DiagnosticAnalyzer
 {
-    private const string Bcl = "System.Security.Cryptography.";
-
-    // Property-name prefix to strip, and the catalog algorithm. "MLDsa44" becomes "ML-DSA-44".
-    private static readonly (string Type, string Prefix, string Algorithm)[] Sets =
-    {
-        (Bcl + "MLDsaAlgorithm", "MLDsa", "ML-DSA"),
-        (Bcl + "MLKemAlgorithm", "MLKem", "ML-KEM"),
-        (Bcl + "SlhDsaAlgorithm", "", "SLH-DSA"),
-    };
-
     internal static readonly DiagnosticDescriptor Rule = new(
         RuleIds.PQC021,
         title: "Post-quantum parameter set below CNSA 2.0",
@@ -42,7 +32,7 @@ public sealed class PqcParameterSetAnalyzer : DiagnosticAnalyzer
     {
         var reference = (IPropertyReferenceOperation)context.Operation;
         if (reference.Parent is not IArgumentOperation { Parent: { } consumer }
-            || SetOf(reference.Property) is not var (algorithm, set))
+            || PqcParameterSets.Of(reference.Property) is not var (algorithm, set))
         {
             return;
         }
@@ -54,29 +44,11 @@ public sealed class PqcParameterSetAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var finding = FindingLookup.For(new AlgorithmUse(algorithm, ParameterSet: set), Rule.Id);
+        var use = new AlgorithmUse(algorithm, ParameterSet: set);
+        var finding = FindingLookup.For(use, Rule.Id);
         if (finding is not null)
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, reference.Syntax.GetLocation(), finding.Message));
+            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, reference.Syntax.GetLocation(), finding, use, finding.Message));
         }
-    }
-
-    private static (string Algorithm, string Set)? SetOf(IPropertySymbol property)
-    {
-        if (!property.IsStatic || !SymbolEqualityComparer.Default.Equals(property.Type, property.ContainingType))
-        {
-            return null;
-        }
-
-        foreach (var (type, prefix, algorithm) in Sets)
-        {
-            if (property.ContainingType.ToDisplayString() == type)
-            {
-                var suffix = property.Name.StartsWith(prefix, System.StringComparison.Ordinal) ? property.Name.Substring(prefix.Length) : property.Name;
-                return (algorithm, algorithm + "-" + suffix);
-            }
-        }
-
-        return null;
     }
 }

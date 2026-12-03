@@ -42,10 +42,11 @@ public sealed class QuantumVulnerableAsymmetricAlgorithmAnalyzer : DiagnosticAna
         }
 
         // The classifier decides whether this is a finding; the descriptor only formats the text.
-        var finding = Classifier.Classify(new AlgorithmUse(algorithm)).FirstOrDefault(f => f.RuleId == Rule.Id);
+        var use = new AlgorithmUse(algorithm);
+        var finding = Classifier.Classify(use).FirstOrDefault(f => f.RuleId == Rule.Id);
         if (finding is not null)
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), finding.Algorithm));
+            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, context.Operation.Syntax.GetLocation(), finding, use, finding.Algorithm));
         }
     }
 }

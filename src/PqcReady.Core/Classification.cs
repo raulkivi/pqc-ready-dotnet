@@ -8,4 +8,7 @@ public enum Classification
     LegacyTls,
     PqcBelowCnsa2,
     PqcInventory,
+
+    /// <summary>A diagnostic without structured properties; the tool records it but classifies nothing.</summary>
+    Unknown,
 }
