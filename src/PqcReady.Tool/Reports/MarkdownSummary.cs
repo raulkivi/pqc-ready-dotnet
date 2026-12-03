@@ -1,0 +1,61 @@
+using System.Globalization;
+using System.Text;
+using PqcReady.Tool.Model;
+
+namespace PqcReady.Tool.Reports;
+
+/// <summary>Renders <c>pqc-ready.md</c>. Generated, so it has a date header but no source line.</summary>
+public static class MarkdownSummary
+{
+    public static string Render(ScanResult result, DateOnly date)
+    {
+        var text = new StringBuilder();
+        text.Append(CultureInfo.InvariantCulture, $"# PQC readiness: {result.TargetName}\n\n");
+        text.Append(CultureInfo.InvariantCulture, $"Last changed: {date:yyyy-MM-dd}\n");
+
+        var classifications = SummaryTables.Classifications(result.Findings);
+        if (classifications.Count == 0)
+        {
+            text.Append("\n## Findings\n\nNone.\n");
+        }
+
+        foreach (var table in classifications)
+        {
+            AppendTable(text, table);
+        }
+
+        AppendTable(text, SummaryTables.Certificates(result.Certificates, result.Findings));
+        AppendTable(text, SummaryTables.Keys(result.Keys, result.Findings));
+
+        if (result.LoadFailures.Count > 0)
+        {
+            text.Append("\n## Projects that failed to load\n\n");
+            foreach (var failure in result.LoadFailures)
+            {
+                text.Append(CultureInfo.InvariantCulture, $"- {Escape(failure)}\n");
+            }
+        }
+
+        text.Append("\n## Limits\n\n").Append(SummaryTables.Limits).Append('\n');
+        return text.ToString();
+    }
+
+    private static void AppendTable(StringBuilder text, Table table)
+    {
+        text.Append(CultureInfo.InvariantCulture, $"\n## {table.Title}\n\n");
+        if (table.Rows.Count == 0)
+        {
+            text.Append("None found.\n");
+            return;
+        }
+
+        text.Append("| ").AppendJoin(" | ", table.Headers).Append(" |\n");
+        text.Append('|').AppendJoin("|", table.Headers.Select(_ => "---")).Append("|\n");
+        foreach (var row in table.Rows)
+        {
+            text.Append("| ").AppendJoin(" | ", row.Select(Escape)).Append(" |\n");
+        }
+    }
+
+    private static string Escape(string cell) => cell.Replace("|", "\\|", StringComparison.Ordinal);
+}

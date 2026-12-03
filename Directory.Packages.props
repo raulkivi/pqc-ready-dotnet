@@ -5,13 +5,21 @@
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Analyzer stays on the oldest Roslyn that still restores cleanly so consumers on older SDKs and IDEs load it; the tool may use a newer one. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.*" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.*" />
     <PackageVersion Include="xunit" Version="2.*" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="2.*" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" Version="1.1.4" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.8.0" />
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="9.0.*" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.*" />
+    <!-- PqcReady.Tool only. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="4.8.0" />
+    <PackageVersion Include="Microsoft.Build.Locator" Version="1.11.2" />
+    <!-- Lifts Workspaces.MSBuild's Microsoft.Build.Framework 16.10, whose dependency chain has a critical advisory; compile-time only, MSBuildLocator supplies the runtime. -->
+    <PackageVersion Include="Microsoft.Build.Framework" Version="17.14.28" />
+    <PackageVersion Include="System.CommandLine" Version="2.0.15" />
+    <PackageVersion Include="JsonSchema.Net" Version="9.7.1" />
   </ItemGroup>
 </Project>

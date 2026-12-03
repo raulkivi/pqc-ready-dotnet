@@ -1,0 +1,54 @@
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Text;
+using PqcReady.Core;
+using PqcReady.Tool.Analysis;
+using PqcReady.Tool.Model;
+
+namespace PqcReady.Tool.Tests;
+
+public class DiagnosticFindingFactoryTests
+{
+    private const string Root = "/repo";
+
+    private static Diagnostic Create(string id, string message, DiagnosticSeverity severity, ImmutableDictionary<string, string?>? properties = null)
+    {
+        var descriptor = new DiagnosticDescriptor(id, "title", "{0}", "test", severity, isEnabledByDefault: true);
+        var location = Location.Create(
+            "/repo/src/App/Program.cs",
+            new TextSpan(0, 1),
+            new LinePositionSpan(new LinePosition(11, 24), new LinePosition(11, 30)));
+        return Diagnostic.Create(descriptor, location, properties, message);
+    }
+
+    [Fact]
+    public void Prefers_structured_properties()
+    {
+        var use = new AlgorithmUse("RSA", KeySizeBits: 2048);
+        var finding = Classifier.Classify(use).Single(f => f.RuleId == RuleIds.PQC010);
+        var properties = DiagnosticProperties.From(finding, use).ToImmutableDictionary();
+
+        var located = new DiagnosticFindingFactory(Root).Create(Create(RuleIds.PQC010, "any text", DiagnosticSeverity.Info, properties))!;
+
+        Assert.Equal(use, located.Use);
+        Assert.Equal(Classification.NotCnsa1, located.Classification);
+        Assert.Equal(finding.Citation, located.Finding.Citation);
+        Assert.Equal(FindingSeverity.Info, located.Severity);
+        Assert.Equal(new FindingLocation("src/App/Program.cs", 12, 25), located.Location);
+        Assert.Equal(FindingOrigin.Code, located.Origin);
+    }
+
+    [Fact]
+    public void Falls_back_to_the_message_without_properties()
+    {
+        var located = new DiagnosticFindingFactory(Root).Create(Create(RuleIds.PQC001, Messages.QuantumVulnerable("ECDSA"), DiagnosticSeverity.Warning))!;
+
+        Assert.Equal(new AlgorithmUse("ECDSA"), located.Use);
+        Assert.Equal(Classification.QuantumVulnerable, located.Classification);
+        Assert.Equal(FindingSeverity.Warning, located.Severity);
+    }
+
+    [Fact]
+    public void Ignores_other_diagnostics() =>
+        Assert.Null(new DiagnosticFindingFactory(Root).Create(Create("CS0168", "'x' is declared but never used", DiagnosticSeverity.Warning)));
+}
