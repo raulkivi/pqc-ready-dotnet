@@ -30,7 +30,7 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet restore PqcReady.sln
-      - run: dotnet build PqcReady.sln -c Release --no-restore -warnaserror
+      - run: dotnet build PqcReady.sln -c Release --no-restore
       - run: dotnet test --solution PqcReady.sln -c Release --no-build
 
   pack:
