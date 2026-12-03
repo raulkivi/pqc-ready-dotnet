@@ -4,4 +4,4 @@
 [codespell]
 builtin = clear,rare,en-GB_to_en-US
 uri-ignore-words-list = *
-skip = *.lock,package-lock.json,*.svg,*.min.js,*.map
+skip = *.lock,package-lock.json,*.svg,*.min.js,*.map,*.schema.json
