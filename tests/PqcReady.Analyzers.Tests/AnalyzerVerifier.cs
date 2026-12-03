@@ -1,0 +1,47 @@
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Testing;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Testing;
+
+namespace PqcReady.Analyzers.Tests;
+
+/// <summary>One place for reference assemblies and package sets, so rule tests stay about the rule.</summary>
+internal static class AnalyzerVerifier
+{
+    internal static readonly ReferenceAssemblies Net80 = ReferenceAssemblies.Net.Net80;
+
+    /// <summary>Real .NET 10 reference pack: <c>MLDsa</c> overloads of <c>CertificateRequest</c> exist only there.</summary>
+    internal static readonly ReferenceAssemblies Net100 = new(
+        "net10.0",
+        new PackageIdentity("Microsoft.NETCore.App.Ref", "10.0.0"),
+        System.IO.Path.Combine("ref", "net10.0"));
+
+    internal static readonly ReferenceAssemblies BouncyCastle = Net80.AddPackages(
+        ImmutableArray.Create(new PackageIdentity("BouncyCastle.Cryptography", "2.4.0")));
+
+    internal static readonly ReferenceAssemblies EdDsaPackages = Net80.AddPackages(
+        ImmutableArray.Create(
+            new PackageIdentity("BouncyCastle.Cryptography", "2.4.0"),
+            new PackageIdentity("NSec.Cryptography", "24.4.0"),
+            new PackageIdentity("Chaos.NaCl.Standard", "1.0.0")));
+
+    internal static Task VerifyAsync<TAnalyzer>(string source, ReferenceAssemblies references, params DiagnosticResult[] expected)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+    {
+        var test = new CSharpAnalyzerTest<TAnalyzer, DefaultVerifier>
+        {
+            TestCode = source,
+            ReferenceAssemblies = references,
+        };
+        test.ExpectedDiagnostics.AddRange(expected);
+        return test.RunAsync();
+    }
+
+    internal static Task VerifyAsync<TAnalyzer>(string source, params DiagnosticResult[] expected)
+        where TAnalyzer : DiagnosticAnalyzer, new() =>
+        VerifyAsync<TAnalyzer>(source, Net80, expected);
+
+    internal static DiagnosticResult Warning(string id, params string[] arguments) =>
+        new DiagnosticResult(id, DiagnosticSeverity.Warning).WithArguments(arguments);
+}

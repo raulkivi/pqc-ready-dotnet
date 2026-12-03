@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Analyzers.Catalog;
 using PqcReady.Core;
 
@@ -25,23 +24,18 @@ public sealed class QuantumVulnerableAsymmetricAlgorithmAnalyzer : DiagnosticAna
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterOperationAction(Analyze, OperationKind.Invocation, OperationKind.ObjectCreation);
+        context.RegisterOperationAction(Analyze, OperationMethods.ApiUseKinds);
     }
 
     private static void Analyze(OperationAnalysisContext context)
     {
-        var method = context.Operation switch
-        {
-            IInvocationOperation invocation => invocation.TargetMethod,
-            IObjectCreationOperation creation => creation.Constructor,
-            _ => null,
-        };
-        if (method is null)
+        var target = OperationMethods.TargetOf(context.Operation);
+        if (target is null)
         {
             return;
         }
 
-        var algorithm = AlgorithmApiMap.Match(context.Compilation, method);
+        var algorithm = AlgorithmApiMap.Match(context.Compilation, target);
         if (algorithm is null)
         {
             return;

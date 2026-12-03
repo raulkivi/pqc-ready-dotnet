@@ -9,9 +9,9 @@ public class AlgorithmApiMapTests
     public static TheoryData<string> MappedAlgorithms()
     {
         var data = new TheoryData<string>();
-        foreach (var entry in AlgorithmApiMap.QuantumVulnerable)
+        foreach (var algorithm in AlgorithmApiMap.QuantumVulnerable.Concat(AlgorithmApiMap.EdDsa).Select(e => e.Algorithm).Distinct())
         {
-            data.Add(entry.Algorithm);
+            data.Add(algorithm);
         }
 
         return data;
