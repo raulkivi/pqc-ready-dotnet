@@ -1,0 +1,14 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+# Output
+artifacts/
+out/
+*.sarif
+*.cbom.json
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
