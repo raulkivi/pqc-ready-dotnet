@@ -1,7 +1,167 @@
 # pqc-ready-dotnet
 
-Post-quantum readiness for .NET code: a Roslyn analyzer that flags quantum-vulnerable and non-CNSA-2.0 cryptography in C#, and a `dotnet` tool that inventories a solution into a CycloneDX CBOM.
+Last changed: 2026-12-03 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
-Work in progress. Plan: [docs/plan.md](docs/plan.md).
+Post-quantum readiness for .NET code. `PqcReady.Analyzers` is a Roslyn analyzer package that flags quantum-vulnerable and non-CNSA-2.0 cryptography in C# in the IDE and in `dotnet build`. `PqcReady.Tool` (`pqc-ready`) runs the same rules over a solution, scans certificate and key files, and writes a CycloneDX CBOM. It answers one question from the NSA advisory PP-26-4956, action 1: where is cryptography used, and which of it is not approved in CNSA 2.0 or CNSA 1.0.
 
-Status: T0 spike done (PQC001, SARIF, CycloneDX 1.7 validation). See the plan for the task list.
+## Quick start
+
+The first release is pending; nothing is on NuGet yet.
+
+```sh
+dotnet add package PqcReady.Analyzers      # 1. analyzer: diagnostics PQC001-PQC021
+dotnet build                               # 2. warnings appear in the build and the IDE
+dotnet tool install -g PqcReady.Tool       # 3. inventory tool
+pqc-ready scan MySolution.sln --sarif
+```
+
+Output of `pqc-ready scan samples/Legacy/Legacy.csproj --include-hidden --fail-on none`:
+
+```text
+pqc-ready: Legacy
+
+Quantum-vulnerable
+  Rule    Algorithm  Parameter  Count  First location
+  PQC001  ECDSA                 1      samples/Legacy/Program.cs:17
+  PQC001  RSA                   1      samples/Legacy/Program.cs:12
+  PQC002  RSA                   1      samples/Legacy/Program.cs:13
+
+Legacy TLS
+  Rule    Algorithm  Parameter  Count  First location
+  PQC004  TLS        1.2        1      samples/Legacy/Program.cs:15
+
+Not CNSA 1.0
+  Rule    Algorithm  Parameter     Count  First location
+  PQC010  RSA        2048-bit key  1      samples/Legacy/Program.cs:12
+  PQC012  ECDSA      P-256         1      samples/Legacy/Program.cs:17
+
+Not CNSA 2.0
+  Rule    Algorithm  Parameter       Count  First location
+  PQC011  SHA-2      256-bit output  2      samples/Legacy/Program.cs:13
+  PQC013  AES        128-bit key     1      samples/Legacy/Program.cs:18
+
+Post-quantum, below the CNSA 2.0 parameter set
+  Rule    Algorithm  Parameter   Count  First location
+  PQC021  ML-KEM     ML-KEM-512  1      samples/Legacy/Program.cs:20
+
+Post-quantum inventory
+  Rule    Algorithm  Parameter   Count  First location
+  PQC020  ML-DSA     ML-DSA-87   1      samples/Legacy/Program.cs:19
+  PQC020  ML-KEM     ML-KEM-512  1      samples/Legacy/Program.cs:20
+
+Certificates
+  None found.
+
+Key files
+  None found.
+
+Wrote pqc-ready.cbom.json
+Wrote pqc-ready.md
+```
+
+<!-- TODO T10: 20-second GIF of install, diagnostics, scan -->
+
+`pqc-ready scan <path>` options:
+
+| Option | Default | Effect |
+|---|---|---|
+| `-o, --output <dir>` | current directory | Directory for `pqc-ready.cbom.json`, `pqc-ready.md` and `pqc-ready.sarif`. |
+| `--cbom-version <1.6\|1.7>` | `1.7` | CycloneDX version; `1.6` drops the 1.7-only fields. |
+| `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
+| `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. |
+| `--include-hidden` | off | Include hidden and suppressed findings. |
+
+![Components: consumer project, analyzers, core catalog, tool, scanners and outputs](docs/diagrams/components.drawio.svg)
+
+![Sequence of a pqc-ready scan](docs/diagrams/scan-sequence.drawio.svg)
+
+## Why now
+
+- NSA advisory "Immediate Actions to Push Toward Post-Quantum" (PP-26-4956, 2026-12-02), action 1: inventory cryptography, including code signing and identity credentials, and record algorithms "not approved in CNSA 2.0 or CNSA 1.0 (e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups)". Action 2 is TLS 1.3; action 4 is certificates, PKI and code signing.
+- Joint statement of 2026-12-03 by Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle backing the advisory: adopt post-quantum cryptography "as soon as possible".
+- EO 14412 (signed 2026-06-22) and OMB M-26-15 (2026-06-24): new national security systems support quantum-resistant algorithms by 2027; key establishment on high-value systems is post-quantum by 2030-12-31; agencies build toward a central CBOM. EO section 5(d) has CISA and NIST publish minimum CBOM elements within 270 days (about 2027-03-19); none are published yet.
+- NIST IR 8547 final (2026-10-27): every quantum-vulnerable public-key algorithm, including RSA-3072, P-384 and Ed25519, is deprecated after 2030 and disallowed after 2035 (Table 2, signatures; Table 4, key establishment; `docs/sources/nist-ir-8547.txt`).
+- CNSA 2.0 in brief: AES-256, ML-KEM-1024, ML-DSA-87, LMS and XMSS for firmware signing, SHA-384 or SHA-512. Source: NSA CNSA 2.0 FAQ v2.2. Row-level verification is pending until the PDF is in `docs/sources/`.
+
+Ed25519 and P-256 are not CNSA-approved, and the advisory's inventory list names EdDSA and curves other than P-384 and P-521. Filippo Valsorda and others read the omission of RSA from that list as a hint at a classical weakness in 256-bit elliptic curves; NSA has not confirmed it. PQC003 and PQC012 therefore warn by default. The interim is P-384 and RSA-3072, both still deprecated after 2030.
+
+Anthropic published lattice papers on 2026-11-30 describing a quantum algorithm against module-lattice problems. The [CIRG assessment](https://cirg.org/statements/1/) and [Cloudflare](https://blog.cloudflare.com/pq-is-still-safe/) find deployed post-quantum cryptography unaffected and recommend the highest parameter set an application supports, which is the CNSA 2.0 set (PQC021).
+
+## Rules
+
+| Id | Finding | Classification | Default | `cnsa2-strict` |
+|---|---|---|---|---|
+| [PQC001](docs/rules/PQC001.md) | Quantum-vulnerable asymmetric algorithm | quantum-vulnerable | warning | warning |
+| [PQC002](docs/rules/PQC002.md) | Certificate issued with a quantum-vulnerable key | quantum-vulnerable | warning | warning |
+| [PQC003](docs/rules/PQC003.md) | EdDSA signature algorithm | quantum-vulnerable | warning | warning |
+| [PQC004](docs/rules/PQC004.md) | Legacy TLS protocol version | legacy TLS | warning | warning |
+| [PQC010](docs/rules/PQC010.md) | RSA modulus below 3072 bits | not CNSA 1.0 | info | warning |
+| [PQC011](docs/rules/PQC011.md) | Hash below SHA-384 | not CNSA 2.0 | hidden | warning |
+| [PQC012](docs/rules/PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |
+| [PQC013](docs/rules/PQC013.md) | AES key below 256 bits | not CNSA 2.0 | hidden | warning |
+| [PQC020](docs/rules/PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
+| [PQC021](docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | warning | warning |
+
+Each rule page gives the classification, why it matters and the fix.
+
+### Profiles
+
+The default profile, `quantum-vulnerable`, follows the NSA action 1 inventory list. Select `cnsa2-strict` with the `PqcReadyProfile` property:
+
+```xml
+<PropertyGroup>
+  <PqcReadyProfile>cnsa2-strict</PqcReadyProfile>
+</PropertyGroup>
+```
+
+The profile ships as a `.globalconfig` at level 50, so your `.editorconfig` overrides it:
+
+```ini
+[*.cs]
+dotnet_diagnostic.PQC010.severity = none
+dotnet_diagnostic.PQC013.severity = error
+```
+
+## SARIF to GitHub code scanning
+
+The compiler writes SARIF. Encode the comma as `%2C`; the CLI splits `-p:` values on a bare comma.
+
+```sh
+dotnet build -p:ErrorLog=pqc.sarif%2Cversion=2.1
+```
+
+```yaml
+- uses: github/codeql-action/upload-sarif@v4
+  with:
+    sarif_file: pqc.sarif
+    category: pqc-ready
+```
+
+The tool writes the same format with `pqc-ready scan --sarif`.
+
+## CBOM consumers
+
+- Default output is CycloneDX 1.7 (ECMA-424, 2nd edition) with the `algorithmFamily` and `ellipticCurve` registry enums.
+- `--cbom-version 1.6` drops the 1.7-only fields for cbomkit.
+- Dependency-Track ingests 1.7 since 4.14.4.
+- Every cryptographic asset carries `properties[]` entries `pqc:ruleId`, `pqc:classification`, `pqc:citation`, `pqc:deprecatedAfter` and `pqc:disallowedAfter`.
+- Findings carry `evidence.occurrences[]` with file and line.
+
+## Limits and non-goals
+
+- Static analysis sees what the code constructs, which is what the team can change. It does not see deployed certificates, runtime configuration or native libraries. The tool's certificate and key file scan covers the other common case.
+- This is a code-level inventory and CI gate that feeds CBOM consumers, not a full inventory.
+- No classical-weakness rules and no score.
+- Out of scope: other languages, runtime or network scanning, binary scanning, automatic code rewriting, VB.NET and F#, Windows CNG and CAPI P/Invoke.
+- Known gaps: Bouncy Castle AES is not covered; Ed25519 key files are not parsed; runtime configuration is not seen.
+
+## How it compares
+
+[`dotnet-cbom`](https://github.com/systemslibrarian/PostQuantum.CryptographicBillOfMaterials) 1.2.0 is the other .NET tool. It mixes classical weaknesses with quantum risk into a 0-100 score, cites NIST IR 8547 as a draft, and emits CycloneDX 1.6 without `algorithmFamily` or curve fields. On `samples/Legacy` it did not report legacy TLS, RSA below 3072, hashes below SHA-384, the P-256 curve or the ML-KEM-512 parameter set; details in [docs/t0-dotnet-cbom-comparison.md](docs/t0-dotnet-cbom-comparison.md).
+
+## Development
+
+- TDD: write the failing analyzer test first (`Microsoft.CodeAnalysis.CSharp.Analyzer.Testing`). One rule per class; the algorithm catalog is data.
+- Run the tests: `dotnet test`.
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md). Plan and tasks: [docs/plan.md](docs/plan.md).
+- License: MIT ([LICENSE](LICENSE)).
