@@ -13,6 +13,7 @@ public static class ClassificationNames
         Classification.NotCnsa2,
         Classification.PqcBelowCnsa2,
         Classification.PqcInventory,
+        Classification.Unknown,
     ];
 
     /// <summary>The machine-readable name used in CBOM properties and on the command line.</summary>
@@ -24,6 +25,7 @@ public static class ClassificationNames
         Classification.NotCnsa2 => "not-cnsa2",
         Classification.PqcBelowCnsa2 => "pqc-below-cnsa2",
         Classification.PqcInventory => "pqc-inventory",
+        Classification.Unknown => "unknown",
         _ => classification.ToString(),
     };
 
@@ -35,6 +37,7 @@ public static class ClassificationNames
         Classification.NotCnsa2 => "Not CNSA 2.0",
         Classification.PqcBelowCnsa2 => "Post-quantum, below the CNSA 2.0 parameter set",
         Classification.PqcInventory => "Post-quantum inventory",
+        Classification.Unknown => "Unclassified (no structured properties)",
         _ => classification.ToString(),
     };
 }

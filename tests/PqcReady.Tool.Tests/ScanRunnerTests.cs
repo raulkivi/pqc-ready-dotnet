@@ -37,6 +37,23 @@ public sealed class ScanRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task Cbom_bom_refs_for_the_legacy_sample_carry_the_extracted_parameters()
+    {
+        await RunAsync(new ScanOptions(LegacyProject, temp.Path, CbomVersion.V1_7, Sarif: false, FailOn.None, IncludeHidden: true));
+
+        var refs = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(temp.Path, ScanRunner.CbomFile)))!["components"]!
+            .AsArray().Select(c => (string)c!["bom-ref"]!).ToList();
+        foreach (var expected in new[]
+        {
+            "algorithm:RSA-2048", "algorithm:ECDSA-P-256", "algorithm:AES-128", "algorithm:SHA-256",
+            "algorithm:ML-KEM-512", "algorithm:ML-DSA-87", "protocol:TLS-1.2",
+        })
+        {
+            Assert.Contains(expected, refs);
+        }
+    }
+
+    [Fact]
     public async Task Fails_on_quantum_vulnerable_findings_by_default()
     {
         var (exitCode, _) = await RunAsync(new ScanOptions(LegacyProject, temp.Path));

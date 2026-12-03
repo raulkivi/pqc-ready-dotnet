@@ -92,10 +92,11 @@ public sealed class EccCurveAnalyzer : DiagnosticAnalyzer
 
     private static void Report(OperationAnalysisContext context, string algorithm, string curve, SyntaxNode location)
     {
-        var finding = FindingLookup.For(new AlgorithmUse(algorithm, Curve: curve), Rule.Id);
+        var use = new AlgorithmUse(algorithm, Curve: curve);
+        var finding = FindingLookup.For(use, Rule.Id);
         if (finding is not null)
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, location.GetLocation(), finding.Message));
+            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, location.GetLocation(), finding, use, finding.Message));
         }
     }
 }

@@ -39,12 +39,13 @@ public class DiagnosticFindingFactoryTests
     }
 
     [Fact]
-    public void Falls_back_to_the_message_without_properties()
+    public void Records_a_diagnostic_without_properties_as_unknown_instead_of_parsing_its_text()
     {
-        var located = new DiagnosticFindingFactory(Root).Create(Create(RuleIds.PQC001, Messages.QuantumVulnerable("ECDSA"), DiagnosticSeverity.Warning))!;
+        var located = new DiagnosticFindingFactory(Root).Create(Create(RuleIds.PQC001, "'ECDSA' is quantum-vulnerable", DiagnosticSeverity.Warning))!;
 
-        Assert.Equal(new AlgorithmUse("ECDSA"), located.Use);
-        Assert.Equal(Classification.QuantumVulnerable, located.Classification);
+        Assert.Equal(new AlgorithmUse(DiagnosticFindingFactory.UnknownAlgorithm), located.Use);
+        Assert.Equal(Classification.Unknown, located.Classification);
+        Assert.Equal(RuleIds.PQC001, located.RuleId);
         Assert.Equal(FindingSeverity.Warning, located.Severity);
     }
 

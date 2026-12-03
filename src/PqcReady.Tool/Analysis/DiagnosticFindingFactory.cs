@@ -5,10 +5,11 @@ using PqcReady.Tool.Model;
 
 namespace PqcReady.Tool.Analysis;
 
-/// <summary>Turns a PQC diagnostic into a located finding, preferring the analyzer's structured properties.</summary>
+/// <summary>Turns a PQC diagnostic into a located finding, from the analyzer's structured properties; message text is never parsed.</summary>
 public sealed class DiagnosticFindingFactory(string repositoryRoot)
 {
     public const string RulePrefix = "PQC";
+    public const string UnknownAlgorithm = "unknown";
 
     public LocatedFinding? Create(Diagnostic diagnostic)
     {
@@ -18,11 +19,7 @@ public sealed class DiagnosticFindingFactory(string repositoryRoot)
         }
 
         var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
-        var parsed = FromProperties(diagnostic, message) ?? MessageFallback.Parse(diagnostic.Id, message);
-        if (parsed is not { } found)
-        {
-            return null;
-        }
+        var found = FromProperties(diagnostic, message) ?? Unstructured(diagnostic, message);
 
         return new LocatedFinding(
             found.Finding,
@@ -32,6 +29,13 @@ public sealed class DiagnosticFindingFactory(string repositoryRoot)
             FindingOrigin.Code,
             diagnostic.IsSuppressed);
     }
+
+    /// <summary>
+    /// Recorded rather than guessed from the text, so a third-party or older analyzer shows up as a gap, not as a wrong algorithm.
+    /// </summary>
+    private static (Finding Finding, AlgorithmUse Use) Unstructured(Diagnostic diagnostic, string message) =>
+        (new Finding(diagnostic.Id, Classification.Unknown, UnknownAlgorithm, message, new Citation(string.Empty, string.Empty, string.Empty)),
+            new AlgorithmUse(UnknownAlgorithm));
 
     private static (Finding Finding, AlgorithmUse Use)? FromProperties(Diagnostic diagnostic, string message)
     {

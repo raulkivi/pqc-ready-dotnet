@@ -1,5 +1,6 @@
 using System.Globalization;
 using PqcReady.Core;
+using PqcReady.Tool.Analysis;
 using PqcReady.Tool.Model;
 
 namespace PqcReady.Tool.Cbom;
@@ -13,12 +14,18 @@ public sealed record AlgorithmAsset(string Name, AlgorithmUse Use, string? Famil
 
     public bool IsProtocol => Catalog.Find(Use.Algorithm)?.Primitive == Primitive.Protocol;
 
+    /// <summary>
+    /// <c>algorithm:&lt;Algorithm&gt;-&lt;parameter&gt;</c> (<c>algorithm:RSA-2048</c>, <c>algorithm:SHA-256</c>, <c>algorithm:ML-KEM-512</c>)
+    /// or <c>protocol:&lt;Protocol&gt;-&lt;version&gt;</c>; hashes use the output size as the parameter. Built only from <see cref="Name"/>.
+    /// </summary>
     public string BomRef => (IsProtocol ? "protocol:" : "algorithm:") + Name;
 }
 
 /// <summary>Builds the algorithm and protocol components.</summary>
 public static class AlgorithmComponents
 {
+    public const string NoStructuredProperties = "no-structured-properties";
+
     public static CbomComponent Build(AlgorithmAsset asset, IReadOnlyList<LocatedFinding> findings, IEnumerable<FindingLocation> occurrences)
     {
         var row = Catalog.Find(asset.Use.Algorithm);
@@ -31,7 +38,7 @@ public static class AlgorithmComponents
             asset.Name,
             CryptoProperties: crypto,
             Evidence: Evidence.From(occurrences),
-            Properties: ClassificationProperties.From(findings, row));
+            Properties: ClassificationProperties.From(findings, row, asset.Use.Algorithm == DiagnosticFindingFactory.UnknownAlgorithm ? NoStructuredProperties : null));
     }
 
     private static CbomAlgorithmProperties Properties(AlgorithmAsset asset, AlgorithmRow? row)
