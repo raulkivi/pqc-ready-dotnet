@@ -75,7 +75,7 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet tool install --global CycloneDX
-      - run: dotnet CycloneDX PqcReady.sln -o sbom -j
+      - run: dotnet CycloneDX PqcReady.sln -o sbom -F Json -t
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom
@@ -104,7 +104,8 @@ jobs:
           if-no-files-found: error
       # Fork pull requests get a read-only token; uploading would fail there.
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        # Code scanning needs a public repository or Advanced Security; forks cannot upload.
+        if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         with:
           sarif_file: scan/pqc-ready.sarif
           category: pqc-ready
