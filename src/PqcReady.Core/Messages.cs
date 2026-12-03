@@ -7,6 +7,10 @@ public static class Messages
     public const string QuantumVulnerableFormat =
         "'{0}' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)";
 
+    /// <summary>The PQC002 text with the key algorithm as <c>{0}</c>.</summary>
+    public const string QuantumVulnerableCertificateFormat =
+        "Certificate request uses a quantum-vulnerable key ({0}; CNSA 2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)";
+
     public static string QuantumVulnerable(string algorithm) => string.Format(QuantumVulnerableFormat, algorithm);
 
     public static string PqcInventory(string algorithm) => $"'{algorithm}' is a post-quantum algorithm (inventory)";
