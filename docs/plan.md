@@ -58,7 +58,7 @@ Reader: a .NET developer or AppSec engineer who installs the package, sees the d
 - `--cbom-version 1.6` drops the 1.7-only fields for cbomkit, which still emits and reads 1.6. Dependency-Track ingests 1.7 since 4.14.4 (2026-09-14).
 - Writer takes a profile so the CISA/NIST minimum CBOM elements (EO 14412 §5(d), due about 2027-03-19) can be added as one more profile.
 - Validated against the CycloneDX 1.7 and 1.6 schemas in tests. Import checked in Dependency-Track 4.14.4 and cbomkit.
-- T0 checks whether `CycloneDX.Core` on NuGet (12.1.2) serializes 1.7 `cryptoProperties` including the registry enums; otherwise write the JSON with `System.Text.Json` from our own records.
+- T0b result (2026-12-03, `spikes/cbom/FINDINGS.md`): `CycloneDX.Core` 12.1.2 serializes spec 1.7 but its `AlgorithmProperties` lacks `algorithmFamily` and `ellipticCurve`, and its security-level ints cannot be omitted. The writer uses `System.Text.Json` records and validates against the vendored 1.7 and 1.6 schemas (`spikes/cbom/schema/`, specification commit `5fee6af`). Registry values are `<registry>/<name>` (`nist/P-256`); RSA has no bare family, use `RSASSA-PKCS1` or `RSASSA-PSS` by padding; `curve` is deprecated in 1.7; `fingerprint` on certificates is 1.7-only.
 
 ### README
 1. 20-second GIF: install the package, diagnostics appear, `pqc-ready scan` prints the table and writes the CBOM.
@@ -81,7 +81,7 @@ Other languages, runtime or network scanning, binary scanning, automatic code re
 
 | # | Task | Complexity | By |
 |---|---|---|---|
-| T0 | Spike: analyzer project with one rule (PQC001 on `RSA.Create`), analyzer test project, sample consumer showing the diagnostic and SARIF from `dotnet build -p:ErrorLog`; CycloneDX 1.7 schema validation of a hand-written CBOM with registry enums; `CycloneDX.Core` 1.7 support check; run `dotnet-cbom` 1.2.0 on `samples/Legacy` and record what it misses or misclassifies against the NSA appendix. Go/no-go per "Positioning". | Medium | 4 Dec |
+| T0 | Spike: analyzer project with one rule (PQC001 on `RSA.Create`), analyzer test project, sample consumer showing the diagnostic and SARIF from `dotnet build -p:ErrorLog`; CycloneDX 1.7 schema validation of a hand-written CBOM with registry enums; `CycloneDX.Core` 1.7 support check; run `dotnet-cbom` 1.2.0 on `samples/Legacy` and record what it misses or misclassifies against the NSA appendix. Go/no-go per "Positioning". **Done 2026-12-03**: PQC001 analyzer, 5 tests, SARIF 2.1 via `-p:ErrorLog=pqc.sarif%2Cversion=2.1` (the CLI splits `-p:` on a bare comma); CycloneDX 1.7 fixture validates, 1.6 rejects 1.7 fields; `dotnet-cbom` 1.2.0 on `samples/Legacy` misses PQC004, PQC010, PQC011, PQC012 (curve), PQC021 (parameter set), emits 1.6 without curve or family, labels IR 8547 draft, repo has 0 issues, 0 forks, no PRs (`docs/t0-dotnet-cbom-comparison.md`). Recommendation: build. | Medium | 4 Dec |
 | T1 | Repo skeleton: solution, `Directory.Build.props`, `.editorconfig`, CI stubs, `SECURITY.md`, `CHANGELOG.md` | Low | 4 Dec |
 | T2 | `PqcReady.Core`: algorithm catalog as data plus loader and classifier, tests for every row | Low | 6 Dec |
 | T3 | Rules PQC001–PQC004 with tests | Medium | 7 Dec |
@@ -108,4 +108,4 @@ Checkpoint 9 Dec: T0–T4 done, else re-plan dates.
 - [CISA, NSA, NIST: Strategy for Migrating to Automated PQC Discovery and Inventory Tools](https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography) (2023)
 - [CycloneDX 1.7 release](https://cyclonedx.org/news/cyclonedx-v1.7-released); [CBOM guide](https://cyclonedx.org/capabilities/cbom/); [bom-1.7 schema](https://github.com/CycloneDX/specification/blob/master/schema/bom-1.7.schema.json); [Dependency-Track 4.14.4](https://docs.dependencytrack.org/2026/09/14/v4.14.4/); [cbomkit](https://github.com/cbomkit/cbomkit); [cdxgen](https://github.com/cdxgen/cdxgen)
 - [Roslyn analyzer tutorial](https://learn.microsoft.com/dotnet/csharp/roslyn-sdk/tutorials/how-to-write-csharp-analyzer-code-fix); [Microsoft.CodeAnalysis.Testing](https://github.com/dotnet/roslyn-sdk/tree/main/src/Microsoft.CodeAnalysis.Testing)
-- [.NET 10 PQC APIs](https://learn.microsoft.com/dotnet/api/system.security.cryptography.mldsa) (experimental, SYSLIB5006)
+- [.NET 10 PQC APIs](https://learn.microsoft.com/dotnet/api/system.security.cryptography.mldsa): `MLKem.GenerateKey` and `MLDsa.GenerateKey` compile without SYSLIB5006 on SDK 10.0.115; some members remain `[Experimental]`
