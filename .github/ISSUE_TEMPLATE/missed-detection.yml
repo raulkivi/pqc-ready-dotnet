@@ -1,0 +1,34 @@
+name: Missed detection
+description: A rule did not fire on code that uses a quantum-vulnerable algorithm
+labels: [missed-detection]
+body:
+  - type: input
+    id: rule-id
+    attributes:
+      label: Rule id
+      description: For example PQC001.
+      placeholder: PQC001
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Code snippet
+      description: Smallest code that reproduces it.
+      render: csharp
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What diagnostic did you expect, and which rule?
+    validations:
+      required: true
+  - type: input
+    id: dotnet-version
+    attributes:
+      label: .NET version
+      description: Output of `dotnet --version`.
+    validations:
+      required: true

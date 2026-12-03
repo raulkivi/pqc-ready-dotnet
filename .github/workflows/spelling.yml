@@ -5,22 +5,31 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: read
+concurrency:
+  group: spelling-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
 
 jobs:
   codespell:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - run: pip install codespell
       - name: Check added lines
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.sha }}
         run: |
+          # The first push to a branch has an all-zero "before" SHA.
+          if printf '%s' "$BASE" | grep -Eq '^0+$'; then BASE=$(git rev-parse HEAD~1); fi
           # grep exits 1 when nothing was added; that is not a spelling failure.
           added=$(git diff --unified=0 "$BASE" "$HEAD" | grep '^+' | grep -v '^+++' || true)
           printf '%s\n' "$added" | codespell --config .codespellrc -
