@@ -37,20 +37,40 @@ public sealed class ScanRunnerTests : IDisposable
     }
 
     [Fact]
-    public async Task Cbom_bom_refs_for_the_legacy_sample_carry_the_extracted_parameters()
+    public async Task Writes_a_sarif_log_that_is_valid_against_the_sarif_210_schema()
+    {
+        await RunAsync(new ScanOptions(LegacyProject, temp.Path, CbomVersion.V1_7, Sarif: true, FailOn.None, IncludeHidden: true));
+
+        var result = SchemaValidator.ValidateSarif(File.ReadAllText(Path.Combine(temp.Path, ScanRunner.SarifFile)));
+        Assert.True(result.IsValid, SchemaValidator.Errors(result));
+    }
+
+    [Fact]
+    public async Task Markdown_and_console_summaries_list_merged_rules_separately()
+    {
+        var (_, output) = await RunAsync(new ScanOptions(LegacyProject, temp.Path, CbomVersion.V1_7, Sarif: false, FailOn.None, IncludeHidden: true));
+
+        var markdown = File.ReadAllText(Path.Combine(temp.Path, ScanRunner.MarkdownFile));
+        foreach (var text in new[] { output, markdown })
+        {
+            Assert.Matches(@"PQC001\s*\|?\s*RSA", text);
+            Assert.Matches(@"PQC010\s*\|?\s*RSA", text);
+        }
+    }
+
+    [Fact]
+    public async Task Cbom_bom_refs_for_the_legacy_sample_are_exactly_the_sized_algorithms()
     {
         await RunAsync(new ScanOptions(LegacyProject, temp.Path, CbomVersion.V1_7, Sarif: false, FailOn.None, IncludeHidden: true));
 
         var refs = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(temp.Path, ScanRunner.CbomFile)))!["components"]!
             .AsArray().Select(c => (string)c!["bom-ref"]!).ToList();
-        foreach (var expected in new[]
-        {
-            "algorithm:RSA-2048", "algorithm:ECDSA-P-256", "algorithm:AES-128", "algorithm:SHA-256",
-            "algorithm:ML-KEM-512", "algorithm:ML-DSA-87", "protocol:TLS-1.2",
-        })
-        {
-            Assert.Contains(expected, refs);
-        }
+        Assert.Equal(
+            [
+                "algorithm:AES-128", "algorithm:ECDSA-P-256", "algorithm:ML-DSA-87", "algorithm:ML-KEM-512",
+                "algorithm:RSA-2048", "algorithm:SHA-256", "protocol:TLS-1.2",
+            ],
+            refs.Order(StringComparer.Ordinal));
     }
 
     [Fact]

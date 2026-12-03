@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Json.Schema;
 
 namespace PqcReady.Tool.Tests;
@@ -20,6 +21,19 @@ internal static class SchemaValidator
         }
 
         var schema = JsonSchema.FromText(File.ReadAllText(SchemaPath(bomSchemaFile)), options);
+        using var document = JsonDocument.Parse(json);
+        return schema.Evaluate(document.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
+    }
+
+    /// <summary>
+    /// Validates a SARIF log against the vendored OASIS 2.1.0 schema. The file declares draft-04, which JsonSchema.Net does not load;
+    /// it uses only keywords with the same meaning in draft-07, so the dialect is swapped in memory and the file stays unmodified.
+    /// </summary>
+    public static EvaluationResults ValidateSarif(string json)
+    {
+        var node = JsonNode.Parse(File.ReadAllText(SchemaPath("sarif-schema-2.1.0.json")))!.AsObject();
+        node["$schema"] = "http://json-schema.org/draft-07/schema#";
+        var schema = JsonSchema.FromText(node.ToJsonString());
         using var document = JsonDocument.Parse(json);
         return schema.Evaluate(document.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
     }
