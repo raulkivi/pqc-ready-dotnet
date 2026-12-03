@@ -18,7 +18,11 @@ public static partial class RepositoryPaths
     {
         if (WindowsRooted().IsMatch(fullPath))
         {
-            return External(fullPath);
+            // A pure prefix check relates a Windows root and path on any host; Windows paths compare case-insensitively.
+            var root = repositoryRoot.TrimEnd('\\', '/');
+            return fullPath.StartsWith(root + '\\', StringComparison.OrdinalIgnoreCase) || fullPath.StartsWith(root + '/', StringComparison.OrdinalIgnoreCase)
+                ? fullPath[(root.Length + 1)..].Replace('\\', '/')
+                : External(fullPath);
         }
 
         var relative = Path.GetRelativePath(repositoryRoot, fullPath).Replace('\\', '/');

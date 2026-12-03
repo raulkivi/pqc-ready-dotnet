@@ -10,6 +10,9 @@ public sealed class RepositoryPathsTests
     [InlineData("/repo", "/Linked.cs", "<external>/Linked.cs")]
     [InlineData("/repo", "/home/someone/deep/Linked.cs", "<external>/Linked.cs")]
     [InlineData("/repo", "C:\\Users\\someone\\Linked.cs", "<external>/Linked.cs")]
+    [InlineData("D:\\a\\repo", "D:\\a\\repo\\samples\\Program.cs", "samples/Program.cs")]
+    [InlineData("d:\\a\\repo\\", "D:\\A\\repo\\samples\\Program.cs", "samples/Program.cs")]
+    [InlineData("D:\\a\\repo", "D:\\a\\repo-other\\Program.cs", "<external>/Program.cs")]
     [InlineData("/repo", "\\\\server\\share\\Linked.cs", "<external>/Linked.cs")]
     public void Paths_outside_the_repository_root_keep_only_the_file_name(string root, string path, string expected) =>
         Assert.Equal(expected, RepositoryPaths.Relative(root, path));
