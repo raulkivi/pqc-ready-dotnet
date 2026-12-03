@@ -9,6 +9,7 @@ public static class ExitCodes
     public const int FindingsAtOrAboveThreshold = 1;
     public const int ProjectLoadFailed = 2;
     public const int UsageError = 3;
+    public const int InternalError = 4;
 
     /// <summary>
     /// An incomplete scan (a project failed to load) outranks findings, because a clean result from it proves nothing.

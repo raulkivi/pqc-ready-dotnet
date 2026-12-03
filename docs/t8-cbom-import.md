@@ -10,12 +10,12 @@ Both checks: **not run on 2026-12-03: requires a container and credentials; run 
 
 ```sh
 dotnet run --project src/PqcReady.Tool -- scan samples/Legacy/Legacy.csproj \
-  --include-hidden --fail-on none --output out/cbom17
+  --fail-on none --output out/cbom17
 dotnet run --project src/PqcReady.Tool -- scan samples/Legacy/Legacy.csproj \
-  --include-hidden --fail-on none --cbom-version 1.6 --output out/cbom16
+  --fail-on none --cbom-version 1.6 --output out/cbom16
 ```
 
-Expect seven components in each file: `algorithm:AES-128`, `algorithm:ECDSA-P-256`, `algorithm:ML-DSA-87`, `algorithm:ML-KEM-512`, `algorithm:RSA-2048`, `algorithm:SHA-256`, `protocol:TLS-1.2`.
+The CBOM always includes hidden findings. Expect seven components in each file: `algorithm:AES-128`, `algorithm:ECDSA-P-256`, `algorithm:ML-DSA-87`, `algorithm:ML-KEM-512`, `algorithm:RSA-2048`, `algorithm:SHA-256`, `protocol:TLS-1.2`.
 
 ## Dependency-Track 4.14.4 (CBOM 1.7)
 

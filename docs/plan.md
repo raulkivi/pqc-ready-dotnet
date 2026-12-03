@@ -21,7 +21,7 @@ Reader: a .NET developer or AppSec engineer who installs the package, sees the d
 - Sources: CNSS Policy 15 tables via the NSA appendix and the final NIST IR 8547. `dotnet-cbom` still cites the draft.
 - Output: CycloneDX 1.7 (ECMA-424 2nd edition) with the `algorithmFamily` and `ellipticCurve` registry enums, so consumers see lattice vs hash-based and P-256 vs P-384 without parsing names. `--cbom-version 1.6` for cbomkit.
 - Analyzer-first: diagnostics in the IDE with the standard severity mechanism; the tool reuses the same rules. Certificate and key files in the repo are scanned too.
-- Decision at T0: if `dotnet-cbom` adopts the final IR 8547 and CycloneDX 1.7 first, or its maintainer welcomes a CNSA profile, contribute instead of shipping a second tool. Record the outcome in the session log.
+- Decision at T0: if `dotnet-cbom` adopts the final IR 8547 and CycloneDX 1.7 first, or its maintainer welcomes a CNSA profile, contribute instead of shipping a second tool. Record the outcome in this plan.
 
 ## Components
 
@@ -92,7 +92,7 @@ Other languages, runtime or network scanning, binary scanning, automatic code re
 | T8 | Samples `Legacy` and `Cnsa2`, integration tests, CBOM schema validation (1.7 and 1.6), Dependency-Track 4.14.4 import check | Medium | 13 Dec | Done 2026-12-03; import check documented, not run |
 | T9 | CI complete: build and test, pack, CodeQL, gitleaks, Scorecard, SBOM, attestation, NuGet publish on tag (dry run) | Medium | 14 Dec | Authored 2026-12-03; first run after the remote exists |
 | T10 | README with rule reference, two draw.io diagrams, GIF | Medium | 15 Dec | Done 2026-12-03 except the GIF |
-| T11 | Review: rules and classifications against the NSA appendix, README claims, package metadata | – | 17–19 Dec |
+| T11 | Review: rules and classifications against the NSA appendix, README claims, package metadata. In progress 2026-12-03: review in docs/t11-review.md; blockers and should-fix items being fixed; NSA appendix row check pending the PDFs | – | 17–19 Dec |
 | T7b | Analyzers attach structured diagnostic properties (algorithm, parameters, citation); tool drops the message fallback | Low | 5 Dec | Done 2026-12-03 |
 | T7c | Test projects to xunit.v3; tool on Roslyn 5.12 via VersionOverride, dropping the Microsoft.Build.Framework pin | Low | 5 Dec | Done 2026-12-03 |
 | T12 | Publish: repo public, NuGet publish, Scorecard badge | Low | 20 Dec |
@@ -109,5 +109,5 @@ Checkpoint 9 Dec: T0–T4 done, else re-plan dates.
 - [`dotnet-cbom`: PostQuantum.CryptographicBillOfMaterials](https://github.com/systemslibrarian/PostQuantum.CryptographicBillOfMaterials) (v1.2.0, 2026-08-26)
 - [CISA, NSA, NIST: Strategy for Migrating to Automated PQC Discovery and Inventory Tools](https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography) (2023)
 - [CycloneDX 1.7 release](https://cyclonedx.org/news/cyclonedx-v1.7-released); [CBOM guide](https://cyclonedx.org/capabilities/cbom/); [bom-1.7 schema](https://github.com/CycloneDX/specification/blob/master/schema/bom-1.7.schema.json); [Dependency-Track 4.14.4](https://docs.dependencytrack.org/2026/09/14/v4.14.4/); [cbomkit](https://github.com/cbomkit/cbomkit); [cdxgen](https://github.com/cdxgen/cdxgen)
-- [Roslyn analyzer tutorial](https://learn.microsoft.com/dotnet/csharp/roslyn-sdk/tutorials/how-to-write-csharp-analyzer-code-fix); [Microsoft.CodeAnalysis.Testing](https://github.com/dotnet/roslyn-sdk/tree/main/src/Microsoft.CodeAnalysis.Testing)
+- [Roslyn analyzer tutorial](https://learn.microsoft.com/dotnet/csharp/roslyn-sdk/tutorials/how-to-write-csharp-analyzer-code-fix); [Microsoft.CodeAnalysis.Testing](https://github.com/dotnet/roslyn-sdk)
 - [.NET 10 PQC APIs](https://learn.microsoft.com/dotnet/api/system.security.cryptography.mldsa): `MLKem.GenerateKey` and `MLDsa.GenerateKey` compile without SYSLIB5006 on SDK 10.0.115; some members remain `[Experimental]`

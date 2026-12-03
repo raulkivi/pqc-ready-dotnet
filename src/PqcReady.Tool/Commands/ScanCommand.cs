@@ -23,13 +23,12 @@ public sealed class ScanCommand
 
     private readonly Argument<FileInfo> target = new("path")
     {
-        Description = "The .sln or .csproj to scan.",
+        Description = "The .sln, .slnx or .csproj to scan.",
     };
 
     private readonly Option<DirectoryInfo> output = new("--output", "-o")
     {
         Description = "Directory for pqc-ready.cbom.json, pqc-ready.md and pqc-ready.sarif. Default: the current directory.",
-        DefaultValueFactory = _ => new DirectoryInfo(Directory.GetCurrentDirectory()),
     };
 
     private readonly Option<string> cbomVersion = new("--cbom-version")
@@ -51,7 +50,12 @@ public sealed class ScanCommand
 
     private readonly Option<bool> includeHidden = new("--include-hidden")
     {
-        Description = "Include findings whose severity is hidden or that the source suppresses.",
+        Description = "Also show hidden-severity findings on the console and in SARIF; the CBOM and Markdown always include them.",
+    };
+
+    private readonly Option<bool> verbose = new("--verbose")
+    {
+        Description = "Print the stack trace of an internal error.",
     };
 
     public ScanCommand(Func<ScanOptions, CancellationToken, Task<int>> handler)
@@ -63,17 +67,23 @@ public sealed class ScanCommand
             {
                 result.AddError($"File not found: {file?.FullName}");
             }
-            else if (file.Extension is not (".sln" or ".csproj"))
+            else if (file.Extension is not (".sln" or ".slnx" or ".csproj"))
             {
-                result.AddError($"Expected a .sln or .csproj file: {file.FullName}");
+                result.AddError($"Expected a .sln, .slnx or .csproj file: {file.FullName}");
             }
         });
         cbomVersion.AcceptOnlyFromAmong([.. CbomVersions.Keys]);
         failOn.AcceptOnlyFromAmong([.. FailOnValues.Keys]);
 
-        Command = new Command("scan", "Scan a solution or project, and the certificate and key files in its repository.")
+        Command = new Command("scan", "Scan a solution or project, and the certificate and key files in its repository.\n\n"
+            + "Exit codes:\n"
+            + "  0  nothing at or above --fail-on\n"
+            + "  1  findings at or above --fail-on\n"
+            + "  2  a project failed to load\n"
+            + "  3  usage error\n"
+            + "  4  internal error")
         {
-            target, output, cbomVersion, sarif, failOn, includeHidden,
+            target, output, cbomVersion, sarif, failOn, includeHidden, verbose,
         };
         Command.SetAction((parseResult, cancellationToken) => handler(Bind(parseResult), cancellationToken));
     }
@@ -83,9 +93,10 @@ public sealed class ScanCommand
     public ScanOptions Bind(ParseResult parseResult) =>
         new(
             parseResult.GetRequiredValue(target).FullName,
-            parseResult.GetRequiredValue(output).FullName,
+            (parseResult.GetValue(output) ?? new DirectoryInfo(Directory.GetCurrentDirectory())).FullName,
             CbomVersions[parseResult.GetRequiredValue(cbomVersion)],
             parseResult.GetValue(sarif),
             FailOnValues[parseResult.GetRequiredValue(failOn)],
-            parseResult.GetValue(includeHidden));
+            parseResult.GetValue(includeHidden),
+            parseResult.GetValue(verbose));
 }

@@ -67,7 +67,7 @@ public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzer
 
     // A project target loads its referenced projects too; only the target itself is scanned.
     private static async Task<IReadOnlyList<Project>> OpenAsync(MSBuildWorkspace workspace, string path, CancellationToken cancellationToken) =>
-        path.EndsWith(".sln", StringComparison.OrdinalIgnoreCase)
+        path.EndsWith(".sln", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase)
             ? (await workspace.OpenSolutionAsync(path, cancellationToken: cancellationToken)).Projects.ToList()
             : [await workspace.OpenProjectAsync(path, cancellationToken: cancellationToken)];
 

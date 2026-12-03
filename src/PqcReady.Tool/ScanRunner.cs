@@ -13,7 +13,26 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
     public const string MarkdownFile = "pqc-ready.md";
     public const string SarifFile = "pqc-ready.sarif";
 
+    /// <summary>Any unhandled exception becomes exit code 4, so a CI gate can tell a crash from findings.</summary>
     public async Task<int> RunAsync(ScanOptions options, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ScanAsync(options, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            error.WriteLine($"pqc-ready: internal error: {exception.Message}");
+            if (options.Verbose)
+            {
+                error.WriteLine(exception.ToString());
+            }
+
+            return ExitCodes.InternalError;
+        }
+    }
+
+    private async Task<int> ScanAsync(ScanOptions options, CancellationToken cancellationToken)
     {
         var targetDirectory = Path.GetDirectoryName(options.TargetPath)!;
         var repositoryRoot = RepositoryRootLocator.Locate(targetDirectory);
@@ -24,24 +43,27 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             .AnalyzeAsync(options.TargetPath, new DiagnosticFindingFactory(repositoryRoot), cancellationToken);
         var files = new RepositoryFileScan(new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(analyzers))).Scan(repositoryRoot);
 
-        var findings = code.Findings.Concat(files.Findings)
-            .Where(f => options.IncludeHidden || (f.Severity != FindingSeverity.Hidden && !f.IsSuppressed))
-            .ToList();
-        var result = new ScanResult(
+        // The severity filter shapes the console, SARIF and the exit code; the CBOM and Markdown are the full inventory.
+        var loadFailures = code.LoadFailures.Select(f => RepositoryPaths.Redact(repositoryRoot, f)).ToList();
+        var all = new ScanResult(
             Path.GetFileNameWithoutExtension(options.TargetPath),
-            findings,
+            code.Findings.Concat(files.Findings).ToList(),
             files.Certificates,
             files.Keys,
-            code.LoadFailures);
+            loadFailures);
+        var findings = all.Findings
+            .Where(f => options.IncludeHidden || (f.Severity != FindingSeverity.Hidden && !f.IsSuppressed))
+            .ToList();
+        var result = all with { Findings = findings };
 
         Directory.CreateDirectory(options.OutputDirectory);
-        var written = WriteOutputs(result, options);
+        var written = WriteOutputs(all, result.Findings, options);
 
         ConsoleSummary.Write(result, output);
         output.WriteLine();
         foreach (var path in written)
         {
-            output.WriteLine($"Wrote {path}");
+            output.WriteLine($"Wrote {DisplayPath(path)}");
         }
 
         foreach (var warning in code.Warnings)
@@ -49,7 +71,7 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             error.WriteLine($"warning: {warning}");
         }
 
-        foreach (var failure in code.LoadFailures)
+        foreach (var failure in loadFailures)
         {
             error.WriteLine($"error: project failed to load: {failure}");
         }
@@ -57,7 +79,7 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
         return ExitCodes.For(findings.Select(f => f.Classification), options.FailOn, code.LoadFailures.Count > 0);
     }
 
-    private List<string> WriteOutputs(ScanResult result, ScanOptions options)
+    private List<string> WriteOutputs(ScanResult result, IReadOnlyList<LocatedFinding> visible, ScanOptions options)
     {
         var now = time.GetUtcNow();
         var written = new List<string>();
@@ -67,11 +89,18 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
         written.Add(Write(options.OutputDirectory, MarkdownFile, MarkdownSummary.Render(result, DateOnly.FromDateTime(now.UtcDateTime))));
         if (options.Sarif)
         {
-            var sarif = SarifWriter.Build(result.Findings, ToolInfo.Name, ToolInfo.Version);
+            var sarif = SarifWriter.Build(visible, ToolInfo.Name, ToolInfo.Version);
             written.Add(Write(options.OutputDirectory, SarifFile, SarifWriter.Serialize(sarif)));
         }
 
         return written;
+    }
+
+    // Paths under the working directory print relative, so pasted output carries no home directory.
+    private static string DisplayPath(string path)
+    {
+        var relative = Path.GetRelativePath(Directory.GetCurrentDirectory(), path);
+        return relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative) ? path : relative;
     }
 
     private static string Write(string directory, string name, string content)
