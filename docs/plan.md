@@ -92,7 +92,7 @@ Other languages, runtime or network scanning, binary scanning, automatic code re
 | T8 | Samples `Legacy` and `Cnsa2`, integration tests, CBOM schema validation (1.7 and 1.6), Dependency-Track 4.14.4 import check | Medium | 13 Dec | Done 2026-12-03; import check documented, not run |
 | T9 | CI complete: build and test, pack, CodeQL, gitleaks, Scorecard, SBOM, attestation, NuGet publish on tag (dry run) | Medium | 14 Dec | Authored 2026-12-03; first run after the remote exists |
 | T10 | README with rule reference, two draw.io diagrams, GIF | Medium | 15 Dec | Done 2026-12-03 except the GIF |
-| T11 | Review: rules and classifications against the NSA appendix, README claims, package metadata. In progress 2026-12-03: review in docs/t11-review.md; blockers and should-fix items being fixed; NSA appendix row check pending the PDFs | – | 17–19 Dec |
+| T11 | Review: rules and classifications against the NSA appendix, README claims, package metadata. Review 2026-12-03 in docs/t11-review.md: 4 blockers and 19 of 20 should-fix items fixed; left: catalog row check against the NSA CSA and CNSA 2.0 FAQ PDFs, and the Later list | – | 17–19 Dec |
 | T7b | Analyzers attach structured diagnostic properties (algorithm, parameters, citation); tool drops the message fallback | Low | 5 Dec | Done 2026-12-03 |
 | T7c | Test projects to xunit.v3; tool on Roslyn 5.12 via VersionOverride, dropping the Microsoft.Build.Framework pin | Low | 5 Dec | Done 2026-12-03 |
 | T12 | Publish: repo public, NuGet publish, Scorecard badge | Low | 20 Dec |
