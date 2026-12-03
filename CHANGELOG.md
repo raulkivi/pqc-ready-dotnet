@@ -20,3 +20,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PQC010–PQC013: RSA below 3072, hash below SHA-384, curves other than P-384/P-521, AES below 256 (CNSA 1.0 and 2.0 parameter rules with constant propagation).
 - PQC020–PQC021: post-quantum algorithm inventory and parameter sets below ML-KEM-1024 / ML-DSA-87.
 - Diagnostics carry structured properties (algorithm, parameters, classification, citation, dates) that the tool and SARIF consumers can read.
+
+### Fixed
+- PQC011 reports SHA-1 and MD5 (catalog MD5 row; both below the CNSA 1.0 SHA-384 minimum).
+- DSA no longer quotes NIST IR 8547 dates; PQC001 and PQC003 messages take the dates from the catalog row.
+- PQC011 reports every SHA-3 output as not CNSA 2.0, which lists only the FIPS 180-4 SHA-384 and SHA-512.
+- AES below 256 bits and SHA-2 below 384 bits are classified not CNSA 1.0, citing CNSS Policy 15.
+- PQC012 message names the NSA advisory's P-384/P-521 list and that CNSA 1.0 names P-384 only.
+- `SslProtocols.Default` is reported as SSL 3.0 and TLS 1.0, not TLS 1.2.
+- PQC004 skips comparisons, `is` patterns and `switch` labels on a protocol value.
+- PQC011 documentation states that every direct hash use is flagged.
+- PQC021 is a suggestion in the default profile; the ML-KEM message notes the NIST IR 8547 ML-KEM-768 default.
+- SLH-DSA parameter sets use FIPS 205 names and PQC021 reports SLH-DSA as not listed in CNSA 2.0.
+- PQC012 sees `GenerateKey(ECCurve)` on an `ECDsa` or `ECDiffieHellman` instance.
+- PQC010 reports the documented default key size of `RSA.Create()`, `RSACng()`, `RSAOpenSsl()` (2048) and `RSACryptoServiceProvider()` (1024).
+- PQC002 reports a certificate request once, at its constructor.
+- The NSA advisory keeps its PDF date (2026-12-01); the sources list gives the press release date (2026-12-02).

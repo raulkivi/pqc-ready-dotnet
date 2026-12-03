@@ -5,6 +5,11 @@ namespace PqcReady.Analyzers.Tests;
 
 public class QuantumVulnerableAsymmetricAlgorithmAnalyzerTests
 {
+    // The full text is pinned here because the descriptor formats only "{0}"; the README quotes these lines.
+    internal static string Text(string algorithm) => algorithm == "DSA"
+        ? "'DSA' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; no NIST IR 8547 transition date; listed in NSA PP-26-4956 action 1)"
+        : $"'{algorithm}' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)";
+
     private static Task VerifyUseAsync(string usings, string expression, string algorithm, Microsoft.CodeAnalysis.Testing.ReferenceAssemblies references) =>
         VerifyAsync<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(
             $$"""
@@ -12,7 +17,7 @@ public class QuantumVulnerableAsymmetricAlgorithmAnalyzerTests
             class C { void M() { var r = {|#0:{{expression}}|}; } }
             """,
             references,
-            Warning(DiagnosticIds.PQC001, algorithm).WithLocation(0));
+            Warning(DiagnosticIds.PQC001, Text(algorithm)).WithLocation(0));
 
     public static TheoryData<string> RsaApis() => new()
     {

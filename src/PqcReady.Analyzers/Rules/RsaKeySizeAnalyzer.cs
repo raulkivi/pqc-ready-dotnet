@@ -28,33 +28,44 @@ public sealed class RsaKeySizeAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterOperationAction(AnalyzeApi, OperationKind.Invocation, OperationKind.ObjectCreation);
+        context.RegisterCompilationStartAction(start =>
+        {
+            var map = AlgorithmApiMap.KeySized(start.Compilation);
+            start.RegisterOperationAction(operation => AnalyzeApi(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
+        });
         context.RegisterOperationAction(AnalyzeAssignment, OperationKind.SimpleAssignment);
     }
 
-    private static void AnalyzeApi(OperationAnalysisContext context)
+    private static void AnalyzeApi(OperationAnalysisContext context, ResolvedApiMap map)
     {
         var target = OperationMethods.TargetOf(context.Operation);
-        var algorithm = target is null ? null : AlgorithmApiMap.MatchKeySized(context.Compilation, target);
+        var algorithm = target is null ? null : map.Match(target);
+        if (algorithm is null)
+        {
+            return;
+        }
+
         var arguments = context.Operation switch
         {
             IInvocationOperation invocation => invocation.Arguments,
             IObjectCreationOperation creation => creation.Arguments,
-            _ => default,
+            _ => ImmutableArray<IArgumentOperation>.Empty,
         };
-        if (algorithm is null || arguments.IsDefaultOrEmpty)
-        {
-            return;
-        }
 
         // Key-size parameters are the only int arguments of these APIs (RSA.Create, RSACng, RsaKeyGenerationParameters.strength).
         foreach (var argument in arguments)
         {
             if (argument.Parameter?.Type.SpecialType == SpecialType.System_Int32 && ConstantValues.IntOf(argument.Value) is { } bits)
             {
-                Report(context, algorithm, bits, argument.Value.Syntax);
+                Report(context, new AlgorithmUse(algorithm, KeySizeBits: bits), argument.Value.Syntax);
                 return;
             }
+        }
+
+        // No size in the call: the type's documented default applies unless the method resizes or imports the key.
+        if (KeyParameters.OfCreation(algorithm, context.Operation) is { KeySizeSource: AlgorithmUse.TypeDefault } defaulted)
+        {
+            Report(context, defaulted, context.Operation.Syntax);
         }
     }
 
@@ -71,13 +82,12 @@ public sealed class RsaKeySizeAnalyzer : DiagnosticAnalyzer
             : null;
         if (algorithm is not null)
         {
-            Report(context, algorithm, read.Bits, assignment.Syntax);
+            Report(context, new AlgorithmUse(algorithm, KeySizeBits: read.Bits), assignment.Syntax);
         }
     }
 
-    private static void Report(OperationAnalysisContext context, string algorithm, int bits, SyntaxNode location)
+    private static void Report(OperationAnalysisContext context, AlgorithmUse use, SyntaxNode location)
     {
-        var use = new AlgorithmUse(algorithm, KeySizeBits: bits);
         var finding = FindingLookup.For(use, Rule.Id);
         if (finding is not null)
         {

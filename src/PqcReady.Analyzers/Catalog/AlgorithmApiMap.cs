@@ -112,58 +112,24 @@ internal static class AlgorithmApiMap
         new(Bcl + "CompositeMLDsa", Access.Any, "ML-DSA"),
     };
 
-    /// <summary>Algorithm for an API that takes a key size: the quantum-vulnerable rows plus <see cref="KeySizeCarriers"/>.</summary>
-    internal static string? MatchKeySized(Compilation compilation, ISymbol target) =>
-        Match(compilation, target) ?? MatchAmong(KeySizeCarriers, compilation, target);
+    /// <summary>Quantum-vulnerable and EdDSA rows, resolved for one compilation.</summary>
+    internal static ResolvedApiMap Classical(Compilation compilation) =>
+        new(compilation, QuantumVulnerable.Concat(EdDsa));
 
-    /// <summary>Algorithm name when <paramref name="target"/> is a post-quantum factory; otherwise null.</summary>
-    internal static string? MatchPqc(Compilation compilation, ISymbol target) => MatchAmong(Pqc, compilation, target);
+    /// <summary>APIs that take a key size: the quantum-vulnerable rows plus <see cref="KeySizeCarriers"/>.</summary>
+    internal static ResolvedApiMap KeySized(Compilation compilation) =>
+        new(compilation, QuantumVulnerable.Concat(EdDsa).Concat(KeySizeCarriers));
 
-    private static string? MatchAmong(Entry[] entries, Compilation compilation, ISymbol target)
+    /// <summary>Post-quantum factories, resolved for one compilation.</summary>
+    internal static ResolvedApiMap PostQuantum(Compilation compilation) => new(compilation, Pqc);
+
+    /// <summary>True when <paramref name="target"/> is the member kind <paramref name="entry"/> names; the type is already matched.</summary>
+    internal static bool IsAccessMatch(Entry entry, ISymbol target) => entry.Access switch
     {
-        foreach (var entry in entries)
-        {
-            if (IsMatch(compilation, entry, target))
-            {
-                return entry.Algorithm;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>Returns the algorithm name when <paramref name="target"/> is a mapped API; otherwise null.</summary>
-    internal static string? Match(Compilation compilation, ISymbol target)
-    {
-        foreach (var entries in new[] { QuantumVulnerable, EdDsa })
-        {
-            foreach (var entry in entries)
-            {
-                if (IsMatch(compilation, entry, target))
-                {
-                    return entry.Algorithm;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    private static bool IsMatch(Compilation compilation, Entry entry, ISymbol target)
-    {
-        var type = compilation.GetTypeByMetadataName(entry.MetadataName);
-        if (type is null || !SymbolEqualityComparer.Default.Equals(target.ContainingType, type))
-        {
-            return false;
-        }
-
-        return entry.Access switch
-        {
-            Access.StaticCreate => target is IMethodSymbol { IsStatic: true, Name: "Create" },
-            Access.Constructor => target is IMethodSymbol { MethodKind: MethodKind.Constructor },
-            Access.Any => target is IMethodSymbol { MethodKind: MethodKind.Constructor } or IMethodSymbol { IsStatic: true },
-            Access.StaticProperty => target is IPropertySymbol { IsStatic: true } property && property.Name == entry.Member,
-            _ => false,
-        };
-    }
+        Access.StaticCreate => target is IMethodSymbol { IsStatic: true, Name: "Create" },
+        Access.Constructor => target is IMethodSymbol { MethodKind: MethodKind.Constructor },
+        Access.Any => target is IMethodSymbol { MethodKind: MethodKind.Constructor } or IMethodSymbol { IsStatic: true },
+        Access.StaticProperty => target is IPropertySymbol { IsStatic: true } property && property.Name == entry.Member,
+        _ => false,
+    };
 }

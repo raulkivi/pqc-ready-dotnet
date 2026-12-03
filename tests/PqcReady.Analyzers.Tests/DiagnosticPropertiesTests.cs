@@ -63,7 +63,7 @@ public class DiagnosticPropertiesTests
             (P.KeySizeBits, bits));
 
     [Theory]
-    [InlineData("var k = RSA.Create();")]
+    [InlineData("var k = RSA.Create(); k.ImportFromPem(\"x\");")]
     [InlineData("var k = RSA.Create(); k.KeySize = 2048; k.KeySize = 3072;")]
     [InlineData("int n = Environment.ProcessorCount; var k = RSA.Create(n);")]
     public async Task Pqc001_without_a_constant_key_size_has_no_key_size_property(string body)
@@ -71,6 +71,29 @@ public class DiagnosticPropertiesTests
         var properties = await PropertiesOf<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(RuleIds.PQC001, "using System; " + body, Net80);
         Assert.False(properties.ContainsKey(P.KeySizeBits));
     }
+
+    [Theory]
+    [InlineData("var k = RSA.Create();", "2048")]
+    [InlineData("var k = new RSACryptoServiceProvider();", "1024")]
+    public async Task Pqc001_carries_a_type_default_key_size_with_its_source(string body, string bits) =>
+        AssertProperties(
+            await PropertiesOf<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(RuleIds.PQC001, body, Net80),
+            (P.KeySizeBits, bits),
+            (P.KeySizeSource, AlgorithmUse.TypeDefault));
+
+    [Fact]
+    public async Task Pqc001_with_a_constant_key_size_has_no_key_size_source()
+    {
+        var properties = await PropertiesOf<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(RuleIds.PQC001, "var k = RSA.Create(3072);", Net80);
+        Assert.False(properties.ContainsKey(P.KeySizeSource));
+    }
+
+    [Fact]
+    public async Task Pqc010_carries_a_type_default_key_size_with_its_source() =>
+        AssertProperties(
+            await PropertiesOf<RsaKeySizeAnalyzer>(RuleIds.PQC010, "var r = RSA.Create();", Net80),
+            (P.KeySizeBits, "2048"),
+            (P.KeySizeSource, AlgorithmUse.TypeDefault));
 
     [Fact]
     public async Task Pqc001_carries_the_curve_of_an_ecdsa_creation() =>
@@ -109,7 +132,7 @@ public class DiagnosticPropertiesTests
             (P.KeySizeBits, "3072"));
 
     [Theory]
-    [InlineData("var rsa = RSA.Create();")]
+    [InlineData("var rsa = RSA.Create(); rsa.ImportFromPem(\"x\");")]
     [InlineData("var rsa = RSA.Create(2048); rsa = RSA.Create(4096);")]
     public async Task Pqc002_with_an_unknown_key_size_has_no_key_size_property(string declaration)
     {
@@ -128,6 +151,7 @@ public class DiagnosticPropertiesTests
     [Theory]
     [InlineData("SslProtocols.Tls12", "TLS", "1.2")]
     [InlineData("SslProtocols.Ssl3", "TLS", "SSL 3.0")]
+    [InlineData("SslProtocols.Default", "TLS", "SSL 3.0 | TLS 1.0")]
     public async Task Pqc004_carries_the_real_protocol_label(string field, string algorithm, string version) =>
         AssertProperties(
             await PropertiesOf<LegacyTlsProtocolAnalyzer>(RuleIds.PQC004, $"var p = {field};", Net80),
@@ -148,7 +172,7 @@ public class DiagnosticPropertiesTests
         AssertProperties(
             await PropertiesOf<HashStrengthAnalyzer>(RuleIds.PQC011, "var h = SHA256.HashData(new byte[1]);", Net80),
             (P.Algorithm, "SHA-2"),
-            (P.Classification, nameof(Classification.NotCnsa2)),
+            (P.Classification, nameof(Classification.NotCnsa1)),
             (P.HashOutputBits, "256"));
 
     [Fact]
@@ -164,7 +188,7 @@ public class DiagnosticPropertiesTests
         AssertProperties(
             await PropertiesOf<AesKeySizeAnalyzer>(RuleIds.PQC013, "var a = Aes.Create(); a.KeySize = 128;", Net80),
             (P.Algorithm, "AES"),
-            (P.Classification, nameof(Classification.NotCnsa2)),
+            (P.Classification, nameof(Classification.NotCnsa1)),
             (P.KeySizeBits, "128"));
 
     [Fact]
@@ -182,4 +206,20 @@ public class DiagnosticPropertiesTests
             (P.Algorithm, "ML-KEM"),
             (P.Classification, nameof(Classification.PqcBelowCnsa2)),
             (P.ParameterSet, "ML-KEM-512"));
+
+    [Fact]
+    public async Task Pqc011_carries_sha3_as_not_cnsa2() =>
+        AssertProperties(
+            await PropertiesOf<HashStrengthAnalyzer>(RuleIds.PQC011, "var h = SHA3_384.HashData(new byte[1]);", Net80),
+            (P.Algorithm, "SHA-3"),
+            (P.Classification, nameof(Classification.NotCnsa2)),
+            (P.HashOutputBits, "384"));
+
+    [Fact]
+    public async Task Pqc021_carries_slh_dsa_as_not_cnsa2() =>
+        AssertProperties(
+            await PropertiesOf<PqcParameterSetAnalyzer>(RuleIds.PQC021, "var k = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaShake256f);", Net100),
+            (P.Algorithm, "SLH-DSA"),
+            (P.Classification, nameof(Classification.NotCnsa2)),
+            (P.ParameterSet, "SLH-DSA-SHAKE-256f"));
 }

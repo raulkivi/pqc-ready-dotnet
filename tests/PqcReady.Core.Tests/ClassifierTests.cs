@@ -11,13 +11,21 @@ public class ClassifierTests
     [Fact] public void EcdsaP384() => Assert.Equal(new[] { "PQC001" }, Ids(new("ECDSA", Curve: "P-384")));
     [Fact] public void EdDsa() => Assert.Equal(new[] { "PQC003" }, Ids(new("EdDSA")));
     [Fact] public void Dsa() => Assert.Equal(new[] { "PQC001" }, Ids(new("DSA")));
+    [Fact] public void DsaRowHasNoNistDates() => Assert.Equal((null, null), (Catalog.Find("DSA")!.DeprecatedAfter, Catalog.Find("DSA")!.DisallowedAfter));
     [Fact] public void Dh2048() => Assert.Equal(new[] { "PQC001", "PQC010" }, Ids(new("DH", KeySizeBits: 2048)));
     [Fact] public void EcdhP256() => Assert.Equal(new[] { "PQC001", "PQC012" }, Ids(new("ECDH", Curve: "P-256")));
     [Fact] public void RsaKeyTransport2048() => Assert.Equal(new[] { "PQC001", "PQC010" }, Ids(new("RSA-KeyTransport", KeySizeBits: 2048)));
     [Fact] public void Sha2_256() => Assert.Equal(new[] { "PQC011" }, Ids(new("SHA-2", HashOutputBits: 256)));
     [Fact] public void Sha2_384() => Assert.Empty(Ids(new("SHA-2", HashOutputBits: 384)));
     [Fact] public void Sha3_256() => Assert.Equal(new[] { "PQC011" }, Ids(new("SHA-3", HashOutputBits: 256)));
-    [Fact] public void Sha1() => Assert.Empty(Ids(new("SHA-1")));
+    [Fact] public void Sha3_384() => Assert.Equal(new[] { "PQC011" }, Ids(new("SHA-3", HashOutputBits: 384)));
+    [Fact] public void Sha3_512_IsNotCnsa2() => Assert.Equal(Classification.NotCnsa2, Classifier.Classify(new AlgorithmUse("SHA-3", HashOutputBits: 512)).Single().Classification);
+    [Fact] public void Sha1() => Assert.Equal(new[] { "PQC011" }, Ids(new("SHA-1", HashOutputBits: 160)));
+    [Fact] public void Sha1UnknownBits() => Assert.Empty(Ids(new("SHA-1")));
+    [Fact] public void Md5() => Assert.Equal(new[] { "PQC011" }, Ids(new("MD5", HashOutputBits: 128)));
+    [Fact] public void Md5RowHasNoClassification() => Assert.Null(Catalog.Find("MD5")!.Classification);
+    [Fact] public void Sha2_256_IsNotCnsa1() => Assert.Equal(Classification.NotCnsa1, Classifier.Classify(new AlgorithmUse("SHA-2", HashOutputBits: 256)).Single().Classification);
+    [Fact] public void Aes128_IsNotCnsa1() => Assert.Equal(Classification.NotCnsa1, Classifier.Classify(new AlgorithmUse("AES", KeySizeBits: 128)).Single().Classification);
     [Fact] public void Sha1RowDisallowedAfter2030() => Assert.Equal(2030, Catalog.Find("SHA-1")!.DisallowedAfter);
     [Fact] public void Aes128() => Assert.Equal(new[] { "PQC013" }, Ids(new("AES", KeySizeBits: 128)));
     [Fact] public void Aes256() => Assert.Empty(Ids(new("AES", KeySizeBits: 256)));
@@ -25,7 +33,8 @@ public class ClassifierTests
     [Fact] public void MlKem1024() => Assert.Equal(new[] { "PQC020" }, Ids(new("ML-KEM", ParameterSet: "ML-KEM-1024")));
     [Fact] public void MlDsa87() => Assert.Equal(new[] { "PQC020" }, Ids(new("ML-DSA", ParameterSet: "ML-DSA-87")));
     [Fact] public void MlDsa44() => Assert.Equal(new[] { "PQC020", "PQC021" }, Ids(new("ML-DSA", ParameterSet: "ML-DSA-44")));
-    [Fact] public void SlhDsa() => Assert.Equal(new[] { "PQC020" }, Ids(new("SLH-DSA")));
+    [Fact] public void SlhDsa() => Assert.Equal(new[] { "PQC020", "PQC021" }, Ids(new("SLH-DSA")));
+    [Fact] public void SlhDsa_IsNotCnsa2() => Assert.Equal(Classification.NotCnsa2, Classifier.Classify(new AlgorithmUse("SLH-DSA", ParameterSet: "SLH-DSA-SHA2-128s"))[1].Classification);
     [Fact] public void Lms() => Assert.Equal(new[] { "PQC020" }, Ids(new("LMS")));
     [Fact] public void Xmss() => Assert.Equal(new[] { "PQC020" }, Ids(new("XMSS")));
     [Fact] public void Tls12() => Assert.Equal(new[] { "PQC004" }, Ids(new("TLS", ProtocolVersion: "1.2")));
@@ -45,22 +54,87 @@ public class ClassifierTests
     }
 
     [Fact]
+    public void QuantumVulnerableMessage_WithoutRowDates_NamesCnsaOnly() =>
+        Assert.Equal(
+            "'DSA' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; no NIST IR 8547 transition date; listed in NSA PP-26-4956 action 1)",
+            Classifier.Classify(new AlgorithmUse("DSA")).Single().Message);
+
+    [Theory]
+    [InlineData("SHA-1", 160, "'SHA-1' with 160-bit output is below the CNSA 1.0 interim (minimum 384 bits)")]
+    [InlineData("MD5", 128, "'MD5' with 128-bit output is below the CNSA 1.0 interim (minimum 384 bits)")]
+    [InlineData("SHA-2", 256, "'SHA-2' with 256-bit output is below the CNSA 1.0 interim (minimum 384 bits)")]
+    [InlineData("SHA-3", 384, "'SHA-3' is not listed in CNSA 2.0 (SHA-384 and SHA-512 from FIPS 180-4 are)")]
+    public void HashMessages(string algorithm, int bits, string expected) =>
+        Assert.Equal(expected, Classifier.Classify(new AlgorithmUse(algorithm, HashOutputBits: bits)).Single().Message);
+
+    [Fact]
+    public void HashCitations_ComeFromCnsaTables()
+    {
+        Assert.Equal(new Citation(Sources.CnssPolicy15, "CNSA 1.0", "SHA-384"), Classifier.Classify(new AlgorithmUse("SHA-1", HashOutputBits: 160)).Single().Citation);
+        Assert.Equal(new Citation(Sources.CnssPolicy15, "CNSA 1.0", "SHA-384"), Classifier.Classify(new AlgorithmUse("MD5", HashOutputBits: 128)).Single().Citation);
+        Assert.Equal(new Citation(Sources.CnssPolicy15, "CNSA 1.0", "SHA-384"), Classifier.Classify(new AlgorithmUse("SHA-2", HashOutputBits: 256)).Single().Citation);
+        Assert.Equal(new Citation(Sources.CnsaFaq22, "CNSA 2.0 algorithms", "SHA-384 / SHA-512 (FIPS 180-4)"), Classifier.Classify(new AlgorithmUse("SHA-3", HashOutputBits: 512)).Single().Citation);
+        Assert.Equal(new Citation(Sources.CnssPolicy15, "CNSA 1.0", "AES-256"), Classifier.Classify(new AlgorithmUse("AES", KeySizeBits: 128)).Single().Citation);
+    }
+
+    [Fact]
+    public void Sha1Row_KeepsNistIr8547Footnote() =>
+        Assert.Equal(new Citation(Sources.NistIr8547, "Table 8 footnote 4", "SHA-1"), Catalog.Find("SHA-1")!.Citation);
+
+    [Fact]
+    public void AesMessage() =>
+        Assert.Equal(
+            "'AES' with 128-bit key is below the CNSA 1.0 interim (minimum 256 bits)",
+            Classifier.Classify(new AlgorithmUse("AES", KeySizeBits: 128)).Single().Message);
+
+    [Fact]
+    public void EccMessage_NamesTheAdvisoryList() =>
+        Assert.Equal(
+            "'ECDSA' with curve P-256 is outside P-384 and P-521 (NSA PP-26-4956 action 1 inventory list; CNSA 1.0 names P-384)",
+            Classifier.Classify(new AlgorithmUse("ECDSA", Curve: "P-256"))[1].Message);
+
+    [Fact]
+    public void SlhDsaMessage() =>
+        Assert.Equal(
+            "'SLH-DSA' is not listed in CNSA 2.0 (ML-DSA-87 is the CNSA 2.0 signature)",
+            Classifier.Classify(new AlgorithmUse("SLH-DSA", ParameterSet: "SLH-DSA-SHAKE-256f"))[1].Message);
+
+    [Fact]
+    public void MlKemMessage_NotesNistDefault() =>
+        Assert.Equal(
+            "'ML-KEM-768' is below the CNSA 2.0 parameter set (ML-KEM-1024) (NIST IR 8547 recommends ML-KEM-768 as the general default; CNSA 2.0 requires ML-KEM-1024)",
+            Classifier.Classify(new AlgorithmUse("ML-KEM", ParameterSet: "ML-KEM-768"))[1].Message);
+
+    [Fact]
+    public void MlDsaMessage_HasNoNistNote() =>
+        Assert.Equal(
+            "'ML-DSA-65' is below the CNSA 2.0 parameter set (ML-DSA-87)",
+            Classifier.Classify(new AlgorithmUse("ML-DSA", ParameterSet: "ML-DSA-65"))[1].Message);
+
+    [Fact]
+    public void DefaultKeySize_IsNamedInMessage() =>
+        Assert.Equal(
+            "'RSA' with 2048-bit key (type default) is below the CNSA 1.0 interim (minimum 3072 bits)",
+            Classifier.Classify(new AlgorithmUse("RSA", KeySizeBits: 2048, KeySizeSource: AlgorithmUse.TypeDefault))[1].Message);
+
+    [Fact]
     public void ParameterFindingMessages()
     {
         Assert.Equal(
             "'RSA' with 2048-bit key is below the CNSA 1.0 interim (minimum 3072 bits)",
             Classifier.Classify(new AlgorithmUse("RSA", KeySizeBits: 2048))[1].Message);
         Assert.Equal(
-            "'SHA-2' with 256-bit output is not CNSA 2.0 (minimum 384 bits)",
-            Classifier.Classify(new AlgorithmUse("SHA-2", HashOutputBits: 256)).Single().Message);
-        Assert.Equal(
             "TLS 1.2 is below TLS 1.3 (NSA action 2; OMB M-26-15: TLS 1.3 by 2030-01-02)",
             Classifier.Classify(new AlgorithmUse("TLS", ProtocolVersion: "1.2")).Single().Message);
         Assert.Equal(
-            "'ML-KEM-512' is below the CNSA 2.0 parameter set (ML-KEM-1024)",
+            "'ML-KEM-512' is below the CNSA 2.0 parameter set (ML-KEM-1024) (NIST IR 8547 recommends ML-KEM-768 as the general default; CNSA 2.0 requires ML-KEM-1024)",
             Classifier.Classify(new AlgorithmUse("ML-KEM", ParameterSet: "ML-KEM-512"))[1].Message);
         Assert.Equal(
             "'ML-KEM' is a post-quantum algorithm (inventory)",
             Classifier.Classify(new AlgorithmUse("ML-KEM", ParameterSet: "ML-KEM-1024")).Single().Message);
     }
+
+    [Fact]
+    public void NeverApproved_IsViolatedByAnyUse() =>
+        Assert.True(new NeverApproved("x", Classification.NotCnsa2, new Citation("d", "t", "r")).IsViolatedBy(new AlgorithmUse("SLH-DSA")));
 }

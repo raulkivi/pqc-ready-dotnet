@@ -3,30 +3,36 @@ namespace PqcReady.Core;
 /// <summary>Builds finding text. Kept apart from classification so wording changes do not touch the logic.</summary>
 public static class Messages
 {
-    /// <summary>The PQC001 text with the algorithm as <c>{0}</c>, for Roslyn descriptors that format arguments themselves.</summary>
-    public const string QuantumVulnerableFormat =
-        "'{0}' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)";
-
     /// <summary>The PQC002 text with the key algorithm as <c>{0}</c>.</summary>
     public const string QuantumVulnerableCertificateFormat =
         "Certificate request uses a quantum-vulnerable key ({0}; CNSA 2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)";
 
-    public static string QuantumVulnerable(string algorithm) => string.Format(QuantumVulnerableFormat, algorithm);
+    /// <summary>The PQC001 and PQC003 text. The dates come from the row, so a row without IR 8547 dates never quotes them.</summary>
+    public static string QuantumVulnerable(AlgorithmRow row) =>
+        $"'{row.Algorithm}' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; {Status(row)})";
 
     public static string PqcInventory(string algorithm) => $"'{algorithm}' is a post-quantum algorithm (inventory)";
 
     public static string ForViolation(AlgorithmUse use, ParameterRule rule) => rule switch
     {
         MinimumTlsVersion => $"TLS {use.ProtocolVersion} is below TLS 1.3 (NSA action 2; OMB M-26-15: TLS 1.3 by 2030-01-02)",
-        AllowedParameterSets sets => $"'{use.ParameterSet}' is below the CNSA 2.0 parameter set ({string.Join(", ", sets.Sets)})",
+        AllowedParameterSets sets => $"'{use.ParameterSet}' is below the CNSA 2.0 parameter set ({string.Join(", ", sets.Sets)}){Note(sets.Note)}",
+        AllowedCurves curves => $"'{use.Algorithm}' with curve {use.Curve} is outside {string.Join(" and ", curves.Curves)}{Note(curves.Note)}",
+        NeverApproved never => $"'{use.Algorithm}' is not listed in CNSA 2.0 ({never.Listed})",
         _ when rule.WhenViolated == Classification.NotCnsa1 => $"'{use.Algorithm}' with {Parameter(use, rule)} is below the CNSA 1.0 interim ({Requirement(rule)})",
         _ => $"'{use.Algorithm}' with {Parameter(use, rule)} is not CNSA 2.0 ({Requirement(rule)})",
     };
 
+    private static string Status(AlgorithmRow row) => row is { DeprecatedAfter: { } deprecated, DisallowedAfter: { } disallowed }
+        ? $"NIST IR 8547: deprecated after {deprecated}, disallowed after {disallowed}"
+        : "no NIST IR 8547 transition date; listed in NSA PP-26-4956 action 1";
+
+    private static string Note(string? note) => note is null ? string.Empty : $" ({note})";
+
     private static string Parameter(AlgorithmUse use, ParameterRule rule) => rule switch
     {
-        AllowedCurves => $"curve {use.Curve}",
         MinimumHash => $"{use.HashOutputBits}-bit output",
+        _ when use.KeySizeSource == AlgorithmUse.TypeDefault => $"{use.KeySizeBits}-bit key (type default)",
         _ => $"{use.KeySizeBits}-bit key",
     };
 
@@ -34,7 +40,6 @@ public static class Messages
     {
         MinimumKeySize key => $"minimum {key.Bits} bits",
         MinimumHash hash => $"minimum {hash.OutputBits} bits",
-        AllowedCurves curves => $"allowed curves: {string.Join(", ", curves.Curves)}",
         _ => string.Empty,
     };
 }

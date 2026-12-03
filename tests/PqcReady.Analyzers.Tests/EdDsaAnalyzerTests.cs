@@ -30,7 +30,7 @@ public class EdDsaAnalyzerTests
             class C { void M() { {{statement}} } }
             """,
             EdDsaPackages,
-            Warning(DiagnosticIds.PQC003, "EdDSA").WithLocation(0));
+            Warning(DiagnosticIds.PQC003, "'EdDSA' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)").WithLocation(0));
 
     [Fact]
     public Task EcdsaCreate_ReportsNothing() => VerifyAsync<EdDsaAnalyzer>(

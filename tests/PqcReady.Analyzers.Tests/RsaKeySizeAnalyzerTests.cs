@@ -52,9 +52,31 @@ public class RsaKeySizeAnalyzerTests
     [InlineData("var r = RSA.Create(int.Parse(\"2048\"));")]
     [InlineData("var r = RSA.Create(Runtime);")]
     [InlineData("var r = RSA.Create(); r.KeySize = Runtime;")]
-    [InlineData("var r = RSA.Create();")]
+    [InlineData("var r = RSA.Create(); r.ImportFromPem(\"x\");")]
+    [InlineData("var r = RSA.Create(); r.ImportParameters(default);")]
+    [InlineData("var r = new RSACng { KeySize = 4096 };")]
+    [InlineData("var r = RSA.Create(default(RSAParameters));")]
+    [InlineData("Keep(RSA.Create());")]
+    [InlineData("field = RSA.Create();")]
     public Task NotBelowOrNotConstant_ReportsNothing(string statement) =>
-        Verify("static int Runtime = 2048;", statement);
+        Verify("static int Runtime = 2048; RSA field; static void Keep(RSA r) { }", statement);
+
+    // Documented defaults: RSA.Create() and RSACng() and RSAOpenSsl() 2048, RSACryptoServiceProvider() 1024.
+    [Theory]
+    [InlineData("var r = {|#0:RSA.Create()|};", 2048)]
+    [InlineData("using var r = {|#0:RSA.Create()|};", 2048)]
+    [InlineData("var r = {|#0:new RSACng()|};", 2048)]
+    [InlineData("var r = {|#0:new RSAOpenSsl()|};", 2048)]
+    [InlineData("var r = {|#0:new RSACryptoServiceProvider()|};", 1024)]
+    [InlineData("var r = {|#0:RSA.Create()|}; var s = r.SignData(new byte[1], HashAlgorithmName.SHA384, RSASignaturePadding.Pss);", 2048)]
+    public Task TypeDefaultKeySize_ReportsAtCreation(string statement, int bits) =>
+        Verify(
+            string.Empty,
+            statement,
+            Info(DiagnosticIds.PQC010, $"'RSA' with {bits}-bit key (type default) is below the CNSA 1.0 interim (minimum 3072 bits)").WithLocation(0));
+
+    [Fact]
+    public Task DsaTypeDefault_ReportsNothing() => Verify(string.Empty, "var d = DSA.Create();");
 
     [Theory]
     [InlineData("var d = DSA.Create(1024);")]

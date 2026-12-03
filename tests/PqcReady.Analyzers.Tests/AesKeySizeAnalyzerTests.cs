@@ -5,7 +5,7 @@ namespace PqcReady.Analyzers.Tests;
 
 public class AesKeySizeAnalyzerTests
 {
-    private const string Below256 = "'AES' with 128-bit key is not CNSA 2.0 (minimum 256 bits)";
+    private const string Below256 = "'AES' with 128-bit key is below the CNSA 1.0 interim (minimum 256 bits)";
 
     private static Task Verify(string members, string statement, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) =>
         VerifyAsync<AesKeySizeAnalyzer>(
@@ -41,7 +41,7 @@ public class AesKeySizeAnalyzerTests
         Verify(
             string.Empty,
             "var g = new AesGcm({|#0:new byte[24]|}, 16);",
-            Hidden(DiagnosticIds.PQC013, "'AES' with 192-bit key is not CNSA 2.0 (minimum 256 bits)").WithLocation(0));
+            Hidden(DiagnosticIds.PQC013, "'AES' with 192-bit key is below the CNSA 1.0 interim (minimum 256 bits)").WithLocation(0));
 
     [Theory]
     [InlineData("var a = Aes.Create(); a.KeySize = 256;")]

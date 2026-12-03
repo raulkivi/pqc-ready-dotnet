@@ -45,7 +45,7 @@ public class QuantumVulnerableCertificateKeyAnalyzerTests
         Warning(DiagnosticIds.PQC002, "ECDSA").WithLocation(0));
 
     [Fact]
-    public Task CreateSelfSigned_OnRequestWithRsaKey_ReportsBothConstructorAndCall() => VerifyAsync(
+    public Task CreateSelfSigned_OnRequestWithRsaKey_ReportsOnlyTheConstructor() => VerifyAsync(
         """
         using System;
         using System.Security.Cryptography;
@@ -55,12 +55,39 @@ public class QuantumVulnerableCertificateKeyAnalyzerTests
             void M(RSA key)
             {
                 var request = {|#0:new CertificateRequest("CN=x", key, HashAlgorithmName.SHA384, RSASignaturePadding.Pkcs1)|};
-                var cert = {|#1:request.CreateSelfSigned(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1))|};
+                var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1));
             }
         }
         """,
-        Warning(DiagnosticIds.PQC002, "RSA").WithLocation(0),
-        Warning(DiagnosticIds.PQC002, "RSA").WithLocation(1));
+        Warning(DiagnosticIds.PQC002, "RSA").WithLocation(0));
+
+    [Fact]
+    public Task CreateSelfSigned_OnInlineRequest_ReportsOnlyTheConstructor() => VerifyAsync(
+        """
+        using System;
+        using System.Security.Cryptography;
+        using System.Security.Cryptography.X509Certificates;
+        class C
+        {
+            void M(RSA key) { var cert = {|#0:new CertificateRequest("CN=x", key, HashAlgorithmName.SHA384, RSASignaturePadding.Pkcs1)|}.CreateSelfSigned(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1)); }
+        }
+        """,
+        Warning(DiagnosticIds.PQC002, "RSA").WithLocation(0));
+
+    [Fact]
+    public Task CreateSelfSigned_OnFieldRequest_ReportsOnlyTheFieldInitializer() => VerifyAsync(
+        """
+        using System;
+        using System.Security.Cryptography;
+        using System.Security.Cryptography.X509Certificates;
+        class C
+        {
+            static readonly RSA Key = RSA.Create(3072);
+            readonly CertificateRequest request = {|#0:new CertificateRequest("CN=x", Key, HashAlgorithmName.SHA384, RSASignaturePadding.Pkcs1)|};
+            void M() { var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1)); }
+        }
+        """,
+        Warning(DiagnosticIds.PQC002, "RSA").WithLocation(0));
 
     [Fact]
     public Task CreateSelfSigned_OnRequestFromUnknownSource_ReportsNothing() => VerifyAsync(

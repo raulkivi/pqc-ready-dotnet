@@ -15,8 +15,11 @@ public class PqcParameterSetAnalyzerTests
             Net100,
             expected);
 
+    private const string NistNote = " (NIST IR 8547 recommends ML-KEM-768 as the general default; CNSA 2.0 requires ML-KEM-1024)";
+
+    // Info by default: the default profile follows the NSA action 1 list, which does not cover PQC parameter sets.
     private static Microsoft.CodeAnalysis.Testing.DiagnosticResult Below(string set, string required) =>
-        Warning(DiagnosticIds.PQC021, $"'{set}' is below the CNSA 2.0 parameter set ({required})").WithLocation(0);
+        Info(DiagnosticIds.PQC021, $"'{set}' is below the CNSA 2.0 parameter set ({required}){(set.StartsWith("ML-KEM", System.StringComparison.Ordinal) ? NistNote : string.Empty)}").WithLocation(0);
 
     public static TheoryData<string, string, string> BelowSets() => new()
     {
@@ -34,9 +37,14 @@ public class PqcParameterSetAnalyzerTests
         Verify(statement, Below(set, required));
 
     [Theory]
+    [InlineData("var r = SlhDsa.GenerateKey({|#0:SlhDsaAlgorithm.SlhDsaSha2_128s|});")]
+    [InlineData("var r = SlhDsa.GenerateKey({|#0:SlhDsaAlgorithm.SlhDsaShake256f|});")]
+    public Task SlhDsa_ReportsNotListedInCnsa2(string statement) =>
+        Verify(statement, Info(DiagnosticIds.PQC021, "'SLH-DSA' is not listed in CNSA 2.0 (ML-DSA-87 is the CNSA 2.0 signature)").WithLocation(0));
+
+    [Theory]
     [InlineData("var r = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87);")]
     [InlineData("var r = MLKem.GenerateKey(MLKemAlgorithm.MLKem1024);")]
-    [InlineData("var r = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);")]
     [InlineData("var r = MLDsaAlgorithm.MLDsa44;")]
     [InlineData("var r = MLDsa.GenerateKey(Runtime);")]
     [InlineData("Other.Use(MLDsaAlgorithm.MLDsa44);")]

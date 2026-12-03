@@ -12,7 +12,8 @@ public sealed record MinimumKeySize(int Bits, Classification WhenViolated, Citat
     public override bool IsViolatedBy(AlgorithmUse use) => use.KeySizeBits is { } size && size < Bits;
 }
 
-public sealed record AllowedCurves(IReadOnlyCollection<string> Curves, Classification WhenViolated, Citation Citation) : ParameterRule(WhenViolated, Citation)
+/// <summary><paramref name="Note"/> names where the allowed list comes from, for the message.</summary>
+public sealed record AllowedCurves(IReadOnlyCollection<string> Curves, Classification WhenViolated, Citation Citation, string? Note = null) : ParameterRule(WhenViolated, Citation)
 {
     public override bool IsViolatedBy(AlgorithmUse use) =>
         use.Curve is { } curve && !Curves.Contains(curve, StringComparer.OrdinalIgnoreCase);
@@ -23,7 +24,8 @@ public sealed record MinimumHash(int OutputBits, Classification WhenViolated, Ci
     public override bool IsViolatedBy(AlgorithmUse use) => use.HashOutputBits is { } bits && bits < OutputBits;
 }
 
-public sealed record AllowedParameterSets(IReadOnlyCollection<string> Sets, Classification WhenViolated, Citation Citation) : ParameterRule(WhenViolated, Citation)
+/// <summary><paramref name="Note"/> is extra context for the message, such as a different recommendation from another source.</summary>
+public sealed record AllowedParameterSets(IReadOnlyCollection<string> Sets, Classification WhenViolated, Citation Citation, string? Note = null) : ParameterRule(WhenViolated, Citation)
 {
     public override bool IsViolatedBy(AlgorithmUse use) =>
         use.ParameterSet is { } set && !Sets.Contains(set, StringComparer.OrdinalIgnoreCase);
@@ -37,4 +39,13 @@ public sealed record MinimumTlsVersion(string Version, Classification WhenViolat
         && System.Version.TryParse(use.ProtocolVersion, out var actual)
         && System.Version.TryParse(Version, out var minimum)
         && actual < minimum;
+}
+
+/// <summary>
+/// An algorithm the cited list does not name at any parameter, so every use violates it.
+/// <paramref name="Listed"/> says what the list names instead, for the message.
+/// </summary>
+public sealed record NeverApproved(string Listed, Classification WhenViolated, Citation Citation) : ParameterRule(WhenViolated, Citation)
+{
+    public override bool IsViolatedBy(AlgorithmUse use) => true;
 }

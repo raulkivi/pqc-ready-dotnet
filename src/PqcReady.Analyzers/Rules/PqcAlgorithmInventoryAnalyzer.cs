@@ -25,13 +25,17 @@ public sealed class PqcAlgorithmInventoryAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterOperationAction(Analyze, OperationKind.Invocation, OperationKind.ObjectCreation);
+        context.RegisterCompilationStartAction(start =>
+        {
+            var map = AlgorithmApiMap.PostQuantum(start.Compilation);
+            start.RegisterOperationAction(operation => Analyze(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
+        });
     }
 
-    private static void Analyze(OperationAnalysisContext context)
+    private static void Analyze(OperationAnalysisContext context, ResolvedApiMap map)
     {
         var target = OperationMethods.TargetOf(context.Operation);
-        var algorithm = target is null ? null : AlgorithmApiMap.MatchPqc(context.Compilation, target);
+        var algorithm = target is null ? null : map.Match(target);
         var use = algorithm is null ? null : new AlgorithmUse(algorithm);
         var finding = use is null ? null : FindingLookup.For(use, Rule.Id);
         if (finding is not null && use is not null)

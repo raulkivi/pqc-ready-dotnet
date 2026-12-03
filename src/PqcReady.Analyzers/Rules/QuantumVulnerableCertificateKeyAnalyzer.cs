@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Analyzers.Catalog;
@@ -35,8 +34,9 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
+        // Only the constructor: a later CreateSelfSigned on the same request is the same certificate, and on a
+        // parameter, field or property the request's key is not visible, or was already reported where it was built.
         context.RegisterOperationAction(AnalyzeCreation, OperationKind.ObjectCreation);
-        context.RegisterOperationAction(AnalyzeInvocation, OperationKind.Invocation);
     }
 
     private static void AnalyzeCreation(OperationAnalysisContext context)
@@ -47,47 +47,6 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
         {
             Report(context, keyFinding.Value);
         }
-    }
-
-    private static void AnalyzeInvocation(OperationAnalysisContext context)
-    {
-        var invocation = (IInvocationOperation)context.Operation;
-        if (invocation.TargetMethod is not { Name: "CreateSelfSigned" } method
-            || method.ContainingType.ToDisplayString() != RequestType)
-        {
-            return;
-        }
-
-        // Only a request whose creation is visible in the same method; a parameter or field has no known key.
-        var creation = RequestCreationOf(invocation.Instance, context.Operation.SemanticModel);
-        var keyFinding = creation is null ? null : KeyFindingOf(context.Compilation, creation);
-        if (keyFinding is not null)
-        {
-            Report(context, keyFinding.Value);
-        }
-    }
-
-    private static IObjectCreationOperation? RequestCreationOf(IOperation? receiver, SemanticModel? model)
-    {
-        receiver = Unwrap(receiver);
-        if (receiver is IObjectCreationOperation direct)
-        {
-            return direct;
-        }
-
-        if (receiver is ILocalReferenceOperation { Local: var local } && model is not null)
-        {
-            foreach (var reference in local.DeclaringSyntaxReferences)
-            {
-                if (reference.GetSyntax() is VariableDeclaratorSyntax { Initializer.Value: var value }
-                    && Unwrap(model.GetOperation(value)) is IObjectCreationOperation creation)
-                {
-                    return creation;
-                }
-            }
-        }
-
-        return null;
     }
 
     private static IOperation? Unwrap(IOperation? operation)

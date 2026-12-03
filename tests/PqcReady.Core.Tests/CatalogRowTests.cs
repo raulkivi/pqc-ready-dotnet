@@ -66,14 +66,16 @@ public class CatalogRowTests
 
     [Theory]
     [MemberData(nameof(AlgorithmNames))]
-    public void QuantumVulnerableRow_HasNistDates(string name)
+    public void QuantumVulnerableRow_HasNistDatesOnlyWhenCitedFromNistIr8547(string name)
     {
         var row = Catalog.Find(name)!;
 
+        // The dates are IR 8547 Table 2 and 4 values; a row cited from another source must not borrow them.
         if (row.Classification == Classification.QuantumVulnerable)
         {
-            Assert.Equal(2030, row.DeprecatedAfter);
-            Assert.Equal(2035, row.DisallowedAfter);
+            var fromNist = row.Citation.Document == Sources.NistIr8547;
+            Assert.Equal(fromNist ? 2030 : null, row.DeprecatedAfter);
+            Assert.Equal(fromNist ? 2035 : null, row.DisallowedAfter);
         }
     }
 

@@ -6,7 +6,7 @@ namespace PqcReady.Analyzers.Tests;
 public class EccCurveAnalyzerTests
 {
     private static string Message(string algorithm, string curve) =>
-        $"'{algorithm}' with curve {curve} is below the CNSA 1.0 interim (allowed curves: P-384, P-521)";
+        $"'{algorithm}' with curve {curve} is outside P-384 and P-521 (NSA PP-26-4956 action 1 inventory list; CNSA 1.0 names P-384)";
 
     private static Task Verify(string members, string statement, string algorithm, string curve) =>
         VerifyAsync<EccCurveAnalyzer>(
@@ -24,6 +24,8 @@ public class EccCurveAnalyzerTests
         { "var r = new ECDiffieHellmanCng({|#0:ECCurve.NamedCurves.nistP256|});", "ECDH", "P-256" },
         { "var r = new ECDsaCng(); r.GenerateKey({|#0:ECCurve.NamedCurves.brainpoolP256r1|});", "ECDSA", "brainpoolP256r1" },
         { "var r = new ECDiffieHellmanCng(); r.GenerateKey({|#0:ECCurve.NamedCurves.brainpoolP384r1|});", "ECDH", "brainpoolP384r1" },
+        { "ECDsa e = ECDsa.Create(); e.GenerateKey({|#0:ECCurve.NamedCurves.brainpoolP256r1|});", "ECDSA", "brainpoolP256r1" },
+        { "ECDiffieHellman e = ECDiffieHellman.Create(); e.GenerateKey({|#0:ECCurve.NamedCurves.nistP256|});", "ECDH", "P-256" },
         { "var r = ECDsa.Create({|#0:ECCurve.CreateFromFriendlyName(\"nistP256\")|});", "ECDSA", "P-256" },
         { "var r = ECDsa.Create({|#0:ECCurve.CreateFromFriendlyName(\"secP256k1\")|});", "ECDSA", "secp256k1" },
         { "var r = ECDsa.Create({|#0:ECCurve.CreateFromFriendlyName(Name)|});", "ECDSA", "P-256" },

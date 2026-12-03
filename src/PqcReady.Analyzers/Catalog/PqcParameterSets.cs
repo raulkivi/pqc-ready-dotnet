@@ -7,12 +7,14 @@ internal static class PqcParameterSets
 {
     private const string Bcl = "System.Security.Cryptography.";
 
-    // Property-name prefix to strip, and the catalog algorithm. "MLDsa44" becomes "ML-DSA-44".
-    private static readonly (string Type, string Prefix, string Algorithm)[] Sets =
+    // Property-name prefix and the FIPS 203/204/205 name prefix that replaces it: "MLDsa44" becomes "ML-DSA-44",
+    // "SlhDsaSha2_128s" becomes "SLH-DSA-SHA2-128s" and "SlhDsaShake256f" becomes "SLH-DSA-SHAKE-256f".
+    private static readonly (string Type, string Algorithm, string Prefix, string Name)[] Sets =
     {
-        (Bcl + "MLDsaAlgorithm", "MLDsa", "ML-DSA"),
-        (Bcl + "MLKemAlgorithm", "MLKem", "ML-KEM"),
-        (Bcl + "SlhDsaAlgorithm", "", "SLH-DSA"),
+        (Bcl + "MLDsaAlgorithm", "ML-DSA", "MLDsa", "ML-DSA-"),
+        (Bcl + "MLKemAlgorithm", "ML-KEM", "MLKem", "ML-KEM-"),
+        (Bcl + "SlhDsaAlgorithm", "SLH-DSA", "SlhDsaSha2_", "SLH-DSA-SHA2-"),
+        (Bcl + "SlhDsaAlgorithm", "SLH-DSA", "SlhDsaShake", "SLH-DSA-SHAKE-"),
     };
 
     internal static (string Algorithm, string Set)? Of(IPropertySymbol property)
@@ -22,12 +24,12 @@ internal static class PqcParameterSets
             return null;
         }
 
-        foreach (var (type, prefix, algorithm) in Sets)
+        var typeName = property.ContainingType.ToDisplayString();
+        foreach (var (type, algorithm, prefix, name) in Sets)
         {
-            if (property.ContainingType.ToDisplayString() == type)
+            if (typeName == type && property.Name.StartsWith(prefix, System.StringComparison.Ordinal))
             {
-                var suffix = property.Name.StartsWith(prefix, System.StringComparison.Ordinal) ? property.Name.Substring(prefix.Length) : property.Name;
-                return (algorithm, algorithm + "-" + suffix);
+                return (algorithm, name + property.Name.Substring(prefix.Length));
             }
         }
 
