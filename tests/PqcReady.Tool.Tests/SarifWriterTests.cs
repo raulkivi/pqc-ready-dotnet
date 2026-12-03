@@ -6,6 +6,12 @@ namespace PqcReady.Tool.Tests;
 public class SarifWriterTests
 {
     [Fact]
+    public void Sarif_schema_rejects_a_log_without_a_tool()
+    {
+        Assert.False(SchemaValidator.ValidateSarif("""{"version":"2.1.0","runs":[{"results":[]}]}""").IsValid);
+    }
+
+    [Fact]
     public void Round_trips_through_the_records()
     {
         var findings = SampleScan.Create().Findings;

@@ -20,7 +20,7 @@ public static class CbomWriter
 
     public static CbomDocument Build(ScanResult result, CbomRun run, CbomVersion version)
     {
-        var components = AlgorithmComponentsOf(result)
+        var components = AlgorithmComponentSet.From(result)
             .Concat(CertificateComponentsOf(result))
             .Concat(KeyComponentsOf(result))
             .OrderBy(c => c.BomRef, StringComparer.Ordinal)
@@ -42,52 +42,6 @@ public static class CbomWriter
 
     public static CbomDocument Deserialize(string json) =>
         JsonSerializer.Deserialize<CbomDocument>(json, Json) ?? throw new JsonException("Empty CBOM.");
-
-    private static IEnumerable<CbomComponent> AlgorithmComponentsOf(ScanResult result)
-    {
-        var assets = new Dictionary<string, AlgorithmAsset>(StringComparer.Ordinal);
-        var occurrences = new Dictionary<string, List<FindingLocation>>(StringComparer.Ordinal);
-
-        void Add(AlgorithmAsset asset, FindingLocation location)
-        {
-            assets.TryAdd(asset.Name, asset);
-            if (!occurrences.TryGetValue(asset.Name, out var list))
-            {
-                occurrences[asset.Name] = list = [];
-            }
-
-            list.Add(location);
-        }
-
-        foreach (var finding in result.Findings)
-        {
-            Add(AlgorithmAsset.From(finding.Use), finding.Location);
-        }
-
-        foreach (var certificate in result.Certificates)
-        {
-            if (certificate.PublicKey is { } key)
-            {
-                Add(AlgorithmAsset.From(key), certificate.Location);
-            }
-
-            if (certificate.Signature is { } signature)
-            {
-                Add(AlgorithmAsset.From(signature), certificate.Location);
-            }
-        }
-
-        foreach (var key in result.Keys)
-        {
-            if (key.Use is { } use)
-            {
-                Add(AlgorithmAsset.From(use), key.Location);
-            }
-        }
-
-        var findingsByName = result.Findings.ToLookup(f => AlgorithmNames.Name(f.Use), StringComparer.Ordinal);
-        return assets.Values.Select(asset => AlgorithmComponents.Build(asset, findingsByName[asset.Name].ToList(), occurrences[asset.Name]));
-    }
 
     private static IEnumerable<CbomComponent> CertificateComponentsOf(ScanResult result) =>
         result.Certificates
