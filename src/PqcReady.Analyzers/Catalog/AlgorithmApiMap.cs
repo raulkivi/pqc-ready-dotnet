@@ -91,6 +91,47 @@ internal static class AlgorithmApiMap
         new("Chaos.NaCl.Ed25519", Access.Any, "EdDSA"),
     };
 
+    /// <summary>
+    /// Key-size carriers that are not generators themselves, so PQC001 must not fire on them.
+    /// <c>RsaKeyGenerationParameters</c> always feeds <c>RsaKeyPairGenerator</c>, which PQC001 already reports.
+    /// </summary>
+    internal static readonly Entry[] KeySizeCarriers =
+    {
+        new("Org.BouncyCastle.Crypto.Parameters.RsaKeyGenerationParameters", Access.Constructor, "RSA"),
+    };
+
+    /// <summary>
+    /// Post-quantum factories. <c>CompositeMLDsa</c> is listed as "ML-DSA": the catalog has no composite row,
+    /// and a composite key always embeds an ML-DSA component.
+    /// </summary>
+    internal static readonly Entry[] Pqc =
+    {
+        new(Bcl + "MLDsa", Access.Any, "ML-DSA"),
+        new(Bcl + "MLKem", Access.Any, "ML-KEM"),
+        new(Bcl + "SlhDsa", Access.Any, "SLH-DSA"),
+        new(Bcl + "CompositeMLDsa", Access.Any, "ML-DSA"),
+    };
+
+    /// <summary>Algorithm for an API that takes a key size: the quantum-vulnerable rows plus <see cref="KeySizeCarriers"/>.</summary>
+    internal static string? MatchKeySized(Compilation compilation, ISymbol target) =>
+        Match(compilation, target) ?? MatchAmong(KeySizeCarriers, compilation, target);
+
+    /// <summary>Algorithm name when <paramref name="target"/> is a post-quantum factory; otherwise null.</summary>
+    internal static string? MatchPqc(Compilation compilation, ISymbol target) => MatchAmong(Pqc, compilation, target);
+
+    private static string? MatchAmong(Entry[] entries, Compilation compilation, ISymbol target)
+    {
+        foreach (var entry in entries)
+        {
+            if (IsMatch(compilation, entry, target))
+            {
+                return entry.Algorithm;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Returns the algorithm name when <paramref name="target"/> is a mapped API; otherwise null.</summary>
     internal static string? Match(Compilation compilation, ISymbol target)
     {

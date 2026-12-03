@@ -1,0 +1,71 @@
+using PqcReady.Analyzers.Rules;
+using static PqcReady.Analyzers.Tests.AnalyzerVerifier;
+
+namespace PqcReady.Analyzers.Tests;
+
+public class AesKeySizeAnalyzerTests
+{
+    private const string Below256 = "'AES' with 128-bit key is not CNSA 2.0 (minimum 256 bits)";
+
+    private static Task Verify(string members, string statement, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) =>
+        VerifyAsync<AesKeySizeAnalyzer>(
+            $$"""
+            #pragma warning disable SYSLIB0022
+            using System.Security.Cryptography;
+            class C { {{members}} void M() { {{statement}} } }
+            """,
+            expected);
+
+    public static TheoryData<string> ReportedStatements() => new()
+    {
+        "var a = Aes.Create(); {|#0:a.KeySize = 128|};",
+        "var a = new AesManaged { {|#0:KeySize = 128|} };",
+        "var a = new AesCryptoServiceProvider(); {|#0:a.KeySize = 128|};",
+        "var a = new AesCng(); {|#0:a.KeySize = 128|};",
+        "const int Bits = 128; var a = Aes.Create(); {|#0:a.KeySize = Bits|};",
+        "var a = Aes.Create(); {|#0:a.KeySize = 64 * 2|};",
+        "var g = new AesGcm({|#0:new byte[16]|}, 16);",
+        "var g = new AesCcm({|#0:new byte[16]|});",
+        "var g = new AesGcm({|#0:new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 }|}, 16);",
+        "var g = new AesGcm({|#0:RandomNumberGenerator.GetBytes(16)|}, 16);",
+        "var key = new byte[16]; var g = new AesGcm({|#0:key|}, 16);",
+        "var g = new AesGcm({|#0:new byte[Bytes]|}, 16);",
+    };
+
+    [Theory, MemberData(nameof(ReportedStatements))]
+    public Task AesBelow256_Reports(string statement) =>
+        Verify("const int Bytes = 16;", statement, Hidden(DiagnosticIds.PQC013, Below256).WithLocation(0));
+
+    [Fact]
+    public Task Aes192_ReportsWithItsSize() =>
+        Verify(
+            string.Empty,
+            "var g = new AesGcm({|#0:new byte[24]|}, 16);",
+            Hidden(DiagnosticIds.PQC013, "'AES' with 192-bit key is not CNSA 2.0 (minimum 256 bits)").WithLocation(0));
+
+    [Theory]
+    [InlineData("var a = Aes.Create(); a.KeySize = 256;")]
+    [InlineData("var a = Aes.Create();")]
+    [InlineData("var a = Aes.Create(); a.KeySize = Runtime;")]
+    [InlineData("var g = new AesGcm(new byte[32], 16);")]
+    [InlineData("var g = new AesCcm(new byte[32]);")]
+    [InlineData("var g = new AesGcm(new byte[Runtime], 16);")]
+    [InlineData("var g = new AesGcm(RandomNumberGenerator.GetBytes(32), 16);")]
+    [InlineData("var g = new AesGcm(Key, 16);")]
+    [InlineData("var key = new byte[16]; key = new byte[32]; var g = new AesGcm(key, 16);")]
+    [InlineData("var g = new AesGcm(new byte[10], 16);")]
+    public Task Aes256OrUnknown_ReportsNothing(string statement) =>
+        Verify("static int Runtime = 16; static byte[] Key = new byte[16];", statement);
+
+    [Fact]
+    public Task UnrelatedKeySizeProperty_ReportsNothing() =>
+        VerifyAsync<AesKeySizeAnalyzer>(
+            """
+            class Box { public int KeySize { get; set; } }
+            class C { void M() { var b = new Box(); b.KeySize = 128; } }
+            """);
+
+    [Fact]
+    public Task RsaKeySize_ReportsNothing() =>
+        Verify(string.Empty, "var r = System.Security.Cryptography.RSA.Create(); r.KeySize = 128;");
+}
