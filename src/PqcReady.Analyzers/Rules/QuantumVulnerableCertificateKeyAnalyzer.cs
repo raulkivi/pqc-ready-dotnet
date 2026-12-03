@@ -45,7 +45,7 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
         var keyFinding = KeyFindingOf(context.Compilation, creation);
         if (keyFinding is not null)
         {
-            Report(context, keyFinding);
+            Report(context, keyFinding.Value);
         }
     }
 
@@ -63,7 +63,7 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
         var keyFinding = creation is null ? null : KeyFindingOf(context.Compilation, creation);
         if (keyFinding is not null)
         {
-            Report(context, keyFinding);
+            Report(context, keyFinding.Value);
         }
     }
 
@@ -100,7 +100,7 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
         return operation;
     }
 
-    private static Finding? KeyFindingOf(Compilation compilation, IObjectCreationOperation creation)
+    private static (Finding Finding, AlgorithmUse Use)? KeyFindingOf(Compilation compilation, IObjectCreationOperation creation)
     {
         var requestType = compilation.GetTypeByMetadataName(RequestType);
         if (requestType is null || !SymbolEqualityComparer.Default.Equals(creation.Constructor?.ContainingType, requestType))
@@ -116,7 +116,7 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
                 {
                     if (type.ToDisplayString() == metadataName)
                     {
-                        return FindingFor(algorithm);
+                        return FindingFor(algorithm) is { } finding ? (finding, KeyParameters.OfKey(algorithm, argument.Value)) : null;
                     }
                 }
             }
@@ -129,7 +129,7 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
     private static Finding? FindingFor(string algorithm) =>
         Classifier.Classify(new AlgorithmUse(algorithm)).FirstOrDefault(f => f.RuleId == RuleIds.PQC001);
 
-    private static void Report(OperationAnalysisContext context, Finding keyFinding) =>
+    private static void Report(OperationAnalysisContext context, (Finding Finding, AlgorithmUse Use) key) =>
         context.ReportDiagnostic(DiagnosticFactory.Create(
-            Rule, context.Operation.Syntax.GetLocation(), keyFinding, new AlgorithmUse(keyFinding.Algorithm), keyFinding.Algorithm));
+            Rule, context.Operation.Syntax.GetLocation(), key.Finding, key.Use, key.Finding.Algorithm));
 }

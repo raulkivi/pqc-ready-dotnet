@@ -42,7 +42,8 @@ public sealed class QuantumVulnerableAsymmetricAlgorithmAnalyzer : DiagnosticAna
         }
 
         // The classifier decides whether this is a finding; the descriptor only formats the text.
-        var use = new AlgorithmUse(algorithm);
+        // Parameters ride along as properties only; the classifier's PQC001 finding does not depend on them.
+        var use = KeyParameters.OfCreation(algorithm, context.Operation);
         var finding = Classifier.Classify(use).FirstOrDefault(f => f.RuleId == Rule.Id);
         if (finding is not null)
         {

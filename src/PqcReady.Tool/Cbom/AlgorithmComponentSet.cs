@@ -38,27 +38,19 @@ public static class AlgorithmComponentSet
     private static bool IsParameterless(AlgorithmAsset asset) => string.Equals(asset.Name, asset.Use.Algorithm, StringComparison.Ordinal);
 
     /// <summary>
-    /// The sized asset of the same algorithm at the same line; failing that, the only sized asset of that algorithm in the file
-    /// (a later statement uses the key created above it). Several candidates stay apart: no guessing.
+    /// The sized asset of the same algorithm at the same file and line. A same-file fallback would mislabel
+    /// <c>RSA.Create()</c> next to <c>RSA.Create(2048)</c>; analyzers now attach parameters, so no guessing is needed.
     /// </summary>
-    private static AlgorithmAsset? SizedSibling(Occurrence occurrence, List<Occurrence> sized)
-    {
-        var sameAlgorithm = sized
-            .Where(s => s.Asset.Use.Algorithm == occurrence.Asset.Use.Algorithm && s.Location.Path == occurrence.Location.Path)
-            .ToList();
-        if (occurrence.Location.Line is not null)
-        {
-            var sameLine = sameAlgorithm.Where(s => s.Location.Line == occurrence.Location.Line).Select(s => s.Asset)
-                .OrderBy(a => a.Name, StringComparer.Ordinal).FirstOrDefault();
-            if (sameLine is not null)
-            {
-                return sameLine;
-            }
-        }
-
-        var names = sameAlgorithm.Select(s => s.Asset.Name).Distinct(StringComparer.Ordinal).ToList();
-        return names.Count == 1 ? sameAlgorithm[0].Asset : null;
-    }
+    private static AlgorithmAsset? SizedSibling(Occurrence occurrence, List<Occurrence> sized) =>
+        occurrence.Location.Line is null
+            ? null
+            : sized
+                .Where(s => s.Asset.Use.Algorithm == occurrence.Asset.Use.Algorithm
+                    && s.Location.Path == occurrence.Location.Path
+                    && s.Location.Line == occurrence.Location.Line)
+                .Select(s => s.Asset)
+                .OrderBy(a => a.Name, StringComparer.Ordinal)
+                .FirstOrDefault();
 
     private static List<T> Of<T>(Dictionary<string, List<T>> map, string name) =>
         map.TryGetValue(name, out var list) ? list : map[name] = [];

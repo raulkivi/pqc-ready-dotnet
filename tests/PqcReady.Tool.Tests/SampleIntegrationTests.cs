@@ -43,7 +43,7 @@ public sealed class SampleIntegrationTests : IDisposable
         Assert.Equal(
             [("PQC001", program, 11), ("PQC001", program, 12), ("PQC020", program, 17), ("PQC020", program, 18)],
             SarifResults());
-        Assert.Equal(["algorithm:ECDSA", "algorithm:ML-DSA-87", "algorithm:ML-KEM-1024", "algorithm:RSA"], Refs());
+        Assert.Equal(["algorithm:ECDSA-P-384", "algorithm:ML-DSA-87", "algorithm:ML-KEM-1024", "algorithm:RSA-3072"], Refs());
     }
 
     [Theory]
