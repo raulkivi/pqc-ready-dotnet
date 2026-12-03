@@ -9,11 +9,11 @@ Last changed: 2026-12-03 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 | [PQC003](PQC003.md) | EdDSA signature algorithm | quantum-vulnerable | warning | warning |
 | [PQC004](PQC004.md) | Legacy TLS protocol version | legacy TLS | warning | warning |
 | [PQC010](PQC010.md) | RSA modulus below 3072 bits | not CNSA 1.0 | info | warning |
-| [PQC011](PQC011.md) | Hash below SHA-384 | not CNSA 2.0 | hidden | warning |
+| [PQC011](PQC011.md) | Hash below SHA-384 | not CNSA 1.0 (SHA-1, MD5, SHA-2); not CNSA 2.0 (SHA-3) | hidden | warning |
 | [PQC012](PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |
-| [PQC013](PQC013.md) | AES key below 256 bits | not CNSA 2.0 | hidden | warning |
+| [PQC013](PQC013.md) | AES key below 256 bits | not CNSA 1.0 | hidden | warning |
 | [PQC020](PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
-| [PQC021](PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | warning | warning |
+| [PQC021](PQC021.md) | PQC parameter set below CNSA 2.0, or SLH-DSA | not CNSA 2.0 | info | warning |
 
 ## Profiles
 

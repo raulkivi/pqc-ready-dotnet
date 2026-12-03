@@ -16,7 +16,7 @@ public class HashStrengthAnalyzerTests
             expected);
 
     private static Microsoft.CodeAnalysis.Testing.DiagnosticResult Sha2(int bits = 256) =>
-        Hidden(DiagnosticIds.PQC011, $"'SHA-2' with {bits}-bit output is not CNSA 2.0 (minimum 384 bits)").WithLocation(0);
+        Hidden(DiagnosticIds.PQC011, $"'SHA-2' with {bits}-bit output is below the CNSA 1.0 interim (minimum 384 bits)").WithLocation(0);
 
     public static TheoryData<string> Sha2Statements() => new()
     {
@@ -39,14 +39,16 @@ public class HashStrengthAnalyzerTests
 
     [Theory]
     [InlineData("var r = {|#0:SHA3_256.HashData(data)|};")]
+    [InlineData("var r = {|#0:SHA3_384.HashData(data)|};")]
+    [InlineData("var r = {|#0:SHA3_512.Create()|};")]
     [InlineData("var r = rsa.SignData(data, {|#0:HashAlgorithmName.SHA3_256|}, RSASignaturePadding.Pkcs1);")]
-    public Task Sha3_256_ReportsAsSha3(string statement) =>
-        Verify(statement, Hidden(DiagnosticIds.PQC011, "'SHA-3' with 256-bit output is not CNSA 2.0 (minimum 384 bits)").WithLocation(0));
+    [InlineData("var r = rsa.SignData(data, {|#0:HashAlgorithmName.SHA3_384|}, RSASignaturePadding.Pkcs1);")]
+    public Task Sha3_AtAnySize_ReportsNotListedInCnsa2(string statement) =>
+        Verify(statement, Hidden(DiagnosticIds.PQC011, "'SHA-3' is not listed in CNSA 2.0 (SHA-384 and SHA-512 from FIPS 180-4 are)").WithLocation(0));
 
     [Theory]
     [InlineData("var r = SHA384.HashData(data);")]
     [InlineData("var r = SHA512.Create();")]
-    [InlineData("var r = SHA3_384.HashData(data);")]
     [InlineData("var r = new CertificateRequest(\"CN=x\", rsa, HashAlgorithmName.SHA384, RSASignaturePadding.Pkcs1);")]
     [InlineData("var r = rsa.SignData(data, HashAlgorithmName.SHA512, RSASignaturePadding.Pss);")]
     [InlineData("var r = new HashAlgorithmName(\"SHA256\");")]
@@ -55,14 +57,16 @@ public class HashStrengthAnalyzerTests
     [InlineData("using var h = SHA384.Create(); var r = h.ComputeHash(data);")]
     public Task StrongOrOutOfScope_ReportsNothing(string statement) => Verify(statement);
 
-    // The classifier has no minimum-hash rule for SHA-1 and no row for MD5, so neither yields PQC011.
     [Theory]
-    [InlineData("var r = SHA1.HashData(data);")]
-    [InlineData("var r = MD5.HashData(data);")]
-    [InlineData("var r = new SHA1Managed();")]
-    [InlineData("var r = new CertificateRequest(\"CN=x\", rsa, HashAlgorithmName.SHA1, RSASignaturePadding.Pkcs1);")]
-    [InlineData("var r = rsa.SignData(data, HashAlgorithmName.MD5, RSASignaturePadding.Pkcs1);")]
-    public Task Sha1AndMd5_ReportNothing(string statement) => Verify(statement);
+    [InlineData("var r = {|#0:SHA1.HashData(data)|};", "SHA-1", 160)]
+    [InlineData("var r = {|#0:SHA1.Create()|};", "SHA-1", 160)]
+    [InlineData("var r = {|#0:new SHA1Managed()|};", "SHA-1", 160)]
+    [InlineData("var r = new CertificateRequest(\"CN=x\", rsa, {|#0:HashAlgorithmName.SHA1|}, RSASignaturePadding.Pkcs1);", "SHA-1", 160)]
+    [InlineData("var r = rsa.SignData(data, {|#0:HashAlgorithmName.SHA1|}, RSASignaturePadding.Pkcs1);", "SHA-1", 160)]
+    [InlineData("var r = {|#0:MD5.HashData(data)|};", "MD5", 128)]
+    [InlineData("var r = rsa.SignData(data, {|#0:HashAlgorithmName.MD5|}, RSASignaturePadding.Pkcs1);", "MD5", 128)]
+    public Task Sha1AndMd5_Report(string statement, string algorithm, int bits) =>
+        Verify(statement, Hidden(DiagnosticIds.PQC011, $"'{algorithm}' with {bits}-bit output is below the CNSA 1.0 interim (minimum 384 bits)").WithLocation(0));
 
     [Fact]
     public Task UnrelatedHashNamedType_ReportsNothing() =>

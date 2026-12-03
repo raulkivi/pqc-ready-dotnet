@@ -12,7 +12,7 @@ public sealed class QuantumVulnerableAsymmetricAlgorithmAnalyzer : DiagnosticAna
     internal static readonly DiagnosticDescriptor Rule = new(
         RuleIds.PQC001,
         title: "Quantum-vulnerable asymmetric algorithm",
-        messageFormat: Messages.QuantumVulnerableFormat,
+        messageFormat: "{0}",
         category: "PqcReady.QuantumVulnerable",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -24,10 +24,14 @@ public sealed class QuantumVulnerableAsymmetricAlgorithmAnalyzer : DiagnosticAna
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterOperationAction(Analyze, OperationMethods.ApiUseKinds);
+        context.RegisterCompilationStartAction(start =>
+        {
+            var map = AlgorithmApiMap.Classical(start.Compilation);
+            start.RegisterOperationAction(operation => Analyze(operation, map), OperationMethods.ApiUseKinds);
+        });
     }
 
-    private static void Analyze(OperationAnalysisContext context)
+    private static void Analyze(OperationAnalysisContext context, ResolvedApiMap map)
     {
         var target = OperationMethods.TargetOf(context.Operation);
         if (target is null)
@@ -35,7 +39,7 @@ public sealed class QuantumVulnerableAsymmetricAlgorithmAnalyzer : DiagnosticAna
             return;
         }
 
-        var algorithm = AlgorithmApiMap.Match(context.Compilation, target);
+        var algorithm = map.Match(target);
         if (algorithm is null)
         {
             return;
@@ -47,7 +51,7 @@ public sealed class QuantumVulnerableAsymmetricAlgorithmAnalyzer : DiagnosticAna
         var finding = Classifier.Classify(use).FirstOrDefault(f => f.RuleId == Rule.Id);
         if (finding is not null)
         {
-            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, context.Operation.Syntax.GetLocation(), finding, use, finding.Algorithm));
+            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, context.Operation.Syntax.GetLocation(), finding, use, finding.Message));
         }
     }
 }

@@ -50,7 +50,10 @@ public sealed class EccCurveAnalyzer : DiagnosticAnalyzer
             IObjectCreationOperation creation => creation.Arguments,
             _ => default,
         };
-        if (target?.ContainingType is not { } type || arguments.IsDefaultOrEmpty)
+
+        // An instance call such as GenerateKey(ECCurve) is declared on ECAlgorithm; the receiver says ECDSA or ECDH.
+        var receiverType = context.Operation is IInvocationOperation { Instance.Type: { } instanceType } ? instanceType : target?.ContainingType;
+        if (target is null || receiverType is not INamedTypeSymbol type || arguments.IsDefaultOrEmpty)
         {
             return;
         }

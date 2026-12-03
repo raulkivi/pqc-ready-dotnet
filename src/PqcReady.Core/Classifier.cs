@@ -21,7 +21,7 @@ public static class Classifier
                 classification,
                 row.Algorithm,
                 classification == Classification.QuantumVulnerable
-                    ? Messages.QuantumVulnerable(row.Algorithm)
+                    ? Messages.QuantumVulnerable(row)
                     : Messages.PqcInventory(row.Algorithm),
                 row.Citation));
         }

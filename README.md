@@ -31,13 +31,10 @@ Legacy TLS
   PQC004  TLS        1.2        1      samples/Legacy/Program.cs:15
 
 Not CNSA 1.0
-  Rule    Algorithm  Parameter     Count  First location
-  PQC010  RSA        2048-bit key  1      samples/Legacy/Program.cs:12
-  PQC012  ECDSA      P-256         1      samples/Legacy/Program.cs:17
-
-Not CNSA 2.0
   Rule    Algorithm  Parameter       Count  First location
+  PQC010  RSA        2048-bit key    1      samples/Legacy/Program.cs:12
   PQC011  SHA-2      256-bit output  2      samples/Legacy/Program.cs:13
+  PQC012  ECDSA      P-256           1      samples/Legacy/Program.cs:17
   PQC013  AES        128-bit key     1      samples/Legacy/Program.cs:18
 
 Post-quantum, below the CNSA 2.0 parameter set
@@ -109,11 +106,11 @@ Anthropic published lattice papers on 2026-11-30 describing a quantum algorithm 
 | [PQC003](docs/rules/PQC003.md) | EdDSA signature algorithm | quantum-vulnerable | warning | warning |
 | [PQC004](docs/rules/PQC004.md) | Legacy TLS protocol version | legacy TLS | warning | warning |
 | [PQC010](docs/rules/PQC010.md) | RSA modulus below 3072 bits | not CNSA 1.0 | info | warning |
-| [PQC011](docs/rules/PQC011.md) | Hash below SHA-384 | not CNSA 2.0 | hidden | warning |
+| [PQC011](docs/rules/PQC011.md) | Hash below SHA-384 | not CNSA 1.0 | hidden | warning |
 | [PQC012](docs/rules/PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |
-| [PQC013](docs/rules/PQC013.md) | AES key below 256 bits | not CNSA 2.0 | hidden | warning |
+| [PQC013](docs/rules/PQC013.md) | AES key below 256 bits | not CNSA 1.0 | hidden | warning |
 | [PQC020](docs/rules/PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
-| [PQC021](docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | warning | warning |
+| [PQC021](docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | info | warning |
 
 Each rule page gives the classification, why it matters and the fix.
 

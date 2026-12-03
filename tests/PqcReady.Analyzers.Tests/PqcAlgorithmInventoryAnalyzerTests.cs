@@ -37,6 +37,19 @@ public class PqcAlgorithmInventoryAnalyzerTests
         Verify(statement, Inventory(algorithm));
 
     [Theory]
+    [InlineData("SlhDsaSha2_128s", "SLH-DSA-SHA2-128s")]
+    [InlineData("SlhDsaSha2_256f", "SLH-DSA-SHA2-256f")]
+    [InlineData("SlhDsaShake128s", "SLH-DSA-SHAKE-128s")]
+    [InlineData("SlhDsaShake256f", "SLH-DSA-SHAKE-256f")]
+    public async Task SlhDsaParameterSet_UsesFips205Name(string property, string expected)
+    {
+        var diagnostics = await AnalyzerRun.DiagnosticsAsync<PqcAlgorithmInventoryAnalyzer>(
+            $"#pragma warning disable SYSLIB5006\nusing System.Security.Cryptography;\nclass C {{ void M() {{ var r = SlhDsa.GenerateKey(SlhDsaAlgorithm.{property}); }} }}",
+            Net100);
+        Assert.Equal(expected, diagnostics.Single().Properties[PqcReady.Core.DiagnosticProperties.ParameterSet]);
+    }
+
+    [Theory]
     [InlineData("var r = MLDsa.IsSupported;")]
     [InlineData("var r = MLDsaAlgorithm.MLDsa87;")]
     [InlineData("var r = dsa.SignData(bytes);")]

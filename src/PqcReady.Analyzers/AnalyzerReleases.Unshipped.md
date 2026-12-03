@@ -11,4 +11,4 @@ PQC011 | PqcReady.NotCnsa2 | Hidden | Hash below SHA-384
 PQC012 | PqcReady.NotCnsa1 | Warning | ECC curve other than P-384 or P-521
 PQC013 | PqcReady.NotCnsa2 | Hidden | AES key below 256 bits
 PQC020 | PqcReady.Inventory | Hidden | Post-quantum algorithm present
-PQC021 | PqcReady.NotCnsa2 | Warning | Post-quantum parameter set below CNSA 2.0
+PQC021 | PqcReady.NotCnsa2 | Info | Post-quantum parameter set below CNSA 2.0

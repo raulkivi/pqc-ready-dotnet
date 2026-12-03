@@ -28,7 +28,7 @@ internal static class SampleScan
         findings.AddRange(Code(Rsa2048, "src/App/Other.cs", 4, FindingSeverity.Warning));
         findings.AddRange(Code(EcdsaP256, program, 17, FindingSeverity.Warning));
         findings.AddRange(Code(Tls12, program, 15, FindingSeverity.Warning));
-        findings.AddRange(Code(MlKem512, program, 20, FindingSeverity.Warning));
+        findings.AddRange(Code(MlKem512, program, 20, FindingSeverity.Info));
         findings.AddRange(Code(Sha256, program, 16, FindingSeverity.Hidden));
         findings.AddRange(Code(Aes128, program, 18, FindingSeverity.Hidden));
 

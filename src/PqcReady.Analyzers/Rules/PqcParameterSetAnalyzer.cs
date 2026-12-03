@@ -15,7 +15,8 @@ public sealed class PqcParameterSetAnalyzer : DiagnosticAnalyzer
         title: "Post-quantum parameter set below CNSA 2.0",
         messageFormat: "{0}",
         category: "PqcReady.NotCnsa2",
-        defaultSeverity: DiagnosticSeverity.Warning,
+        // Info, not warning: NIST IR 8547 recommends ML-KEM-768, and the default profile follows the NSA action 1 list, which has no PQC parameter sets.
+        defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         helpLinkUri: "https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md");
 
@@ -25,10 +26,14 @@ public sealed class PqcParameterSetAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterOperationAction(Analyze, OperationKind.PropertyReference);
+        context.RegisterCompilationStartAction(start =>
+        {
+            var map = AlgorithmApiMap.PostQuantum(start.Compilation);
+            start.RegisterOperationAction(operation => Analyze(operation, map), OperationKind.PropertyReference);
+        });
     }
 
-    private static void Analyze(OperationAnalysisContext context)
+    private static void Analyze(OperationAnalysisContext context, ResolvedApiMap map)
     {
         var reference = (IPropertyReferenceOperation)context.Operation;
         if (reference.Parent is not IArgumentOperation { Parent: { } consumer }
@@ -39,7 +44,7 @@ public sealed class PqcParameterSetAnalyzer : DiagnosticAnalyzer
 
         // Only parameter sets handed to the PQC020 factories; a bare reference says nothing about use.
         var target = OperationMethods.TargetOf(consumer);
-        if (target is null || AlgorithmApiMap.MatchPqc(context.Compilation, target) is null)
+        if (target is null || map.Match(target) is null)
         {
             return;
         }

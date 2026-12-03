@@ -11,11 +11,19 @@ namespace PqcReady.Analyzers.Catalog;
 /// </summary>
 internal static class KeyParameters
 {
-    /// <summary>The use for a creation such as <c>RSA.Create(3072)</c> or <c>ECDsa.Create(curve)</c>, including a later <c>local.KeySize = n</c>.</summary>
+    /// <summary>
+    /// The use for a creation such as <c>RSA.Create(3072)</c> or <c>ECDsa.Create(curve)</c>, including a later <c>local.KeySize = n</c>.
+    /// A parameterless creation that the method never resizes or imports into gets its type's documented default.
+    /// </summary>
     internal static AlgorithmUse OfCreation(string algorithm, IOperation operation)
     {
         var curve = FirstCurveArgument(operation);
         var bits = IsSizedByInt(algorithm) ? FirstIntArgument(operation) ?? AssignedKeySize(operation) : null;
+        if (bits is null && IsSizedByInt(algorithm) && DefaultKeySize(operation) is { } fallback)
+        {
+            return new AlgorithmUse(algorithm, KeySizeBits: fallback, Curve: curve, KeySizeSource: AlgorithmUse.TypeDefault);
+        }
+
         return new AlgorithmUse(algorithm, KeySizeBits: bits, Curve: curve);
     }
 
@@ -70,6 +78,40 @@ internal static class KeyParameters
         // Two different sizes mean the value depends on control flow this rule does not follow.
         return sizes.Count == 1 ? sizes[0] : null;
     }
+
+    private static int? DefaultKeySize(IOperation creation)
+    {
+        var (type, initializer) = creation switch
+        {
+            IInvocationOperation { TargetMethod: { IsStatic: true, Name: "Create" } method, Arguments.Length: 0 } => (method.ContainingType, null),
+            IObjectCreationOperation { Constructor: { } constructor, Arguments.Length: 0 } created => (constructor.ContainingType, created.Initializer),
+            _ => ((INamedTypeSymbol?)null, (IObjectOrCollectionInitializerOperation?)null),
+        };
+        if (type is null || KeySizeDefaults.Of(type.ToDisplayString()) is not { } bits || SetsKeySize(initializer))
+        {
+            return null;
+        }
+
+        // Only a key held in a local is followed; a field, argument or return value may be resized or imported elsewhere.
+        var local = LocalInitializedBy(creation);
+        return local is not null && !IsResizedOrImported(creation, local) ? bits : null;
+    }
+
+    private static bool SetsKeySize(IObjectOrCollectionInitializerOperation? initializer) =>
+        initializer is not null
+        && initializer.Initializers.OfType<IAssignmentOperation>().Any(a => a.Target is IPropertyReferenceOperation { Property.Name: "KeySize" });
+
+    // Any KeySize write, constant or not, or an import replaces the default key.
+    private static bool IsResizedOrImported(IOperation creation, ILocalSymbol local) =>
+        Root(creation).DescendantsAndSelf().Any(operation => operation switch
+        {
+            IAssignmentOperation { Target: IPropertyReferenceOperation { Property.Name: "KeySize", Instance: ILocalReferenceOperation target } } =>
+                SymbolEqualityComparer.Default.Equals(target.Local, local),
+            IInvocationOperation { Instance: ILocalReferenceOperation receiver, TargetMethod.Name: var name } =>
+                SymbolEqualityComparer.Default.Equals(receiver.Local, local)
+                && (name.StartsWith("Import", StringComparison.Ordinal) || name == "FromXmlString"),
+            _ => false,
+        });
 
     private static ILocalSymbol? LocalInitializedBy(IOperation creation)
     {

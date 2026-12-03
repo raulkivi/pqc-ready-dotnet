@@ -12,6 +12,9 @@ public static class DiagnosticProperties
     public const string Primitive = "pqc.primitive";
     public const string Classification = "pqc.classification";
     public const string KeySizeBits = "pqc.keySizeBits";
+
+    /// <summary>"default" when the key size is the API's documented default; absent when the code sets it.</summary>
+    public const string KeySizeSource = "pqc.keySizeSource";
     public const string Curve = "pqc.curve";
     public const string HashOutputBits = "pqc.hashOutputBits";
     public const string ParameterSet = "pqc.parameterSet";
@@ -40,6 +43,7 @@ public static class DiagnosticProperties
         AddIfKnown(properties, Family, row?.Family);
         AddIfKnown(properties, Primitive, row?.Primitive.ToString());
         AddIfKnown(properties, KeySizeBits, Invariant(use.KeySizeBits));
+        AddIfKnown(properties, KeySizeSource, use.KeySizeSource);
         AddIfKnown(properties, Curve, use.Curve);
         AddIfKnown(properties, HashOutputBits, Invariant(use.HashOutputBits));
         AddIfKnown(properties, ParameterSet, use.ParameterSet);

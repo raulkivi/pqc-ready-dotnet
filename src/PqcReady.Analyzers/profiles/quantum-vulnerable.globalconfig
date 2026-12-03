@@ -12,4 +12,4 @@ dotnet_diagnostic.PQC011.severity = silent
 dotnet_diagnostic.PQC012.severity = warning
 dotnet_diagnostic.PQC013.severity = silent
 dotnet_diagnostic.PQC020.severity = silent
-dotnet_diagnostic.PQC021.severity = warning
+dotnet_diagnostic.PQC021.severity = suggestion
