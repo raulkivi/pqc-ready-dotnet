@@ -1,0 +1,91 @@
+using System.CommandLine;
+using PqcReady.Tool.Model;
+
+namespace PqcReady.Tool.Commands;
+
+/// <summary>Declares <c>pqc-ready scan</c> and binds its arguments; scanning is the handler's job.</summary>
+public sealed class ScanCommand
+{
+    private static readonly Dictionary<string, FailOn> FailOnValues = new(StringComparer.Ordinal)
+    {
+        ["quantum-vulnerable"] = FailOn.QuantumVulnerable,
+        ["legacy-tls"] = FailOn.LegacyTls,
+        ["not-cnsa1"] = FailOn.NotCnsa1,
+        ["not-cnsa2"] = FailOn.NotCnsa2,
+        ["none"] = FailOn.None,
+    };
+
+    private static readonly Dictionary<string, CbomVersion> CbomVersions = new(StringComparer.Ordinal)
+    {
+        ["1.7"] = CbomVersion.V1_7,
+        ["1.6"] = CbomVersion.V1_6,
+    };
+
+    private readonly Argument<FileInfo> target = new("path")
+    {
+        Description = "The .sln or .csproj to scan.",
+    };
+
+    private readonly Option<DirectoryInfo> output = new("--output", "-o")
+    {
+        Description = "Directory for pqc-ready.cbom.json, pqc-ready.md and pqc-ready.sarif. Default: the current directory.",
+        DefaultValueFactory = _ => new DirectoryInfo(Directory.GetCurrentDirectory()),
+    };
+
+    private readonly Option<string> cbomVersion = new("--cbom-version")
+    {
+        Description = "CycloneDX version of the CBOM; 1.6 drops the 1.7-only fields for older consumers.",
+        DefaultValueFactory = _ => "1.7",
+    };
+
+    private readonly Option<bool> sarif = new("--sarif")
+    {
+        Description = "Also write pqc-ready.sarif (SARIF 2.1.0).",
+    };
+
+    private readonly Option<string> failOn = new("--fail-on")
+    {
+        Description = "Exit with 1 when a finding is at or above this classification: quantum-vulnerable > legacy-tls > not-cnsa1 > not-cnsa2; none never fails.",
+        DefaultValueFactory = _ => "quantum-vulnerable",
+    };
+
+    private readonly Option<bool> includeHidden = new("--include-hidden")
+    {
+        Description = "Include findings whose severity is hidden or that the source suppresses.",
+    };
+
+    public ScanCommand(Func<ScanOptions, CancellationToken, Task<int>> handler)
+    {
+        target.Validators.Add(result =>
+        {
+            var file = result.GetValueOrDefault<FileInfo>();
+            if (file is null || !file.Exists)
+            {
+                result.AddError($"File not found: {file?.FullName}");
+            }
+            else if (file.Extension is not (".sln" or ".csproj"))
+            {
+                result.AddError($"Expected a .sln or .csproj file: {file.FullName}");
+            }
+        });
+        cbomVersion.AcceptOnlyFromAmong([.. CbomVersions.Keys]);
+        failOn.AcceptOnlyFromAmong([.. FailOnValues.Keys]);
+
+        Command = new Command("scan", "Scan a solution or project, and the certificate and key files in its repository.")
+        {
+            target, output, cbomVersion, sarif, failOn, includeHidden,
+        };
+        Command.SetAction((parseResult, cancellationToken) => handler(Bind(parseResult), cancellationToken));
+    }
+
+    public Command Command { get; }
+
+    public ScanOptions Bind(ParseResult parseResult) =>
+        new(
+            parseResult.GetRequiredValue(target).FullName,
+            parseResult.GetRequiredValue(output).FullName,
+            CbomVersions[parseResult.GetRequiredValue(cbomVersion)],
+            parseResult.GetValue(sarif),
+            FailOnValues[parseResult.GetRequiredValue(failOn)],
+            parseResult.GetValue(includeHidden));
+}

@@ -1,0 +1,83 @@
+using System.Globalization;
+using PqcReady.Tool.Model;
+
+namespace PqcReady.Tool.Reports;
+
+public sealed record Table(string Title, IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows);
+
+/// <summary>The summary content shared by the Markdown and console reports, so both always agree.</summary>
+public static class SummaryTables
+{
+    public const string Limits =
+        "Static analysis sees the algorithms the code constructs and the certificate and key files in the repository. " +
+        "It does not see runtime configuration, protocol negotiation, native libraries, or certificates deployed outside the repository.";
+
+    public static IReadOnlyList<Table> Classifications(IReadOnlyList<LocatedFinding> findings) =>
+        ClassificationNames.InReportOrder
+            .Select(classification => (classification, rows: Rows(findings.Where(f => f.Classification == classification))))
+            .Where(table => table.rows.Count > 0)
+            .Select(table => new Table(
+                ClassificationNames.Title(table.classification),
+                ["Rule", "Algorithm", "Parameter", "Count", "First location"],
+                table.rows))
+            .ToList();
+
+    public static Table Certificates(IReadOnlyList<CertificateRecord> certificates, IReadOnlyList<LocatedFinding> findings) =>
+        new(
+            "Certificates",
+            ["File", "Subject", "Key", "Signature", "Not after", "Rules"],
+            certificates
+                .OrderBy(c => c.Location.Path, StringComparer.Ordinal)
+                .Select(c => (IReadOnlyList<string>)
+                [
+                    c.Location.Path,
+                    c.Subject ?? string.Empty,
+                    c.PublicKey is { } key ? AlgorithmNames.Name(key) : string.Empty,
+                    c.Signature?.Name ?? string.Empty,
+                    c.NotAfter?.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+                    c.Problem ?? RulesAt(findings, c.Location, FindingOrigin.Certificate),
+                ])
+                .ToList());
+
+    public static Table Keys(IReadOnlyList<KeyRecord> keys, IReadOnlyList<LocatedFinding> findings) =>
+        new(
+            "Key files",
+            ["File", "Kind", "Algorithm", "Rules"],
+            keys
+                .OrderBy(k => k.Location.Path, StringComparer.Ordinal)
+                .Select(k => (IReadOnlyList<string>)
+                [
+                    k.Location.Path,
+                    k.Kind == KeyKind.PrivateKey ? "private" : "public",
+                    k.Use is { } use ? AlgorithmNames.Name(use) : string.Empty,
+                    k.Problem ?? RulesAt(findings, k.Location, FindingOrigin.Key),
+                ])
+                .ToList());
+
+    private static List<IReadOnlyList<string>> Rows(IEnumerable<LocatedFinding> findings) =>
+        findings
+            .GroupBy(f => (f.RuleId, f.Use.Algorithm, Parameter: AlgorithmNames.Parameter(f.Use)))
+            .OrderBy(g => g.Key.RuleId, StringComparer.Ordinal)
+            .ThenBy(g => g.Key.Algorithm, StringComparer.Ordinal)
+            .ThenBy(g => g.Key.Parameter, StringComparer.Ordinal)
+            .Select(g => (IReadOnlyList<string>)
+            [
+                g.Key.RuleId,
+                g.Key.Algorithm,
+                g.Key.Parameter,
+                g.Count().ToString(CultureInfo.InvariantCulture),
+                g.Select(f => f.Location)
+                    .OrderBy(l => l.Path, StringComparer.Ordinal)
+                    .ThenBy(l => l.Line)
+                    .First()
+                    .ToString(),
+            ])
+            .ToList();
+
+    private static string RulesAt(IReadOnlyList<LocatedFinding> findings, FindingLocation location, FindingOrigin origin) =>
+        string.Join(", ", findings
+            .Where(f => f.Origin == origin && f.Location == location)
+            .Select(f => f.RuleId)
+            .Distinct()
+            .Order(StringComparer.Ordinal));
+}

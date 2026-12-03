@@ -84,15 +84,17 @@ Other languages, runtime or network scanning, binary scanning, automatic code re
 | T0 | Spike: analyzer project with one rule (PQC001 on `RSA.Create`), analyzer test project, sample consumer showing the diagnostic and SARIF from `dotnet build -p:ErrorLog`; CycloneDX 1.7 schema validation of a hand-written CBOM with registry enums; `CycloneDX.Core` 1.7 support check; run `dotnet-cbom` 1.2.0 on `samples/Legacy` and record what it misses or misclassifies against the NSA appendix. Go/no-go per "Positioning". **Done 2026-12-03**: PQC001 analyzer, 5 tests, SARIF 2.1 via `-p:ErrorLog=pqc.sarif%2Cversion=2.1` (the CLI splits `-p:` on a bare comma); CycloneDX 1.7 fixture validates, 1.6 rejects 1.7 fields; `dotnet-cbom` 1.2.0 on `samples/Legacy` misses PQC004, PQC010, PQC011, PQC012 (curve), PQC021 (parameter set), emits 1.6 without curve or family, labels IR 8547 draft, repo has 0 issues, 0 forks, no PRs (`docs/t0-dotnet-cbom-comparison.md`). Decision 2026-12-03: go, build. | Medium | 4 Dec |
 | T1 | Repo skeleton: solution, `Directory.Build.props`, `.editorconfig`, CI stubs, `SECURITY.md`, `CHANGELOG.md` | Low | 4 Dec | Done 2026-12-03 |
 | T2 | `PqcReady.Core`: algorithm catalog as data plus loader and classifier, tests for every row | Low | 6 Dec | Done 2026-12-03; CNSA row citations by document and table title until the PDFs are in `docs/sources/` |
-| T3 | Rules PQC001–PQC004 with tests | Medium | 7 Dec |
-| T4 | Rules PQC010–PQC013 with tests; constant propagation for key sizes | Medium | 9 Dec |
-| T5 | Rules PQC020–PQC021 with tests | Low | 9 Dec |
-| T6 | Profiles: two shipped `.globalconfig` files, package layout, `AnalyzerReleases` files, help links | Low | 10 Dec |
-| T7 | `PqcReady.Tool`: `MSBuildWorkspace` scan, certificate and key file scan, CBOM writer, Markdown summary, SARIF, exit codes | High | 12 Dec |
+| T3 | Rules PQC001–PQC004 with tests | Medium | 7 Dec | Done 2026-12-03 |
+| T4 | Rules PQC010–PQC013 with tests; constant propagation for key sizes | Medium | 9 Dec | Done 2026-12-03 |
+| T5 | Rules PQC020–PQC021 with tests | Low | 9 Dec | Done 2026-12-03 |
+| T6 | Profiles: two shipped `.globalconfig` files, package layout, `AnalyzerReleases` files, help links | Low | 10 Dec | Done 2026-12-03 |
+| T7 | `PqcReady.Tool`: `MSBuildWorkspace` scan, certificate and key file scan, CBOM writer, Markdown summary, SARIF, exit codes | High | 12 Dec | Done 2026-12-03; analyzers do not yet attach structured properties, so CBOM refs lack parameters until T7b |
 | T8 | Samples `Legacy` and `Cnsa2`, integration tests, CBOM schema validation (1.7 and 1.6), Dependency-Track 4.14.4 import check | Medium | 13 Dec |
 | T9 | CI complete: build and test, pack, CodeQL, gitleaks, Scorecard, SBOM, attestation, NuGet publish on tag (dry run) | Medium | 14 Dec |
 | T10 | README with rule reference, two draw.io diagrams, GIF | Medium | 15 Dec |
 | T11 | Review: rules and classifications against the NSA appendix, README claims, package metadata | – | 17–19 Dec |
+| T7b | Analyzers attach structured diagnostic properties (algorithm, parameters, citation); tool drops the message fallback | Low | 5 Dec |
+| T7c | Test projects to xunit.v3; tool on Roslyn 5.12 via VersionOverride, dropping the Microsoft.Build.Framework pin | Low | 5 Dec |
 | T12 | Publish: repo public, NuGet publish, Scorecard badge | Low | 20 Dec |
 | T13 | Map the CISA/NIST minimum CBOM elements to a writer profile when published (EO 14412 §5(d), expected by 2027-03-19) | Low | after publication |
 

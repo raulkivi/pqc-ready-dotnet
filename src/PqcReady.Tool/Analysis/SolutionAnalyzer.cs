@@ -1,0 +1,85 @@
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.MSBuild;
+using PqcReady.Tool.Model;
+
+namespace PqcReady.Tool.Analysis;
+
+/// <summary>
+/// Loads a solution or project with MSBuildWorkspace and runs the given analyzers on every C# project.
+/// Call <see cref="MsBuildRegistration.EnsureRegistered"/> before the first use.
+/// </summary>
+public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers)
+{
+    private const string AnalyzerExceptionId = "AD0001";
+
+    public async Task<CodeAnalysisResult> AnalyzeAsync(string path, DiagnosticFindingFactory factory, CancellationToken cancellationToken)
+    {
+        var failures = new List<string>();
+        var warnings = new List<string>();
+        using var workspace = MSBuildWorkspace.Create();
+        workspace.WorkspaceFailed += (_, e) =>
+        {
+            if (e.Diagnostic.Kind == WorkspaceDiagnosticKind.Failure)
+            {
+                failures.Add(e.Diagnostic.Message);
+            }
+        };
+
+        IReadOnlyList<Project> projects;
+        try
+        {
+            projects = await OpenAsync(workspace, path, cancellationToken);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or ArgumentException)
+        {
+            failures.Add($"{path}: {exception.Message}");
+            return new CodeAnalysisResult([], failures, warnings);
+        }
+
+        var findings = new List<LocatedFinding>();
+        foreach (var project in projects.Where(p => p.Language == LanguageNames.CSharp))
+        {
+            var compilation = await project.GetCompilationAsync(cancellationToken);
+            if (compilation is null)
+            {
+                failures.Add($"{project.Name}: no compilation");
+                continue;
+            }
+
+            foreach (var diagnostic in await AnalyzeAsync(project, compilation, cancellationToken))
+            {
+                if (diagnostic.Id == AnalyzerExceptionId)
+                {
+                    warnings.Add($"{project.Name}: {diagnostic.GetMessage()}");
+                }
+                else if (factory.Create(diagnostic) is { } finding)
+                {
+                    findings.Add(finding);
+                }
+            }
+        }
+
+        // A multi-targeted project appears once per target framework with the same source lines.
+        return new CodeAnalysisResult(findings.Distinct().ToList(), failures, warnings);
+    }
+
+    // A project target loads its referenced projects too; only the target itself is scanned.
+    private static async Task<IReadOnlyList<Project>> OpenAsync(MSBuildWorkspace workspace, string path, CancellationToken cancellationToken) =>
+        path.EndsWith(".sln", StringComparison.OrdinalIgnoreCase)
+            ? (await workspace.OpenSolutionAsync(path, cancellationToken: cancellationToken)).Projects.ToList()
+            : [await workspace.OpenProjectAsync(path, cancellationToken: cancellationToken)];
+
+    private async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(Project project, Compilation compilation, CancellationToken cancellationToken)
+    {
+        // Suppressed diagnostics are kept so --include-hidden can show them; hidden ones are reported by default.
+        var options = new CompilationWithAnalyzersOptions(
+            project.AnalyzerOptions,
+            onAnalyzerException: null,
+            concurrentAnalysis: true,
+            logAnalyzerExecutionTime: false,
+            reportSuppressedDiagnostics: true);
+        return await compilation.WithAnalyzers(analyzers, options).GetAnalyzerDiagnosticsAsync(cancellationToken);
+    }
+}
