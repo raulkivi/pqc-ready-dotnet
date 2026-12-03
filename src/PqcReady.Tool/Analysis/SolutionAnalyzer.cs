@@ -19,13 +19,13 @@ public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzer
         var failures = new List<string>();
         var warnings = new List<string>();
         using var workspace = MSBuildWorkspace.Create();
-        workspace.WorkspaceFailed += (_, e) =>
+        using var registration = workspace.RegisterWorkspaceFailedHandler(e =>
         {
             if (e.Diagnostic.Kind == WorkspaceDiagnosticKind.Failure)
             {
                 failures.Add(e.Diagnostic.Message);
             }
-        };
+        });
 
         IReadOnlyList<Project> projects;
         try

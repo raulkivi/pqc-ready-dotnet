@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Test projects run on xunit.v3 with Microsoft.Testing.Platform (`dotnet test --solution PqcReady.sln`); the tool hosts Roslyn 5.12 while the analyzer stays on 4.8.
+
 ### Added
 - PqcReady.Tool (`pqc-ready scan`): MSBuildWorkspace scan with the PQC analyzers, certificate and key file scan, CycloneDX 1.7 CBOM (`--cbom-version 1.6`), Markdown summary, SARIF, `--fail-on` exit codes.
 - Severity profiles `quantum-vulnerable` (default) and `cnsa2-strict`, selected with the `PqcReadyProfile` MSBuild property.
