@@ -6,6 +6,22 @@
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <DevelopmentDependency>true</DevelopmentDependency>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <PackageId>PqcReady.Analyzers</PackageId>
+    <Version>0.1.0-alpha.1</Version>
+    <Authors>raulkivi</Authors>
+    <Description>Roslyn analyzer that flags quantum-vulnerable and non-CNSA-2.0 cryptography in C#, in the IDE and in CI.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/raulkivi/pqc-ready-dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/raulkivi/pqc-ready-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>analyzers;roslyn;post-quantum;pqc;cnsa;cbom;cryptography</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <!-- With IncludeBuildOutput=false the snupkg has no content and pack fails with NU5017. -->
+    <IncludeSymbols>false</IncludeSymbols>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
@@ -21,5 +37,9 @@
     <None Include="$(OutputPath)/$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <!-- Analyzers load from analyzers/dotnet/cs only; Core must sit beside the analyzer dll. -->
     <None Include="$(OutputPath)/PqcReady.Core.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="profiles/*.globalconfig" Pack="true" PackagePath="profiles" />
+    <!-- buildTransitive carries the profile to projects that reference the consumer project. -->
+    <None Include="build/PqcReady.Analyzers.props" Pack="true" PackagePath="build;buildTransitive" />
   </ItemGroup>
 </Project>
