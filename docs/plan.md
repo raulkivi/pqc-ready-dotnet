@@ -91,7 +91,7 @@ Other languages, runtime or network scanning, binary scanning, automatic code re
 | T7 | `PqcReady.Tool`: `MSBuildWorkspace` scan, certificate and key file scan, CBOM writer, Markdown summary, SARIF, exit codes | High | 12 Dec | Done 2026-12-03; analyzers do not yet attach structured properties, so CBOM refs lack parameters until T7b |
 | T8 | Samples `Legacy` and `Cnsa2`, integration tests, CBOM schema validation (1.7 and 1.6), Dependency-Track 4.14.4 import check | Medium | 13 Dec |
 | T9 | CI complete: build and test, pack, CodeQL, gitleaks, Scorecard, SBOM, attestation, NuGet publish on tag (dry run) | Medium | 14 Dec | Authored 2026-12-03; first run after the remote exists |
-| T10 | README with rule reference, two draw.io diagrams, GIF | Medium | 15 Dec |
+| T10 | README with rule reference, two draw.io diagrams, GIF | Medium | 15 Dec | Done 2026-12-03 except the GIF |
 | T11 | Review: rules and classifications against the NSA appendix, README claims, package metadata | – | 17–19 Dec |
 | T7b | Analyzers attach structured diagnostic properties (algorithm, parameters, citation); tool drops the message fallback | Low | 5 Dec |
 | T7c | Test projects to xunit.v3; tool on Roslyn 5.12 via VersionOverride, dropping the Microsoft.Build.Framework pin | Low | 5 Dec |
