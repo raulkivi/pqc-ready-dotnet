@@ -1,0 +1,28 @@
+name: Spelling
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  codespell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: pip install codespell
+      - name: Check added lines
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          # grep exits 1 when nothing was added; that is not a spelling failure.
+          added=$(git diff --unified=0 "$BASE" "$HEAD" | grep '^+' | grep -v '^+++' || true)
+          printf '%s\n' "$added" | codespell --config .codespellrc -
+      - name: Check commit message
+        run: git log -1 --format=%B | codespell -
