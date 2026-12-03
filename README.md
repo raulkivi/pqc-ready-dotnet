@@ -162,6 +162,6 @@ The tool writes the same format with `pqc-ready scan --sarif`.
 ## Development
 
 - TDD: write the failing analyzer test first (`Microsoft.CodeAnalysis.CSharp.Analyzer.Testing`). One rule per class; the algorithm catalog is data.
-- Run the tests: `dotnet test`.
+- Run the tests: `dotnet test --solution PqcReady.sln` (xunit.v3 on Microsoft.Testing.Platform, selected in `global.json`).
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md). Plan and tasks: [docs/plan.md](docs/plan.md).
 - License: MIT ([LICENSE](LICENSE)).

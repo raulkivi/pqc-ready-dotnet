@@ -9,17 +9,18 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.*" />
-    <PackageVersion Include="xunit" Version="2.*" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="2.*" />
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" Version="1.1.4" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.8.0" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.*" />
     <!-- PqcReady.Tool only. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="4.8.0" />
     <PackageVersion Include="Microsoft.Build.Locator" Version="1.11.2" />
-    <!-- Lifts Workspaces.MSBuild's Microsoft.Build.Framework 16.10, whose dependency chain has a critical advisory; compile-time only, MSBuildLocator supplies the runtime. -->
-    <PackageVersion Include="Microsoft.Build.Framework" Version="17.14.28" />
-    <PackageVersion Include="System.CommandLine" Version="2.0.15" />
+    <!-- Workspaces.MSBuild 5.x depends on Microsoft.Build.Framework; MSBuildLocator (MSBL001) requires it compile-time only so the SDK's MSBuild is loaded at run time. -->
+    <PackageVersion Include="Microsoft.Build.Framework" Version="18.7.1" />
+    <PackageVersion Include="Microsoft.NET.StringTools" Version="18.7.1" />
+    <PackageVersion Include="System.CommandLine" Version="3.0.0" />
     <PackageVersion Include="JsonSchema.Net" Version="9.7.1" />
   </ItemGroup>
 </Project>
