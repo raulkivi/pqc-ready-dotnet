@@ -37,12 +37,13 @@ public static class CertificateFileScanner
 
     private static List<CertificateRecord> ScanPkcs12(string fullPath, FindingLocation location)
     {
-        // Ephemeral keys keep the private key out of any key store.
+        // Ephemeral keys keep the private key out of any key store; macOS rejects the flag, so its keys go to a temporary keychain that Dispose removes.
+        var flags = OperatingSystem.IsMacOS() ? X509KeyStorageFlags.DefaultKeySet : X509KeyStorageFlags.EphemeralKeySet;
         foreach (var password in new[] { null, string.Empty })
         {
             try
             {
-                var collection = X509CertificateLoader.LoadPkcs12CollectionFromFile(fullPath, password, X509KeyStorageFlags.EphemeralKeySet);
+                var collection = X509CertificateLoader.LoadPkcs12CollectionFromFile(fullPath, password, flags);
                 try
                 {
                     return collection.Select(certificate => Describe(certificate, location, "PKCS12")).ToList();
