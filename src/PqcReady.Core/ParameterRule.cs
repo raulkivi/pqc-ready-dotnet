@@ -1,0 +1,40 @@
+namespace PqcReady.Core;
+
+/// <summary>A constraint on one parameter of an algorithm. Each subtype owns its own violation test (open for new kinds).</summary>
+public abstract record ParameterRule(Classification WhenViolated, Citation Citation)
+{
+    /// <summary>True only when the relevant parameter is known and breaks the rule.</summary>
+    public abstract bool IsViolatedBy(AlgorithmUse use);
+}
+
+public sealed record MinimumKeySize(int Bits, Classification WhenViolated, Citation Citation) : ParameterRule(WhenViolated, Citation)
+{
+    public override bool IsViolatedBy(AlgorithmUse use) => use.KeySizeBits is { } size && size < Bits;
+}
+
+public sealed record AllowedCurves(IReadOnlyCollection<string> Curves, Classification WhenViolated, Citation Citation) : ParameterRule(WhenViolated, Citation)
+{
+    public override bool IsViolatedBy(AlgorithmUse use) =>
+        use.Curve is { } curve && !Curves.Contains(curve, StringComparer.OrdinalIgnoreCase);
+}
+
+public sealed record MinimumHash(int OutputBits, Classification WhenViolated, Citation Citation) : ParameterRule(WhenViolated, Citation)
+{
+    public override bool IsViolatedBy(AlgorithmUse use) => use.HashOutputBits is { } bits && bits < OutputBits;
+}
+
+public sealed record AllowedParameterSets(IReadOnlyCollection<string> Sets, Classification WhenViolated, Citation Citation) : ParameterRule(WhenViolated, Citation)
+{
+    public override bool IsViolatedBy(AlgorithmUse use) =>
+        use.ParameterSet is { } set && !Sets.Contains(set, StringComparer.OrdinalIgnoreCase);
+}
+
+public sealed record MinimumTlsVersion(string Version, Classification WhenViolated, Citation Citation) : ParameterRule(WhenViolated, Citation)
+{
+    // An unparsable version is treated as unknown, not as a violation.
+    public override bool IsViolatedBy(AlgorithmUse use) =>
+        Version.Length > 0
+        && System.Version.TryParse(use.ProtocolVersion, out var actual)
+        && System.Version.TryParse(Version, out var minimum)
+        && actual < minimum;
+}

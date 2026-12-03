@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/PqcReady.Analyzers/PqcReady.Analyzers.csproj" />
+    <ProjectReference Include="../../src/PqcReady.Core/PqcReady.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

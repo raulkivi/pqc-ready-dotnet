@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Analyzers.Catalog;
+using PqcReady.Core;
 
 namespace PqcReady.Analyzers.Rules;
 
@@ -10,9 +11,9 @@ namespace PqcReady.Analyzers.Rules;
 public sealed class QuantumVulnerableAsymmetricAlgorithmAnalyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor Rule = new(
-        DiagnosticIds.PQC001,
+        RuleIds.PQC001,
         title: "Quantum-vulnerable asymmetric algorithm",
-        messageFormat: "'{0}' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)",
+        messageFormat: Messages.QuantumVulnerableFormat,
         category: "PqcReady.QuantumVulnerable",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -41,9 +42,16 @@ public sealed class QuantumVulnerableAsymmetricAlgorithmAnalyzer : DiagnosticAna
         }
 
         var algorithm = AlgorithmApiMap.Match(context.Compilation, method);
-        if (algorithm is not null)
+        if (algorithm is null)
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), algorithm));
+            return;
+        }
+
+        // The classifier decides whether this is a finding; the descriptor only formats the text.
+        var finding = Classifier.Classify(new AlgorithmUse(algorithm)).FirstOrDefault(f => f.RuleId == Rule.Id);
+        if (finding is not null)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), finding.Algorithm));
         }
     }
 }
