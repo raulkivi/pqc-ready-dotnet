@@ -12,19 +12,19 @@ The first release is pending; nothing is on NuGet yet.
 dotnet add package PqcReady.Analyzers      # 1. analyzer: diagnostics PQC001-PQC021
 dotnet build                               # 2. warnings appear in the build and the IDE
 dotnet tool install -g PqcReady.Tool       # 3. inventory tool
-pqc-ready scan MySolution.sln --sarif
+pqc-ready scan MySolution.sln --sarif   # .slnx and .csproj work too
 ```
 
-Output of `pqc-ready scan samples/Legacy/Legacy.csproj --include-hidden --fail-on none`:
+Output of `pqc-ready scan samples/Legacy/Legacy.csproj --include-hidden --fail-on none --output scan`:
 
 ```text
 pqc-ready: Legacy
 
 Quantum-vulnerable
-  Rule    Algorithm  Parameter  Count  First location
-  PQC001  ECDSA                 1      samples/Legacy/Program.cs:17
-  PQC001  RSA                   1      samples/Legacy/Program.cs:12
-  PQC002  RSA                   1      samples/Legacy/Program.cs:13
+  Rule    Algorithm  Parameter     Count  First location
+  PQC001  ECDSA      P-256         1      samples/Legacy/Program.cs:17
+  PQC001  RSA        2048-bit key  1      samples/Legacy/Program.cs:12
+  PQC002  RSA        2048-bit key  1      samples/Legacy/Program.cs:13
 
 Legacy TLS
   Rule    Algorithm  Parameter  Count  First location
@@ -55,8 +55,8 @@ Certificates
 Key files
   None found.
 
-Wrote pqc-ready.cbom.json
-Wrote pqc-ready.md
+Wrote scan/pqc-ready.cbom.json
+Wrote scan/pqc-ready.md
 ```
 
 <!-- TODO T10: 20-second GIF of install, diagnostics, scan -->
@@ -69,7 +69,20 @@ Wrote pqc-ready.md
 | `--cbom-version <1.6\|1.7>` | `1.7` | CycloneDX version; `1.6` drops the 1.7-only fields. |
 | `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
 | `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. |
-| `--include-hidden` | off | Include hidden and suppressed findings. |
+| `--include-hidden` | off | Also show hidden-severity findings on the console and in SARIF; the CBOM and Markdown always include them. |
+| `--verbose` | off | Print the stack trace of an internal error. |
+
+`pqc-ready scan` accepts a `.sln`, `.slnx` or `.csproj`. Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | Nothing at or above `--fail-on`. |
+| 1 | Findings at or above `--fail-on`. |
+| 2 | A project failed to load. |
+| 3 | Usage error, such as a missing file or an unknown option value. |
+| 4 | Internal error; one line `pqc-ready: internal error: <message>` on stderr. |
+
+Paths outside the repository root appear as `<external>/<file name>` in every output.
 
 ![Components: consumer project, analyzers, core catalog, tool, scanners and outputs](docs/diagrams/components.drawio.svg)
 
@@ -77,7 +90,7 @@ Wrote pqc-ready.md
 
 ## Why now
 
-- NSA advisory "Immediate Actions to Push Toward Post-Quantum" (PP-26-4956, 2026-12-02), action 1: inventory cryptography, including code signing and identity credentials, and record algorithms "not approved in CNSA 2.0 or CNSA 1.0 (e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups)". Action 2 is TLS 1.3; action 4 is certificates, PKI and code signing.
+- NSA advisory "Immediate Actions to Push Toward Post-Quantum" (PP-26-4956, PDF dated 2026-12-01; press release 2026-12-02), action 1: inventory cryptography, including code signing and identity credentials, and record algorithms "not approved in CNSA 2.0 or CNSA 1.0 (e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups)". Action 2 is TLS 1.3; action 4 is certificates, PKI and code signing.
 - Joint statement of 2026-12-03 by Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle backing the advisory: adopt post-quantum cryptography "as soon as possible".
 - EO 14412 (signed 2026-06-22) and OMB M-26-15 (2026-06-24): new national security systems support quantum-resistant algorithms by 2027; key establishment on high-value systems is post-quantum by 2030-12-31; agencies build toward a central CBOM. EO section 5(d) has CISA and NIST publish minimum CBOM elements within 270 days (about 2027-03-19); none are published yet.
 - NIST IR 8547 final (2026-10-27): every quantum-vulnerable public-key algorithm, including RSA-3072, P-384 and Ed25519, is deprecated after 2030 and disallowed after 2035 (Table 2, signatures; Table 4, key establishment; `docs/sources/nist-ir-8547.txt`).
@@ -144,7 +157,7 @@ The tool writes the same format with `pqc-ready scan --sarif`.
 - Default output is CycloneDX 1.7 (ECMA-424, 2nd edition) with the `algorithmFamily` and `ellipticCurve` registry enums.
 - `--cbom-version 1.6` drops the 1.7-only fields for cbomkit.
 - Dependency-Track ingests 1.7 since 4.14.4.
-- Every cryptographic asset carries `properties[]` entries `pqc:ruleId`, `pqc:classification`, `pqc:citation`, `pqc:deprecatedAfter` and `pqc:disallowedAfter`.
+- Every cryptographic asset carries `properties[]` entries `pqc:ruleId`, `pqc:classification`, `pqc:citation`. `pqc:deprecatedAfter` and `pqc:disallowedAfter` are present when the catalog row has dates.
 - Findings carry `evidence.occurrences[]` with file and line.
 
 ## Limits and non-goals
@@ -153,7 +166,14 @@ The tool writes the same format with `pqc-ready scan --sarif`.
 - This is a code-level inventory and CI gate that feeds CBOM consumers, not a full inventory.
 - No classical-weakness rules and no score.
 - Out of scope: other languages, runtime or network scanning, binary scanning, automatic code rewriting, VB.NET and F#, Windows CNG and CAPI P/Invoke.
-- Known gaps: Bouncy Castle AES is not covered; Ed25519 key files are not parsed; runtime configuration is not seen.
+- Known gaps:
+  - Bouncy Castle AES is not covered; Ed25519 key files are not parsed; runtime configuration is not seen.
+  - Generated code (an `<auto-generated/>` header or a `.g.cs` file) is skipped by every rule.
+  - The tool scans the Debug configuration only, so code under `#if !DEBUG` is not seen.
+  - `new CertificateRequest(..., PublicKey, ...)` is not flagged.
+  - Bouncy Castle `GeneratorUtilities.GetKeyPairGenerator("RSA")`, digests and ML-KEM are not flagged.
+  - `CryptoConfig.CreateFromName("RSA")` is not flagged.
+  - A parameter set held in a local (`var a = MLKemAlgorithm.MLKem512; MLKem.GenerateKey(a)`) skips PQC021.
 
 ## How it compares
 

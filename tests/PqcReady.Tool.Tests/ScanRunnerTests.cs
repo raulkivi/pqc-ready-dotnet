@@ -18,6 +18,16 @@ public sealed class ScanRunnerTests : IDisposable
         return (exitCode, output.ToString());
     }
 
+    private async Task<(int ExitCode, string Output, string Error)> RunWithErrorAsync(ScanOptions options)
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var exitCode = await new ScanRunner(output, error, TimeProvider.System).RunAsync(options, CancellationToken.None);
+        return (exitCode, output.ToString(), error.ToString());
+    }
+
+    private static string Cnsa2Project => Path.Combine(RepositoryRoot.Find(), "samples", "Cnsa2", "Cnsa2.csproj");
+
     private static string LegacyProject => Path.Combine(RepositoryRoot.Find(), "samples", "Legacy", "Legacy.csproj");
 
     [Theory]
@@ -80,5 +90,76 @@ public sealed class ScanRunnerTests : IDisposable
 
         Assert.Equal(ExitCodes.FindingsAtOrAboveThreshold, exitCode);
         Assert.False(File.Exists(Path.Combine(temp.Path, ScanRunner.SarifFile)));
+    }
+
+    [Fact]
+    public async Task Cbom_and_markdown_keep_hidden_findings_that_the_console_and_sarif_drop()
+    {
+        var (_, output, _) = await RunWithErrorAsync(new ScanOptions(Cnsa2Project, temp.Path, CbomVersion.V1_7, Sarif: true, FailOn.None));
+
+        var refs = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(temp.Path, ScanRunner.CbomFile)))!["components"]!
+            .AsArray().Select(c => (string)c!["bom-ref"]!).ToList();
+        Assert.Contains("algorithm:ML-KEM-1024", refs);
+        Assert.Contains("algorithm:ML-DSA-87", refs);
+        Assert.Contains("PQC020", File.ReadAllText(Path.Combine(temp.Path, ScanRunner.MarkdownFile)), StringComparison.Ordinal);
+        Assert.DoesNotContain("PQC020", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            SarifWriter.Deserialize(File.ReadAllText(Path.Combine(temp.Path, ScanRunner.SarifFile))).Runs[0].Results,
+            r => r.RuleId == "PQC020");
+    }
+
+    [Fact]
+    public async Task An_unwritable_output_path_exits_4_with_one_line_and_no_stack_trace()
+    {
+        var blocker = temp.File("blocker");
+        File.WriteAllText(blocker, string.Empty);
+
+        var (exitCode, _, error) = await RunWithErrorAsync(new ScanOptions(LegacyProject, Path.Combine(blocker, "out"), FailOn: FailOn.None));
+
+        Assert.Equal(ExitCodes.InternalError, exitCode);
+        Assert.Equal(4, ExitCodes.InternalError);
+        var lines = error.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Single(lines);
+        Assert.StartsWith("pqc-ready: internal error: ", lines[0], StringComparison.Ordinal);
+        Assert.DoesNotContain(" at ", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Verbose_adds_the_stack_trace_to_an_internal_error()
+    {
+        var blocker = temp.File("blocker");
+        File.WriteAllText(blocker, string.Empty);
+
+        var (exitCode, _, error) = await RunWithErrorAsync(new ScanOptions(LegacyProject, Path.Combine(blocker, "out"), FailOn: FailOn.None, Verbose: true));
+
+        Assert.Equal(ExitCodes.InternalError, exitCode);
+        Assert.Contains("   at ", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Load_failures_in_every_output_are_repository_relative()
+    {
+        var repo = temp.File("repo/.git/HEAD");
+        File.WriteAllText(repo, "ref: refs/heads/main");
+        var missing = Path.Combine(temp.Path, "repo", "x.csproj");
+
+        var (exitCode, _, error) = await RunWithErrorAsync(new ScanOptions(missing, Path.Combine(temp.Path, "out"), FailOn: FailOn.None));
+
+        Assert.Equal(ExitCodes.ProjectLoadFailed, exitCode);
+        Assert.DoesNotContain(temp.Path, File.ReadAllText(Path.Combine(temp.Path, "out", ScanRunner.MarkdownFile)), StringComparison.Ordinal);
+        Assert.DoesNotContain(temp.Path, error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Scans_a_slnx_solution()
+    {
+        var slnx = temp.File("Samples.slnx");
+        var legacy = Path.Combine(RepositoryRoot.Find(), "samples", "Legacy", "Legacy.csproj");
+        File.WriteAllText(slnx, $"<Solution><Project Path=\"{legacy}\" /></Solution>");
+
+        var (exitCode, output, _) = await RunWithErrorAsync(new ScanOptions(slnx, Path.Combine(temp.Path, "out"), FailOn: FailOn.None, IncludeHidden: true));
+
+        Assert.Equal(ExitCodes.Success, exitCode);
+        Assert.Contains("PQC001", output, StringComparison.Ordinal);
     }
 }

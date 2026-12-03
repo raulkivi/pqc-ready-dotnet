@@ -6,4 +6,5 @@ public sealed record ScanOptions(
     CbomVersion CbomVersion = CbomVersion.V1_7,
     bool Sarif = false,
     FailOn FailOn = FailOn.QuantumVulnerable,
-    bool IncludeHidden = false);
+    bool IncludeHidden = false,
+    bool Verbose = false);

@@ -15,7 +15,7 @@ if (parseResult.Errors.Count > 0)
         Console.Error.WriteLine(parseError.Message);
     }
 
-    Console.Error.WriteLine("Usage: pqc-ready scan <path-to-sln-or-csproj> [--output <dir>] [--cbom-version 1.7|1.6] [--sarif] [--fail-on quantum-vulnerable|legacy-tls|not-cnsa1|not-cnsa2|none] [--include-hidden]");
+    Console.Error.WriteLine("Usage: pqc-ready scan <path-to-sln-slnx-or-csproj> [--output <dir>] [--cbom-version 1.7|1.6] [--sarif] [--fail-on quantum-vulnerable|legacy-tls|not-cnsa1|not-cnsa2|none] [--include-hidden] [--verbose]");
     return ExitCodes.UsageError;
 }
 

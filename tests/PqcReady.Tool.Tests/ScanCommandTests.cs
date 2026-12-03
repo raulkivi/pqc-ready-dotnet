@@ -57,6 +57,32 @@ public sealed class ScanCommandTests : IDisposable
         Assert.NotEmpty(Parse(project, option, value).Result.Errors);
 
     [Fact]
+    public void Accepts_a_slnx_target_and_binds_verbose()
+    {
+        var slnx = temp.File("App.slnx");
+        File.WriteAllText(slnx, "<Solution />");
+
+        var (command, result) = Parse(slnx, "--verbose");
+
+        Assert.Empty(result.Errors);
+        Assert.True(command.Bind(result).Verbose);
+    }
+
+    [Fact]
+    public void Help_documents_include_hidden_scope_and_every_exit_code()
+    {
+        var command = new ScanCommand((_, _) => Task.FromResult(0)).Command;
+
+        var includeHidden = command.Options.Single(o => o.Name == "--include-hidden").Description!;
+        Assert.Contains("the CBOM and Markdown always include them", includeHidden, StringComparison.Ordinal);
+        var exitCodes = command.Description!;
+        foreach (var line in new[] { "0 ", "1 ", "2 ", "3 ", "4 " })
+        {
+            Assert.Contains("\n  " + line, exitCodes, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void Rejects_a_missing_or_wrong_target()
     {
         Assert.NotEmpty(Parse(Path.Combine(temp.Path, "missing.csproj")).Result.Errors);
