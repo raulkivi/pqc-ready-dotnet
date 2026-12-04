@@ -1,4 +1,4 @@
-# T8 CBOM import check
+# CBOM import check
 
 Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 

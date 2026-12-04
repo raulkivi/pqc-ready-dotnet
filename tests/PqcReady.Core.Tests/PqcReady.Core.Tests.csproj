@@ -13,7 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The CycloneDX registry enum is the source of truth for Family values. -->
-    <Content Include="../../spikes/cbom/schema/cryptography-defs.schema.json" Link="schema/cryptography-defs.schema.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../PqcReady.Tool.Tests/schema/cryptography-defs.schema.json" Link="schema/cryptography-defs.schema.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

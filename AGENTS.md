@@ -1,8 +1,8 @@
 # AGENTS.md
 
-Last changed: 2026-12-03 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
-PQC-readiness analyzer and CBOM tool for .NET: `PqcReady.Core`, `PqcReady.Analyzers` (Roslyn), `PqcReady.Tool` (`pqc-ready`). Plan and task list: [docs/plan.md](docs/plan.md).
+PQC-readiness analyzer and CBOM tool for .NET: `PqcReady.Core`, `PqcReady.Analyzers` (Roslyn), `PqcReady.Tool` (`pqc-ready`).
 
 ## Rules
 - US English in all prose, comments and commit messages. `.codespellrc` and the spelling workflow check commit messages and added lines; put a proper name in backticks or add `codespell:ignore <word>` on the line.
@@ -11,6 +11,7 @@ PQC-readiness analyzer and CBOM tool for .NET: `PqcReady.Core`, `PqcReady.Analyz
 - Classifications come from CNSS Policy 15 (CNSA 1.0 and 2.0) and NIST IR 8547 only; cite the table row in the catalog entry. No guessed policy.
 - Analyzer package targets `netstandard2.0`; tool and samples target .NET 10.
 - Public repo: no employer, no internal systems, no location.
+- Task plans, review notes and spike findings go in `docs/notes/`, which is ignored. Tracked docs are for users and are named for their content, not a task number.
 - `CHANGELOG.md` `[Unreleased]` gets a line for every user-visible change in the same commit.
 
 ## Writing style

@@ -13,5 +13,8 @@ out/
 .vscode/
 .DS_Store
 
+# Working notes (task plans, reviews, spike findings); never tracked
+docs/notes/
+
 # Claude Code session data (agent worktrees, local settings)
 .claude/

@@ -17,4 +17,4 @@
 
 ## Scorecard
 
-`publish_results: true` requires a public repository (plan task T12). Until then the job fails at the publish step.
+`publish_results: true` requires a public repository.

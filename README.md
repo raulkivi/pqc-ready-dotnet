@@ -181,7 +181,7 @@ The tool writes the same format with `pqc-ready scan --sarif`. Result URIs are r
 
 - Default output is CycloneDX 1.7 (ECMA-424, 2nd edition) with the `algorithmFamily` and `ellipticCurve` registry enums. RSA keys have no `algorithmFamily`, because the code and key files do not show the padding; certificate signatures name it in their OID.
 - Certificates and keys link their algorithms with `relatedCryptographicAssets`. `--cbom-version 1.6` drops the 1.7-only fields for cbomkit and uses `signatureAlgorithmRef`, `subjectPublicKeyRef` and `algorithmRef` instead, which 1.7 deprecates.
-- cbomkit 2.3.0 stores the 1.6 and the 1.7 output with every component intact. Dependency-Track 4.14.4 parses CycloneDX 1.7 but rejects a BOM with `cryptographic-asset` components (`Classifier.CRYPTOGRAPHIC_ASSET` is missing), so it cannot take a CBOM yet; see [docs/t8-cbom-import.md](docs/t8-cbom-import.md).
+- cbomkit 2.3.0 stores the 1.6 and the 1.7 output with every component intact. Dependency-Track 4.14.4 parses CycloneDX 1.7 but rejects a BOM with `cryptographic-asset` components (`Classifier.CRYPTOGRAPHIC_ASSET` is missing), so it cannot take a CBOM yet; see [docs/cbom-import-check.md](docs/cbom-import-check.md).
 - Every cryptographic asset carries one `properties[]` group per finding, numbered from 1 in rule-id order: `pqc:finding.<n>.ruleId`, `pqc:finding.<n>.classification`, `pqc:finding.<n>.citation`. `pqc:finding.<n>.deprecatedAfter` and `pqc:finding.<n>.disallowedAfter` are present when the catalog row of that finding's algorithm has dates.
 - Findings carry `evidence.occurrences[]` with file and line.
 
@@ -214,11 +214,11 @@ There is no MCP server; the CLI is the integration surface.
 
 ## How it compares
 
-[`dotnet-cbom`](https://github.com/systemslibrarian/PostQuantum.CryptographicBillOfMaterials) 1.2.0 is the other .NET tool. It mixes classical weaknesses with quantum risk into a 0-100 score, cites NIST IR 8547 as a draft, and emits CycloneDX 1.6 without `algorithmFamily` or curve fields. On `samples/Legacy` it did not report legacy TLS, RSA below 3072, hashes below SHA-384, the P-256 curve or the ML-KEM-512 parameter set; details in [docs/t0-dotnet-cbom-comparison.md](docs/t0-dotnet-cbom-comparison.md).
+[`dotnet-cbom`](https://github.com/systemslibrarian/PostQuantum.CryptographicBillOfMaterials) 1.2.0 is the other .NET tool. It mixes classical weaknesses with quantum risk into a 0-100 score, cites NIST IR 8547 as a draft, and emits CycloneDX 1.6 without `algorithmFamily` or curve fields. On `samples/Legacy` it did not report legacy TLS, RSA below 3072, hashes below SHA-384, the P-256 curve or the ML-KEM-512 parameter set; details in [docs/dotnet-cbom-comparison.md](docs/dotnet-cbom-comparison.md).
 
 ## Development
 
 - TDD: write the failing analyzer test first (`Microsoft.CodeAnalysis.CSharp.Analyzer.Testing`). One rule per class; the algorithm catalog is data.
 - Run the tests: `dotnet test --solution PqcReady.sln` (xunit.v3 on Microsoft.Testing.Platform, selected in `global.json`).
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md). Plan and tasks: [docs/plan.md](docs/plan.md).
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 - License: MIT ([LICENSE](LICENSE)).

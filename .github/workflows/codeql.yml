@@ -16,7 +16,7 @@ permissions: {}
 
 jobs:
   analyze:
-    # Code scanning needs a public repository or Advanced Security (T12 makes it public).
+    # Code scanning needs a public repository or Advanced Security.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 45

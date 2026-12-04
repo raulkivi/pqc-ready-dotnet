@@ -1,5 +1,5 @@
 <Project>
-  <!-- Projects that opt out (spikes/cbom) set ManagePackageVersionsCentrally=false before this file is read. -->
+  <!-- Projects that opt out set ManagePackageVersionsCentrally=false before this file is read. -->
   <PropertyGroup Condition="'$(ManagePackageVersionsCentrally)' != 'false'">
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>

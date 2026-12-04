@@ -15,7 +15,7 @@ permissions: {}
 
 jobs:
   analysis:
-    # Scorecard needs a public repository; the default token cannot read a private one (T12 makes it public).
+    # Scorecard needs a public repository; the default token cannot read a private one.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

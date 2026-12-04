@@ -1,11 +1,11 @@
-# T0: `dotnet-cbom` 1.2.0 against `samples/Legacy`
+# `dotnet-cbom` 1.2.0 against `samples/Legacy`
 
-Last changed: 2026-12-03 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 ## Setup
 
 - Tool: `dotnet-cbom` 1.2.0 (`--version`: "CycloneDX 1.6, profile 1.0"), knowledge base 1.0, rule list per its `docs/RULES.md` (last reviewed 2026-06-28).
-- Target: `samples/Legacy/Legacy.csproj` (net10.0, one file, `Program.cs`, one construct per plan rule row, lines 13-21). `dotnet build samples/Legacy` succeeds with one warning (PQC001 on line 13); our analyzer has only PQC001 so far.
+- Target: `samples/Legacy/Legacy.csproj` (net10.0, one file, `Program.cs`, one construct per rule, lines 13-21). `dotnet build samples/Legacy` succeeds with one warning (PQC001 on line 13); our analyzer has only PQC001 so far.
 - Project load worked without `--restore` or `--allow-partial`. Coverage: "Analyzed 1 of 1 projects".
 - Commands (run from the repo root; output outside the repo):
 
@@ -39,7 +39,7 @@ Line numbers refer to `samples/Legacy/Program.cs`. "Severity" is `cnsa2` / `gene
 | PQC020 | `MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87)` (20) | CBOM0090 "ML-DSA" | Info / Info | "Post-quantum algorithm in use"; `quantum:vulnerable=post-quantum` | Yes as positive inventory. Parameter set (87) not captured. |
 | PQC021 | `MLKem.GenerateKey(MLKemAlgorithm.MLKem512)` (21) | CBOM0090 "ML-KEM" | Info / Info | "Post-quantum algorithm in use"; "No action required" | No. ML-KEM-512 is reported identically to any ML-KEM; no "below the CNSA 2.0 parameter set" finding. Parameter set (512) not captured. |
 
-Summary of the ten rows against the NSA action 1 / CNSA 2.0 reading in the plan:
+Summary of the ten rows against the NSA action 1 / CNSA 2.0 reading this project uses:
 - Reported with a matching classification: PQC001, PQC002, PQC013 (`cnsa2` only), PQC020.
 - Reported as quantum-vulnerable but without the CNSA-specific distinction (size, curve): PQC010, PQC012.
 - Not reported or classified differently: PQC004, PQC011, PQC021.
@@ -93,7 +93,7 @@ Trimmed component (cnsa2 run; `properties` shortened):
 
 ## Gaps relative to the NSA appendix list
 
-Compared with the inventory list quoted in `docs/plan.md` ("DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups") and the plan's rule table:
+Compared with the inventory list in the NSA advisory PP-26-4956 ("DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups") and this project's rule table:
 
 - Curve: `ECDsa.Create(nistP256)` is reported as "ECDSA" with no curve; P-256 and P-384 are indistinguishable in the CBOM and the SARIF message.
 - Curve-based classification: no rule separates curves other than P-384/P-521.
@@ -113,6 +113,5 @@ Compared with the inventory list quoted in `docs/plan.md` ("DSA, elliptic curves
 - Does `dotnet-cbom` flag `SslProtocols.Tls`/`Tls11` and `SslProtocols.None`/`SystemDefault` as CBOM0040? Only `Tls12` was tested.
 - Does CBOM0080 classify Bouncy Castle Ed25519/Ed448 and brainpool curves, and does it capture the curve there?
 - Does `dotnet-cbom` read parameter sets from non-literal arguments (constants, variables)? Only literal arguments were tested.
-- Its basis text says `MLKem`/`MLDsa` are "stable (no longer [Experimental])" on .NET 10; this sample needed `SYSLIB5006` suppression per the T0c brief. Which is correct for the SDK in use was not checked here.
-- Maintainer position on a CNSA profile, the IR 8547 final and CycloneDX 1.7 (the plan's T0 go/no-go input): not checked in this task; check open issues and release notes.
+- Its basis text says `MLKem`/`MLDsa` are "stable (no longer [Experimental])" on .NET 10; this sample needed `SYSLIB5006` suppression. Which is correct for the SDK in use was not checked here.
 - Why does `Aes.Create()` yield an "AES" asset with `parameterSetIdentifier` 256 and quantum level 5 when the code sets 128? Likely a default for the unparameterized case; unconfirmed.
