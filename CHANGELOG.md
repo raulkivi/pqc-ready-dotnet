@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- VB.NET support: every rule analyzes Visual Basic, `pqc-ready scan` accepts `.vbproj` and analyzes Visual Basic projects in a solution, and the analyzer package ships under `analyzers/dotnet` so Visual Basic projects load it.
+
 ## [0.1.0-alpha.1] - 2026-12-04
 
 First prerelease: `PqcReady.Analyzers` and `PqcReady.Tool` on NuGet.

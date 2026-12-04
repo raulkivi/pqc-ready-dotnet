@@ -23,7 +23,7 @@ public sealed class ScanCommand
 
     private readonly Argument<FileInfo> target = new("path")
     {
-        Description = "The .sln, .slnx or .csproj to scan.",
+        Description = "The .sln, .slnx, .csproj or .vbproj to scan.",
     };
 
     private readonly Option<DirectoryInfo> output = new("--output", "-o")
@@ -72,9 +72,9 @@ public sealed class ScanCommand
             {
                 result.AddError($"File not found: {file?.FullName}");
             }
-            else if (file.Extension is not (".sln" or ".slnx" or ".csproj"))
+            else if (file.Extension is not (".sln" or ".slnx" or ".csproj" or ".vbproj"))
             {
-                result.AddError($"Expected a .sln, .slnx or .csproj file: {file.FullName}");
+                result.AddError($"Expected a .sln, .slnx, .csproj or .vbproj file: {file.FullName}");
             }
         });
         filesRoot.AcceptExistingOnly();

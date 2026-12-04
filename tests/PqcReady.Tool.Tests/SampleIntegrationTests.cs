@@ -46,6 +46,20 @@ public sealed class SampleIntegrationTests : IDisposable
         Assert.Equal(["algorithm:ECDSA-P-384", "algorithm:ML-DSA-87", "algorithm:ML-KEM-1024", "algorithm:RSA-3072"], Refs());
     }
 
+    [Fact]
+    public async Task Visual_basic_sample_reports_the_same_rules_as_the_csharp_sample()
+    {
+        var root = RepositoryRoot.Find();
+        await RunAsync(Path.Combine(root, "samples", "LegacyVb", "LegacyVb.vbproj"), FailOn.None);
+        var vb = SarifResults().Where(r => r.Uri == "samples/LegacyVb/Program.vb").Select(r => r.Rule).Distinct().ToList();
+
+        await RunAsync(Path.Combine(root, "samples", "Legacy", "Legacy.csproj"), FailOn.None);
+        var csharp = SarifResults().Where(r => r.Uri == "samples/Legacy/Program.cs").Select(r => r.Rule).Distinct().ToList();
+
+        Assert.NotEmpty(vb);
+        Assert.Equal(csharp, vb);
+    }
+
     [Theory]
     [InlineData(FailOn.QuantumVulnerable, ExitCodes.FindingsAtOrAboveThreshold)]
     [InlineData(FailOn.LegacyTls, ExitCodes.FindingsAtOrAboveThreshold)] // quantum-vulnerable ranks above legacy-tls

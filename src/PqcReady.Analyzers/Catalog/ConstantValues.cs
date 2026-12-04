@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Core;
 
@@ -88,13 +87,24 @@ internal static class ConstantValues
         }
     }
 
-    // IOperation has no stackalloc node (it is OperationKind.None), so the length comes from the syntax.
-    private static int? StackAllocLength(IOperation operation) => operation.Syntax switch
+    // IOperation has no stackalloc node (it is OperationKind.None), so the length comes from the syntax. The analyzer serves
+    // Visual Basic too and so must not reference Microsoft.CodeAnalysis.CSharp (RS1038); the C# nodes are told apart by type name.
+    private static int? StackAllocLength(IOperation operation)
     {
-        StackAllocArrayCreationExpressionSyntax { Initializer: { } initializer } => initializer.Expressions.Count,
-        StackAllocArrayCreationExpressionSyntax { Type: ArrayTypeSyntax { RankSpecifiers.Count: 1 } array } when array.RankSpecifiers[0].Sizes.Count == 1 =>
-            operation.SemanticModel?.GetConstantValue(array.RankSpecifiers[0].Sizes[0]) is { HasValue: true, Value: int length } ? length : null,
-        ImplicitStackAllocArrayCreationExpressionSyntax implicitLength => implicitLength.Initializer.Expressions.Count,
-        _ => null,
-    };
+        var syntax = operation.Syntax;
+        if (TypeName(syntax) is not ("StackAllocArrayCreationExpressionSyntax" or "ImplicitStackAllocArrayCreationExpressionSyntax"))
+        {
+            return null;
+        }
+
+        if (syntax.ChildNodes().FirstOrDefault(node => TypeName(node) == "InitializerExpressionSyntax") is { } initializer)
+        {
+            return initializer.ChildNodes().Count();
+        }
+
+        var sizes = syntax.DescendantNodes().FirstOrDefault(node => TypeName(node) == "ArrayRankSpecifierSyntax")?.ChildNodes().ToList();
+        return sizes is { Count: 1 } && operation.SemanticModel?.GetConstantValue(sizes[0]) is { HasValue: true, Value: int length } ? length : null;
+    }
+
+    private static string TypeName(SyntaxNode node) => node.GetType().Name;
 }

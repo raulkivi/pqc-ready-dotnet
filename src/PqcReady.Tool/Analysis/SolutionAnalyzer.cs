@@ -7,7 +7,7 @@ using PqcReady.Tool.Model;
 namespace PqcReady.Tool.Analysis;
 
 /// <summary>
-/// Loads a solution or project with MSBuildWorkspace and runs the given analyzers on every C# project.
+/// Loads a solution or project with MSBuildWorkspace and runs the given analyzers on every C# and Visual Basic project.
 /// Call <see cref="MsBuildRegistration.EnsureRegistered"/> before the first use.
 /// </summary>
 public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers)
@@ -39,7 +39,7 @@ public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzer
         }
 
         var findings = new List<LocatedFinding>();
-        foreach (var project in projects.Where(p => p.Language == LanguageNames.CSharp))
+        foreach (var project in projects.Where(p => SupportedLanguages.Includes(p.Language)))
         {
             var compilation = await project.GetCompilationAsync(cancellationToken);
             if (compilation is null)
