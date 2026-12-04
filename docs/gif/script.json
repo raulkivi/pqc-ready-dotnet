@@ -1,0 +1,80 @@
+{
+ "cols": 96,
+ "rows": 32,
+ "steps": [
+  {
+   "type": "dotnet add package PqcReady.Analyzers",
+   "out": [
+    "info : Adding PackageReference for package 'PqcReady.Analyzers' into project 'Legacy.csproj'.",
+    "info : PackageReference for package 'PqcReady.Analyzers' added to file 'Legacy.csproj'."
+   ],
+   "pause": 1.0
+  },
+  {
+   "type": "dotnet build",
+   "out": [
+    "Program.cs(12,25): warning PQC001: 'RSA' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not",
+    "  approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)",
+    "Program.cs(13,23): warning PQC002: Certificate request uses a quantum-vulnerable key (RSA; CNSA",
+    "  2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)",
+    "Program.cs(15,68): warning PQC004: TLS 1.2 is below TLS 1.3 (NSA action 2; OMB M-26-15: TLS 1.3",
+    "  by 2030-01-02)",
+    "Program.cs(17,27): warning PQC001: 'ECDSA' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not",
+    "  approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)",
+    "Program.cs(17,40): warning PQC012: 'ECDSA' with curve P-256 is outside P-384 and P-521 (NSA",
+    "  PP-26-4956 action 1 inventory list; CNSA 1.0 names P-384)",
+    "    5 Warning(s)",
+    "    0 Error(s)"
+   ],
+   "pause": 3.5
+  },
+  {
+   "type": "clear",
+   "out": [],
+   "pause": 0.1
+  },
+  {
+   "type": "dotnet tool install -g PqcReady.Tool",
+   "out": [
+    "You can invoke the tool using the following command: pqc-ready",
+    "Tool 'pqcready.tool' was successfully installed."
+   ],
+   "pause": 1.0
+  },
+  {
+   "type": "pqc-ready scan samples/Legacy/Legacy.csproj --output scan",
+   "out": [
+    "pqc-ready: Legacy",
+    "",
+    "Quantum-vulnerable",
+    "  Rule    Algorithm  Parameter     Count  First location",
+    "  PQC001  ECDSA      P-256         1      samples/Legacy/Program.cs:17",
+    "  PQC001  RSA        2048-bit key  1      samples/Legacy/Program.cs:12",
+    "  PQC002  RSA        2048-bit key  1      samples/Legacy/Program.cs:13",
+    "",
+    "Legacy TLS",
+    "  Rule    Algorithm  Parameter  Count  First location",
+    "  PQC004  TLS        1.2        1      samples/Legacy/Program.cs:15",
+    "",
+    "Not CNSA 1.0",
+    "  Rule    Algorithm  Parameter     Count  First location",
+    "  PQC010  RSA        2048-bit key  1      samples/Legacy/Program.cs:12",
+    "  PQC012  ECDSA      P-256         1      samples/Legacy/Program.cs:17",
+    "",
+    "Post-quantum, below the CNSA 2.0 parameter set",
+    "  Rule    Algorithm  Parameter   Count  First location",
+    "  PQC021  ML-KEM     ML-KEM-512  1      samples/Legacy/Program.cs:20",
+    "",
+    "Certificates",
+    "  None found.",
+    "",
+    "Key files",
+    "  None found.",
+    "",
+    "Wrote scan/pqc-ready.cbom.json",
+    "Wrote scan/pqc-ready.md"
+   ],
+   "pause": 5.0
+  }
+ ]
+}

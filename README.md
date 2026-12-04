@@ -56,7 +56,7 @@ Wrote scan/pqc-ready.cbom.json
 Wrote scan/pqc-ready.md
 ```
 
-<!-- TODO T10: 20-second GIF of install, diagnostics, scan -->
+![Add the analyzer package, build with PQC warnings, install the tool, scan the Legacy sample](docs/pqc-ready.gif)
 
 `pqc-ready scan <path>` options:
 
