@@ -8,10 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- CBOM `properties[]` uses one indexed group per finding (`pqc:finding.<n>.ruleId`, `.classification`, `.citation`, `.deprecatedAfter`, `.disallowedAfter`), numbered from 1 in rule-id order, instead of repeated `pqc:ruleId`, `pqc:classification` and `pqc:citation` names paired by position.
+- The certificate and key file scan covers the directory of the scanned solution or project instead of the whole git work tree.
+- The CycloneDX 1.7 CBOM no longer emits the deprecated `signatureAlgorithmRef`, `subjectPublicKeyRef` and `algorithmRef`; `relatedCryptographicAssets` links the algorithms. `--cbom-version 1.6` keeps them.
+- `Deterministic` and `ContinuousIntegrationBuild` (on GitHub Actions) apply to every project, including the `pqc-ready` tool package.
 - PQC001 and PQC002 record the key size or curve when it is constant; the CBOM merges only occurrences at the same location.
 - Test projects run on xunit.v3 with Microsoft.Testing.Platform (`dotnet test --solution PqcReady.sln`); the tool hosts Roslyn 5.12 while the analyzer stays on 4.8.
 
 ### Added
+- `pqc-ready scan --files-root <dir>` sets the directory whose certificate and key files are scanned.
+- The file scan reports PQC011 for certificates signed with a digest below SHA-384, such as `SHA256withECDSA`.
+- SARIF declares `originalUriBaseIds` `%SRCROOT%` (the git root), and result locations use `uriBaseId: "%SRCROOT%"`.
 - `pqc-ready catalog [<algorithm>]` prints the catalog row, policy citation and findings for an algorithm and its parameters (`--key-size`, `--curve`, `--hash-bits`, `--parameter-set`, `--tls`); `--format json` for scripts and AI agents.
 - Agent Skill `skills/pqc-ready`: when and how to run the tool, how to read CBOM and SARIF output, and the fix per rule. Install by copying or symlinking the folder into `.claude/skills/` or `~/.claude/skills/` (Claude Code) or `.github/skills/` (GitHub Copilot).
 - SARIF output validated against the SARIF 2.1.0 schema.
@@ -24,6 +31,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Diagnostics carry structured properties (algorithm, parameters, classification, citation, dates) that the tool and SARIF consumers can read.
 
 ### Fixed
+- RSA algorithm components no longer claim `algorithmFamily: RSASSA-PKCS1`, which mislabeled OAEP and PSS use; PKCS#1 v1.5 certificate signatures keep it.
+- SARIF `rules[].shortDescription` is the rule title instead of the classification, so PQC001 and PQC002 are distinguishable.
 - PQC011 reports SHA-1 and MD5 (catalog MD5 row; both below the CNSA 1.0 SHA-384 minimum).
 - DSA no longer quotes NIST IR 8547 dates; PQC001 and PQC003 messages take the dates from the catalog row.
 - PQC011 reports every SHA-3 output as not CNSA 2.0, which lists only the FIPS 180-4 SHA-384 and SHA-512.
