@@ -9,7 +9,7 @@
     <PackageId>PqcReady.Analyzers</PackageId>
     <Version>0.1.0-alpha.1</Version>
     <Authors>raulkivi</Authors>
-    <Description>Roslyn analyzer that flags quantum-vulnerable and non-CNSA-2.0 cryptography in C#, in the IDE and in CI.</Description>
+    <Description>Roslyn analyzer that flags quantum-vulnerable and non-CNSA-2.0 cryptography in C# and Visual Basic, in the IDE and in CI.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/raulkivi/pqc-ready-dotnet</PackageProjectUrl>
     <RepositoryUrl>https://github.com/raulkivi/pqc-ready-dotnet</RepositoryUrl>
@@ -22,7 +22,7 @@
     <IncludeSymbols>false</IncludeSymbols>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Common" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
@@ -32,9 +32,9 @@
   <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
-    <None Include="$(OutputPath)/$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
-    <!-- Analyzers load from analyzers/dotnet/cs only; Core must sit beside the analyzer dll. -->
-    <None Include="$(OutputPath)/PqcReady.Core.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="$(OutputPath)/$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet" Visible="false" />
+    <!-- The language-neutral analyzers/dotnet folder serves C# and Visual Basic; Core must sit beside the analyzer dll. -->
+    <None Include="$(OutputPath)/PqcReady.Core.dll" Pack="true" PackagePath="analyzers/dotnet" Visible="false" />
     <None Include="../../README.md" Pack="true" PackagePath="/" Visible="false" />
     <None Include="profiles/*.globalconfig" Pack="true" PackagePath="profiles" />
     <!-- buildTransitive carries the profile to projects that reference the consumer project. -->

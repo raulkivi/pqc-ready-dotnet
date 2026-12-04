@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Core;
 
@@ -88,13 +87,24 @@ internal static class ConstantValues
         }
     }
 
-    // IOperation has no stackalloc node (it is OperationKind.None), so the length comes from the syntax.
-    private static int? StackAllocLength(IOperation operation) => operation.Syntax switch
+    // IOperation has no stackalloc node (it is OperationKind.None), so the length comes from the syntax. The analyzer must not
+    // reference Microsoft.CodeAnalysis.CSharp (RS1038: it also serves Visual Basic), so the C# nodes are recognized by their
+    // text shape: an initializer starts with "{" and a size sits in the bracket pair.
+    private static int? StackAllocLength(IOperation operation)
     {
-        StackAllocArrayCreationExpressionSyntax { Initializer: { } initializer } => initializer.Expressions.Count,
-        StackAllocArrayCreationExpressionSyntax { Type: ArrayTypeSyntax { RankSpecifiers.Count: 1 } array } when array.RankSpecifiers[0].Sizes.Count == 1 =>
-            operation.SemanticModel?.GetConstantValue(array.RankSpecifiers[0].Sizes[0]) is { HasValue: true, Value: int length } ? length : null,
-        ImplicitStackAllocArrayCreationExpressionSyntax implicitLength => implicitLength.Initializer.Expressions.Count,
-        _ => null,
-    };
+        var syntax = operation.Syntax;
+        if (operation.Language != LanguageNames.CSharp || !syntax.ToString().StartsWith("stackalloc", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var nodes = syntax.DescendantNodes().ToList();
+        if (nodes.FirstOrDefault(node => node.ToString().StartsWith("{", StringComparison.Ordinal)) is { } initializer)
+        {
+            return initializer.ChildNodes().Count();
+        }
+
+        var sizes = nodes.FirstOrDefault(node => node.ToString().StartsWith("[", StringComparison.Ordinal))?.ChildNodes().ToList();
+        return sizes is { Count: 1 } && operation.SemanticModel?.GetConstantValue(sizes[0]) is { HasValue: true, Value: int length } ? length : null;
+    }
 }
