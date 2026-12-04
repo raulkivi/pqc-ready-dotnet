@@ -12,21 +12,50 @@ namespace PqcReady.Analyzers.Catalog;
 /// </summary>
 internal static class ConstantValues
 {
-    /// <summary>Catalog curve name of an <c>ECCurve</c> expression; null when the curve is not a readable constant.</summary>
+    /// <summary>
+    /// Catalog curve name of an <c>ECCurve</c> expression, or of a curve carrier such as <c>ECParameters</c> built in the
+    /// same method; null when the curve is not a readable constant.
+    /// </summary>
     internal static string? CurveOf(IOperation? value, AlgorithmApiMap map)
     {
         value = OperationMethods.Unwrap(value);
-        if (map.Find(value, ApiRole.CurveName) is not { } row)
+        if (map.Find(value, ApiRole.CurveName) is { } row)
         {
-            return null;
+            // A NamedCurves property is named after its curve; a factory method takes the name or OID as an argument.
+            var name = row.Parameter is null
+                ? (value as IPropertyReferenceOperation)?.Property.Name
+                : OperationMethods.StringOf(OperationMethods.ArgumentNamed(value!, row.Parameter)?.Value);
+            return CurveNamed(name);
         }
 
-        // A NamedCurves property is named after its curve; a factory method takes the name or OID as an argument.
-        var name = row.Parameter is null
-            ? (value as IPropertyReferenceOperation)?.Property.Name
-            : OperationMethods.StringOf(OperationMethods.ArgumentNamed(value!, row.Parameter)?.Value);
-        return CurveNamed(name);
+        return map.FindType(value?.Type, ApiRole.CurveCarrier) is { Member: { } member } ? CarriedCurve(value!, member, map) : null;
     }
+
+    // The values written to the carrier's member: in its object initializer, or, for a local, in its initializer and later
+    // member assignments. One readable curve is the answer; an unreadable or second curve makes it unknown.
+    private static string? CarriedCurve(IOperation carrier, string member, AlgorithmApiMap map)
+    {
+        var written = carrier switch
+        {
+            IObjectCreationOperation creation => InitializedMember(creation, member),
+            ILocalReferenceOperation reference when !LocalValues.IsWritten(reference) => InitializedMember(LocalValues.InitializerOf(reference) as IObjectCreationOperation, member)
+                .Concat(LocalValues.MemberAssignments(reference.Local, reference, member)),
+            _ => Enumerable.Empty<IOperation>(),
+        };
+        var curves = written.Select(value => CurveOf(value, map)).Distinct().ToList();
+        return curves.Count == 1 ? curves[0] : null;
+    }
+
+    private static IEnumerable<IOperation> InitializedMember(IObjectCreationOperation? creation, string member) =>
+        creation?.Initializer?.Initializers.OfType<IAssignmentOperation>()
+            .Where(assignment => assignment.Target switch
+            {
+                IFieldReferenceOperation field => field.Field.Name == member,
+                IPropertyReferenceOperation property => property.Property.Name == member,
+                _ => false,
+            })
+            .Select(assignment => assignment.Value)
+        ?? Enumerable.Empty<IOperation>();
 
     /// <summary>Catalog name for a curve name or OID as Bouncy Castle and the BCL spell it; null when unknown.</summary>
     internal static string? CurveNamed(string? nameOrOid) => nameOrOid is null ? null : Curves.Find(nameOrOid)?.Name;

@@ -24,6 +24,10 @@ internal static class LocalValues
         return OperationMethods.Unwrap(initializer);
     }
 
+    /// <summary>True when an assignment, deconstruction or <c>out</c>/<c>ref</c> argument replaces the local after its declaration.</summary>
+    internal static bool IsWritten(ILocalReferenceOperation reference) =>
+        IsWritten(reference.Local, ScopeOf(reference.Local, reference));
+
     /// <summary>The local that <paramref name="value"/> initializes or is assigned to; null when it goes anywhere else.</summary>
     internal static ILocalSymbol? LocalHolding(IOperation value)
     {

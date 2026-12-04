@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Analyzers.Catalog;
 using PqcReady.Core;
 
@@ -29,7 +28,6 @@ public sealed class EccCurveAnalyzer : DiagnosticAnalyzer
         {
             var map = AlgorithmApiMap.For(start.Compilation);
             start.RegisterOperationAction(operation => AnalyzeCall(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
-            start.RegisterOperationAction(operation => AnalyzeCurveAssignment(operation, map), OperationKind.SimpleAssignment);
         });
     }
 
@@ -43,7 +41,8 @@ public sealed class EccCurveAnalyzer : DiagnosticAnalyzer
 
         foreach (var argument in OperationMethods.ArgumentsOf(context.Operation))
         {
-            // A consumer with a named parameter takes the curve name as a string (Bouncy Castle); others take an ECCurve.
+            // A consumer with a named parameter takes the curve name as a string (Bouncy Castle); others take an ECCurve
+            // or ECParameters, which is reported here with the consuming call's algorithm.
             var curve = row.Parameter is null
                 ? ConstantValues.CurveOf(argument.Value, map)
                 : argument.Parameter?.Name == row.Parameter ? ConstantValues.CurveNamed(OperationMethods.StringOf(argument.Value)) : null;
@@ -52,16 +51,6 @@ public sealed class EccCurveAnalyzer : DiagnosticAnalyzer
                 DiagnosticFactory.ReportIfClassified(context, Rule, new AlgorithmUse(algorithm, Curve: curve), argument.Value.Syntax);
                 return;
             }
-        }
-    }
-
-    private static void AnalyzeCurveAssignment(OperationAnalysisContext context, AlgorithmApiMap map)
-    {
-        var assignment = (IAssignmentOperation)context.Operation;
-        if (map.Find(assignment.Target, ApiRole.CurveConsumer) is { Algorithm: { } algorithm }
-            && ConstantValues.CurveOf(assignment.Value, map) is { } curve)
-        {
-            DiagnosticFactory.ReportIfClassified(context, Rule, new AlgorithmUse(algorithm, Curve: curve), assignment.Value.Syntax);
         }
     }
 }
