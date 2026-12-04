@@ -14,7 +14,7 @@ public static class MaterialComponents
     {
         var certificate = copies[0];
         var locations = copies.Select(c => c.Location).ToList();
-        var properties = ClassificationProperties.From(FindingsFor(findings, locations, certificate.PublicKey), row: null, certificate.Problem);
+        var properties = ClassificationProperties.From(FindingsFor(findings, locations, certificate.PublicKey), certificate.Problem);
         var evidence = Evidence.From(locations);
         if (certificate.Sha256Fingerprint is not { } fingerprint)
         {
@@ -70,7 +70,7 @@ public static class MaterialComponents
                     key.Format,
                     algorithmRef is null ? null : [new CbomRelatedAsset("algorithm", algorithmRef)])),
             Evidence: Evidence.From([key.Location]),
-            Properties: ClassificationProperties.From(FindingsFor(findings, [key.Location], key.Use), row: null, key.Problem));
+            Properties: ClassificationProperties.From(FindingsFor(findings, [key.Location], key.Use), key.Problem));
     }
 
     private static IEnumerable<LocatedFinding> FindingsFor(IReadOnlyList<LocatedFinding> findings, IReadOnlyList<FindingLocation> locations, AlgorithmUse? use) =>

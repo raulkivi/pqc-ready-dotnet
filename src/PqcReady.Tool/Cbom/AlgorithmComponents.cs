@@ -38,7 +38,7 @@ public static class AlgorithmComponents
             asset.Name,
             CryptoProperties: crypto,
             Evidence: Evidence.From(occurrences),
-            Properties: ClassificationProperties.From(findings, row, asset.Use.Algorithm == DiagnosticFindingFactory.UnknownAlgorithm ? NoStructuredProperties : null));
+            Properties: ClassificationProperties.From(findings, asset.Use.Algorithm == DiagnosticFindingFactory.UnknownAlgorithm ? NoStructuredProperties : null));
     }
 
     private static CbomAlgorithmProperties Properties(AlgorithmAsset asset, AlgorithmRow? row)

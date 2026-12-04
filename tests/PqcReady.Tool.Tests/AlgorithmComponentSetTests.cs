@@ -25,9 +25,9 @@ public class AlgorithmComponentSetTests
         var rsa = Assert.Single(components);
         Assert.Equal("algorithm:RSA-2048", rsa.BomRef);
         var properties = rsa.Properties!.Select(p => $"{p.Name}={p.Value}").ToList();
-        Assert.Contains("pqc:ruleId=PQC001", properties);
-        Assert.Contains("pqc:ruleId=PQC010", properties);
-        Assert.Contains("pqc:classification=quantum-vulnerable", properties);
+        Assert.Contains("pqc:finding.1.ruleId=PQC001", properties);
+        Assert.Contains("pqc:finding.2.ruleId=PQC010", properties);
+        Assert.Contains("pqc:finding.1.classification=quantum-vulnerable", properties);
         Assert.Equal(["src/Program.cs"], rsa.Evidence!.Occurrences.Select(o => o.Location).Distinct());
     }
 
