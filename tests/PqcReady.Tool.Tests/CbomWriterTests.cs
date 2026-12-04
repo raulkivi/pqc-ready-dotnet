@@ -176,8 +176,9 @@ public class CbomWriterTests
         Assert.Equal("CN=server.test", (string?)properties["subjectName"]);
         Assert.Equal("2027-01-01T00:00:00Z", (string?)properties["notValidAfter"]);
         Assert.Equal("X.509", (string?)properties["certificateFormat"]);
-        Assert.Equal("algorithm:SHA256withRSA", (string?)properties["signatureAlgorithmRef"]);
-        Assert.Equal("algorithm:RSA-2048", (string?)properties["subjectPublicKeyRef"]);
+        Assert.Equal(
+            ["algorithm:RSA-2048", "algorithm:SHA256withRSA"],
+            properties["relatedCryptographicAssets"]!.AsArray().Select(a => (string)a!["ref"]!));
         Assert.Equal("SHA-256", (string?)properties["fingerprint"]!["alg"]);
         Assert.Contains(certificate["properties"]!.AsArray(), p => (string?)p!["name"] == "pqc:finding.1.ruleId" && (string?)p["value"] == "PQC002");
     }
@@ -189,7 +190,7 @@ public class CbomWriterTests
         var key = Component(json, "key:keys/legacy.key")["cryptoProperties"]!;
         Assert.Equal("related-crypto-material", (string?)key["assetType"]);
         Assert.Equal("private-key", (string?)key["relatedCryptoMaterialProperties"]!["type"]);
-        Assert.Equal("algorithm:RSA-2048", (string?)key["relatedCryptoMaterialProperties"]!["algorithmRef"]);
+        Assert.Equal("algorithm:RSA-2048", (string?)key["relatedCryptoMaterialProperties"]!["relatedCryptographicAssets"]![0]!["ref"]);
         Assert.Equal("PEM", (string?)key["relatedCryptoMaterialProperties"]!["format"]);
         Assert.All(
             JsonNode.Parse(json)!["components"]!.AsArray().Where(c => ((string)c!["bom-ref"]!).StartsWith("key:", StringComparison.Ordinal)),
@@ -214,6 +215,26 @@ public class CbomWriterTests
         Assert.DoesNotContain("fingerprint", json, StringComparison.Ordinal);
         Assert.DoesNotContain("relatedCryptographicAssets", json, StringComparison.Ordinal);
         Assert.Equal("P-256", (string?)Component(json, "algorithm:ECDSA-P-256")["cryptoProperties"]!["algorithmProperties"]!["curve"]);
+    }
+
+    [Fact]
+    public void Cbom17_has_none_of_the_deprecated_refs()
+    {
+        var json = Json(CbomVersion.V1_7);
+        Assert.DoesNotContain("signatureAlgorithmRef", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("subjectPublicKeyRef", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("algorithmRef", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Cbom16_keeps_the_refs_it_has_no_replacement_for()
+    {
+        var json = Json(CbomVersion.V1_6);
+        var certificate = Component(json, "certificate:sha256:" + new string('a', 64))["cryptoProperties"]!["certificateProperties"]!;
+        Assert.Equal("algorithm:SHA256withRSA", (string?)certificate["signatureAlgorithmRef"]);
+        Assert.Equal("algorithm:RSA-2048", (string?)certificate["subjectPublicKeyRef"]);
+        var key = Component(json, "key:keys/legacy.key")["cryptoProperties"]!["relatedCryptoMaterialProperties"]!;
+        Assert.Equal("algorithm:RSA-2048", (string?)key["algorithmRef"]);
     }
 
     [Fact]
