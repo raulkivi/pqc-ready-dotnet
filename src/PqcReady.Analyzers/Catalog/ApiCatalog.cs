@@ -1,0 +1,185 @@
+using PqcReady.Core;
+
+namespace PqcReady.Analyzers.Catalog;
+
+/// <summary>
+/// Every API the analyzers recognize, as rows. <see cref="AlgorithmApiMap"/> is the only lookup over them.
+/// Default key sizes: learn.microsoft.com for <c>RSACng()</c> and <c>RSAOpenSsl()</c> ("a random 2048-bit key pair") and
+/// <c>RSACryptoServiceProvider()</c> ("a 1024-bit ephemeral key"); <c>RSA.Create()</c> returns <c>RSABCrypt</c> on Windows and
+/// <c>RSAOpenSsl</c> on Linux, both 2048 (dotnet/runtime <c>RSA.Create.*.cs</c>). <c>DSA.Create()</c> has no documented default.
+/// </summary>
+internal static class ApiCatalog
+{
+    private const string Bcl = "System.Security.Cryptography.";
+    private const string BcGenerators = "Org.BouncyCastle.Crypto.Generators.";
+    private const string BcEngines = "Org.BouncyCastle.Crypto.Engines.";
+    private const string BcSigners = "Org.BouncyCastle.Crypto.Signers.";
+    private const string BcAgreement = "Org.BouncyCastle.Crypto.Agreement.";
+    private const string SslProtocols = "System.Security.Authentication.SslProtocols";
+    private const string SecurityProtocolType = "System.Net.SecurityProtocolType";
+
+    internal static readonly ApiRow[] Rows =
+    {
+        // Quantum-vulnerable key factories (PQC001).
+        Create(Bcl + "RSA", "RSA", defaultBits: 2048),
+        Constructor(Bcl + "RSACryptoServiceProvider", "RSA", defaultBits: 1024),
+        Constructor(Bcl + "RSACng", "RSA", defaultBits: 2048),
+        Constructor(Bcl + "RSAOpenSsl", "RSA", defaultBits: 2048),
+        Create(Bcl + "DSA", "DSA"),
+        Constructor(Bcl + "DSACryptoServiceProvider", "DSA"),
+        Constructor(Bcl + "DSACng", "DSA"),
+        Constructor(Bcl + "DSAOpenSsl", "DSA"),
+        Create(Bcl + "ECDsa", "ECDSA"),
+        Constructor(Bcl + "ECDsaCng", "ECDSA"),
+        Constructor(Bcl + "ECDsaOpenSsl", "ECDSA"),
+        Create(Bcl + "ECDiffieHellman", "ECDH"),
+        Constructor(Bcl + "ECDiffieHellmanCng", "ECDH"),
+        Constructor(Bcl + "ECDiffieHellmanOpenSsl", "ECDH"),
+        Constructor(BcGenerators + "RsaKeyPairGenerator", "RSA"),
+        Constructor(BcGenerators + "DsaKeyPairGenerator", "DSA"),
+        Constructor(BcGenerators + "ECKeyPairGenerator", "ECDSA"),
+        Constructor(BcGenerators + "DHKeyPairGenerator", "DH"),
+        Constructor(BcGenerators + "DHBasicKeyPairGenerator", "DH"),
+        Constructor(BcEngines + "RsaEngine", "RSA"),
+        Constructor(BcEngines + "RsaBlindedEngine", "RSA"),
+        Constructor(BcSigners + "ECDsaSigner", "ECDSA"),
+        Constructor(BcSigners + "DsaSigner", "DSA"),
+        Constructor(BcSigners + "RsaDigestSigner", "RSA"),
+        Constructor(BcAgreement + "ECDHBasicAgreement", "ECDH"),
+        Constructor(BcAgreement + "ECDHCBasicAgreement", "ECDH"),
+        Constructor(BcAgreement + "DHBasicAgreement", "DH"),
+
+        // EdDSA key factories; the catalog row maps EdDSA to PQC003.
+        new("NSec.Cryptography.SignatureAlgorithm", ApiAccess.StaticProperty, "Ed25519", ApiRole.KeyFactory, "EdDSA"),
+        Factory("NSec.Cryptography.Ed25519", "EdDSA"),
+        Constructor(BcGenerators + "Ed25519KeyPairGenerator", "EdDSA"),
+        Constructor(BcGenerators + "Ed448KeyPairGenerator", "EdDSA"),
+        Constructor(BcSigners + "Ed25519Signer", "EdDSA"),
+        Constructor(BcSigners + "Ed448Signer", "EdDSA"),
+        Constructor(BcSigners + "Ed25519phSigner", "EdDSA"),
+        Constructor(BcSigners + "Ed25519ctxSigner", "EdDSA"),
+        Factory("Chaos.NaCl.Ed25519", "EdDSA"),
+
+        // Post-quantum factories (PQC020).
+        Factory(Bcl + "MLDsa", "ML-DSA"),
+        Factory(Bcl + "MLKem", "ML-KEM"),
+        Factory(Bcl + "SlhDsa", "SLH-DSA"),
+        // A composite key always embeds an ML-DSA component, so the factory is ML-DSA inventory.
+        Factory(Bcl + "CompositeMLDsa", "ML-DSA"),
+
+        // Key sizes outside a factory. RsaKeyGenerationParameters always feeds RsaKeyPairGenerator, which PQC001 reports.
+        new("Org.BouncyCastle.Crypto.Parameters.RsaKeyGenerationParameters", ApiAccess.Constructor, null, ApiRole.KeyBits, "RSA", parameter: "strength"),
+        new(Bcl + "RSA", ApiAccess.InstanceProperty, "KeySize", ApiRole.KeyBits, "RSA"),
+        new(Bcl + "Aes", ApiAccess.InstanceProperty, "KeySize", ApiRole.KeyBits, "AES"),
+        new(Bcl + "AesGcm", ApiAccess.Constructor, null, ApiRole.KeyBytes, "AES"),
+        new(Bcl + "AesCcm", ApiAccess.Constructor, null, ApiRole.KeyBytes, "AES"),
+        new(Bcl + "RandomNumberGenerator", ApiAccess.StaticMethod, "GetBytes", ApiRole.SizedBytes, parameter: "count"),
+
+        // Curves. Bouncy Castle lookups are reported as ECDSA: the algorithm is unknown there, and ECDSA and ECDH share the allowed curves.
+        new(Bcl + "ECDsa", ApiAccess.InstanceMethod, "GenerateKey", ApiRole.CurveConsumer, "ECDSA"),
+        new(Bcl + "ECDiffieHellman", ApiAccess.InstanceMethod, "GenerateKey", ApiRole.CurveConsumer, "ECDH"),
+        new(Bcl + "ECParameters", ApiAccess.Field, "Curve", ApiRole.CurveConsumer, "ECDSA"),
+        new("Org.BouncyCastle.Asn1.X9.ECNamedCurveTable", ApiAccess.StaticMethod, "GetByName", ApiRole.CurveConsumer, "ECDSA", parameter: "name"),
+        new("Org.BouncyCastle.Asn1.Sec.SecNamedCurves", ApiAccess.StaticMethod, "GetByName", ApiRole.CurveConsumer, "ECDSA", parameter: "name"),
+        new("Org.BouncyCastle.Crypto.EC.CustomNamedCurves", ApiAccess.StaticMethod, "GetByName", ApiRole.CurveConsumer, "ECDSA", parameter: "name"),
+        new(Bcl + "ECCurve+NamedCurves", ApiAccess.StaticProperty, null, ApiRole.CurveName),
+        new(Bcl + "ECCurve", ApiAccess.StaticMethod, "CreateFromFriendlyName", ApiRole.CurveName, parameter: "oidFriendlyName"),
+        new(Bcl + "ECCurve", ApiAccess.StaticMethod, "CreateFromValue", ApiRole.CurveName, parameter: "oidValue"),
+
+        // Hashes (PQC011): direct use, names, and the signature and request APIs that take a name.
+        HashType(Bcl + "MD5", "MD5", 128),
+        HashType(Bcl + "SHA1", "SHA-1", 160),
+        HashType(Bcl + "SHA256", "SHA-2", 256),
+        HashType(Bcl + "SHA384", "SHA-2", 384),
+        HashType(Bcl + "SHA512", "SHA-2", 512),
+        HashType(Bcl + "SHA3_256", "SHA-3", 256),
+        HashType(Bcl + "SHA3_384", "SHA-3", 384),
+        HashType(Bcl + "SHA3_512", "SHA-3", 512),
+        HashProvider(Bcl + "MD5CryptoServiceProvider", "MD5", 128),
+        HashProvider(Bcl + "SHA1CryptoServiceProvider", "SHA-1", 160),
+        HashProvider(Bcl + "SHA1Managed", "SHA-1", 160),
+        HashProvider(Bcl + "SHA256CryptoServiceProvider", "SHA-2", 256),
+        HashProvider(Bcl + "SHA256Managed", "SHA-2", 256),
+        HashProvider(Bcl + "SHA384CryptoServiceProvider", "SHA-2", 384),
+        HashProvider(Bcl + "SHA384Managed", "SHA-2", 384),
+        HashProvider(Bcl + "SHA512CryptoServiceProvider", "SHA-2", 512),
+        HashProvider(Bcl + "SHA512Managed", "SHA-2", 512),
+        HashName("MD5", "MD5", 128),
+        HashName("SHA1", "SHA-1", 160),
+        HashName("SHA256", "SHA-2", 256),
+        HashName("SHA384", "SHA-2", 384),
+        HashName("SHA512", "SHA-2", 512),
+        HashName("SHA3_256", "SHA-3", 256),
+        HashName("SHA3_384", "SHA-3", 384),
+        HashName("SHA3_512", "SHA-3", 512),
+        // Signature methods only: other HashAlgorithmName consumers (HMAC, PBKDF2) are not what the rule covers.
+        new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "SignData", ApiRole.HashConsumer),
+        new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "SignHash", ApiRole.HashConsumer),
+        new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "VerifyData", ApiRole.HashConsumer),
+        new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "VerifyHash", ApiRole.HashConsumer),
+        new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.HashConsumer),
+
+        // Certificates (PQC002). Derived key types (RSACng) match through their base type.
+        new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.CertificateRequest),
+        new(Bcl + "RSA", ApiAccess.Type, null, ApiRole.CertificateKey, "RSA"),
+        new(Bcl + "ECDsa", ApiAccess.Type, null, ApiRole.CertificateKey, "ECDSA"),
+
+        // Protocol versions below TLS 1.3 (PQC004). The SSL rows compare as "1.0" because the classifier orders versions
+        // numerically and "3.0" would rank above TLS 1.3; the label is what the user sees. SslProtocols.Default is
+        // Ssl3 | Tls (240); None is the OS default and has no row.
+        Protocol(SslProtocols, "Ssl2", "1.0", "SSL 2.0"),
+        Protocol(SslProtocols, "Ssl3", "1.0", "SSL 3.0"),
+        Protocol(SslProtocols, "Tls", "1.0", "TLS 1.0"),
+        Protocol(SslProtocols, "Tls11", "1.1", "TLS 1.1"),
+        Protocol(SslProtocols, "Tls12", "1.2", "TLS 1.2"),
+        Protocol(SslProtocols, "Default", "1.0", "SSL 3.0 | TLS 1.0"),
+        Protocol(SecurityProtocolType, "Ssl3", "1.0", "SSL 3.0"),
+        Protocol(SecurityProtocolType, "Tls", "1.0", "TLS 1.0"),
+        Protocol(SecurityProtocolType, "Tls11", "1.1", "TLS 1.1"),
+        Protocol(SecurityProtocolType, "Tls12", "1.2", "TLS 1.2"),
+
+        // Post-quantum parameter sets (PQC020 data, PQC021), named as in FIPS 203, 204 and 205.
+        Set("MLDsaAlgorithm", "MLDsa44", "ML-DSA", "ML-DSA-44"),
+        Set("MLDsaAlgorithm", "MLDsa65", "ML-DSA", "ML-DSA-65"),
+        Set("MLDsaAlgorithm", "MLDsa87", "ML-DSA", "ML-DSA-87"),
+        Set("MLKemAlgorithm", "MLKem512", "ML-KEM", "ML-KEM-512"),
+        Set("MLKemAlgorithm", "MLKem768", "ML-KEM", "ML-KEM-768"),
+        Set("MLKemAlgorithm", "MLKem1024", "ML-KEM", "ML-KEM-1024"),
+        Set("SlhDsaAlgorithm", "SlhDsaSha2_128s", "SLH-DSA", "SLH-DSA-SHA2-128s"),
+        Set("SlhDsaAlgorithm", "SlhDsaSha2_128f", "SLH-DSA", "SLH-DSA-SHA2-128f"),
+        Set("SlhDsaAlgorithm", "SlhDsaSha2_192s", "SLH-DSA", "SLH-DSA-SHA2-192s"),
+        Set("SlhDsaAlgorithm", "SlhDsaSha2_192f", "SLH-DSA", "SLH-DSA-SHA2-192f"),
+        Set("SlhDsaAlgorithm", "SlhDsaSha2_256s", "SLH-DSA", "SLH-DSA-SHA2-256s"),
+        Set("SlhDsaAlgorithm", "SlhDsaSha2_256f", "SLH-DSA", "SLH-DSA-SHA2-256f"),
+        Set("SlhDsaAlgorithm", "SlhDsaShake128s", "SLH-DSA", "SLH-DSA-SHAKE-128s"),
+        Set("SlhDsaAlgorithm", "SlhDsaShake128f", "SLH-DSA", "SLH-DSA-SHAKE-128f"),
+        Set("SlhDsaAlgorithm", "SlhDsaShake192s", "SLH-DSA", "SLH-DSA-SHAKE-192s"),
+        Set("SlhDsaAlgorithm", "SlhDsaShake192f", "SLH-DSA", "SLH-DSA-SHAKE-192f"),
+        Set("SlhDsaAlgorithm", "SlhDsaShake256s", "SLH-DSA", "SLH-DSA-SHAKE-256s"),
+        Set("SlhDsaAlgorithm", "SlhDsaShake256f", "SLH-DSA", "SLH-DSA-SHAKE-256f"),
+    };
+
+    private static ApiRow Create(string type, string algorithm, int? defaultBits = null) =>
+        new(type, ApiAccess.StaticMethod, "Create", ApiRole.KeyFactory, algorithm, defaultKeySizeBits: defaultBits);
+
+    private static ApiRow Constructor(string type, string algorithm, int? defaultBits = null) =>
+        new(type, ApiAccess.Constructor, null, ApiRole.KeyFactory, algorithm, defaultKeySizeBits: defaultBits);
+
+    private static ApiRow Factory(string type, string algorithm) =>
+        new(type, ApiAccess.Factory, null, ApiRole.KeyFactory, algorithm);
+
+    private static ApiRow HashType(string type, string algorithm, int bits) =>
+        new(type, ApiAccess.Factory, null, ApiRole.HashFactory, uses: new AlgorithmUse(algorithm, HashOutputBits: bits));
+
+    private static ApiRow HashProvider(string type, string algorithm, int bits) =>
+        new(type, ApiAccess.Constructor, null, ApiRole.HashFactory, uses: new AlgorithmUse(algorithm, HashOutputBits: bits));
+
+    private static ApiRow HashName(string property, string algorithm, int bits) =>
+        new(Bcl + "HashAlgorithmName", ApiAccess.StaticProperty, property, ApiRole.HashName, uses: new AlgorithmUse(algorithm, HashOutputBits: bits));
+
+    private static ApiRow Protocol(string type, string field, string version, string label) =>
+        new(type, ApiAccess.Field, field, ApiRole.ProtocolVersion, "TLS", label: label, uses: new AlgorithmUse("TLS", ProtocolVersion: version));
+
+    private static ApiRow Set(string type, string property, string algorithm, string set) =>
+        new(Bcl + type, ApiAccess.StaticProperty, property, ApiRole.ParameterSet, algorithm, label: set, uses: new AlgorithmUse(algorithm, ParameterSet: set));
+}
