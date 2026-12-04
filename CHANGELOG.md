@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- Composite ML-DSA keys (`CompositeMLDsaAlgorithm`) are inventoried (PQC020) with both parts in the parameter set, for example `ML-DSA-65+RSA4096-PSS`. The ML-DSA part gets PQC021 below ML-DSA-87, and the RSA, ECDSA or EdDSA part gets PQC001, PQC003, PQC010 or PQC012 at the argument.
+- PQC012 reports an `ECParameters` curve at the `Create` or `ImportParameters` call that consumes it, with that call's algorithm. An `ECParameters` that no call in the method consumes is no longer reported.
+- CBOM: `nistQuantumSecurityLevel` for AES, SHA-1, SHA-2 and SHA-3, and `classicalSecurityLevel` for the ML-KEM, ML-DSA and SLH-DSA parameter sets (NIST IR 8547 Tables 3, 5, 6 and 8) and for DH and DSA moduli.
+- The key and certificate file scan names every brainpool curve (P160 to P512, r1 and t1), and the CBOM gives each its CycloneDX registry name.
 - CBOM `properties[]` uses one indexed group per finding (`pqc:finding.<n>.ruleId`, `.classification`, `.citation`, `.deprecatedAfter`, `.disallowedAfter`), numbered from 1 in rule-id order, instead of repeated `pqc:ruleId`, `pqc:classification` and `pqc:citation` names paired by position.
 - The certificate and key file scan covers the directory of the scanned solution or project instead of the whole git work tree.
 - The CycloneDX 1.7 CBOM no longer emits the deprecated `signatureAlgorithmRef`, `subjectPublicKeyRef` and `algorithmRef`; `relatedCryptographicAssets` links the algorithms. `--cbom-version 1.6` keeps them.
@@ -31,6 +35,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Diagnostics carry structured properties (algorithm, parameters, classification, citation, dates) that the tool and SARIF consumers can read.
 
 ### Fixed
+- PQC013 reads the `AesGcm` and `AesCcm` key by parameter name, so `new AesGcm(tagSizeInBytes: 16, key: new byte[16])` is reported.
+- PQC013 reports `aes.Key = new byte[16]` and `stackalloc byte[16]` keys.
+- `ECDiffieHellman.Create(new ECParameters { Curve = ECCurve.NamedCurves.nistP256 })` no longer reports PQC012 'ECDSA' or adds a phantom ECDSA-P-256 asset to the CBOM.
+- A certificate key held in a local that `??=`, a deconstruction or an `out`/`ref` argument overwrites no longer gets its first key size in PQC002.
 - RSA algorithm components no longer claim `algorithmFamily: RSASSA-PKCS1`, which mislabeled OAEP and PSS use; PKCS#1 v1.5 certificate signatures keep it.
 - SARIF `rules[].shortDescription` is the rule title instead of the classification, so PQC001 and PQC002 are distinguishable.
 - PQC011 reports SHA-1 and MD5 (catalog MD5 row; both below the CNSA 1.0 SHA-384 minimum).
