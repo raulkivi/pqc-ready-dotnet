@@ -179,7 +179,7 @@ The tool writes the same format with `pqc-ready scan --sarif`. Result URIs are r
 
 - Default output is CycloneDX 1.7 (ECMA-424, 2nd edition) with the `algorithmFamily` and `ellipticCurve` registry enums. RSA keys have no `algorithmFamily`, because the code and key files do not show the padding; certificate signatures name it in their OID.
 - Certificates and keys link their algorithms with `relatedCryptographicAssets`. `--cbom-version 1.6` drops the 1.7-only fields for cbomkit and uses `signatureAlgorithmRef`, `subjectPublicKeyRef` and `algorithmRef` instead, which 1.7 deprecates.
-- Dependency-Track ingests 1.7 since 4.14.4.
+- cbomkit 2.3.0 stores the 1.6 and the 1.7 output with every component intact. Dependency-Track 4.14.4 parses CycloneDX 1.7 but rejects a BOM with `cryptographic-asset` components (`Classifier.CRYPTOGRAPHIC_ASSET` is missing), so it cannot take a CBOM yet; see [docs/t8-cbom-import.md](docs/t8-cbom-import.md).
 - Every cryptographic asset carries one `properties[]` group per finding, numbered from 1 in rule-id order: `pqc:finding.<n>.ruleId`, `pqc:finding.<n>.classification`, `pqc:finding.<n>.citation`. `pqc:finding.<n>.deprecatedAfter` and `pqc:finding.<n>.disallowedAfter` are present when the catalog row of that finding's algorithm has dates.
 - Findings carry `evidence.occurrences[]` with file and line.
 
