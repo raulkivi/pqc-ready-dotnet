@@ -253,6 +253,8 @@ pqc-ready scan src/LegacyApp --from-sources --framework net472 --reference packa
   - `new CertificateRequest(..., PublicKey, ...)` is not flagged.
   - Bouncy Castle `GeneratorUtilities.GetKeyPairGenerator("RSA")`, digests and ML-KEM are not flagged.
   - A parameter set held in a local (`var a = MLKemAlgorithm.MLKem512; MLKem.GenerateKey(a)`) skips PQC021.
+  - WCF `customBinding` security elements (`defaultAlgorithmSuite`) are not read; only `<message algorithmSuite>` on the standard bindings is.
+  - Whether the host OS can run the .NET post-quantum APIs (`MLKem`, `MLDsa`) is not checked; the findings say what the code uses, not what the deployment can replace it with.
 
 ## How it compares
 
