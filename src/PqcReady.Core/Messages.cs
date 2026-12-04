@@ -36,10 +36,16 @@ public static class Messages
         _ => $"{use.KeySizeBits}-bit key",
     };
 
-    private static string Requirement(ParameterRule rule) => rule switch
+    /// <summary>The rule's requirement as a short phrase, for reports that list the catalog.</summary>
+    public static string Requirement(ParameterRule rule) => rule switch
     {
         MinimumKeySize key => $"minimum {key.Bits} bits",
         MinimumHash hash => $"minimum {hash.OutputBits} bits",
+        AllowedCurves curves => $"one of {string.Join(", ", curves.Curves)}",
+        AllowedParameterSets sets => $"one of {string.Join(", ", sets.Sets)}",
+        MinimumTlsVersion version => $"minimum TLS {version.Version}",
+        NeverApproved never => $"not listed ({never.Listed})",
+        // ParameterRule is open for derivation, so exhaustiveness cannot be proven here.
         _ => string.Empty,
     };
 }

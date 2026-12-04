@@ -4,7 +4,9 @@ using PqcReady.Tool.Commands;
 
 var scan = new ScanCommand((options, cancellationToken) =>
     new ScanRunner(Console.Out, Console.Error, TimeProvider.System).RunAsync(options, cancellationToken));
-var root = new RootCommand("PQC-readiness scanner and CBOM writer for .NET.") { scan.Command };
+var catalog = new CatalogCommand((options, cancellationToken) =>
+    new CatalogRunner(Console.Out, Console.Error).RunAsync(options, cancellationToken));
+var root = new RootCommand("PQC-readiness scanner and CBOM writer for .NET.") { scan.Command, catalog.Command };
 var parseResult = root.Parse(args);
 
 // System.CommandLine reports parse errors with exit code 1, which this tool reserves for findings.
@@ -16,6 +18,7 @@ if (parseResult.Errors.Count > 0)
     }
 
     Console.Error.WriteLine("Usage: pqc-ready scan <path-to-sln-slnx-or-csproj> [--output <dir>] [--cbom-version 1.7|1.6] [--sarif] [--fail-on quantum-vulnerable|legacy-tls|not-cnsa1|not-cnsa2|none] [--include-hidden] [--verbose]");
+    Console.Error.WriteLine("       pqc-ready catalog [<algorithm>] [--key-size <bits>] [--curve <name>] [--hash-bits <bits>] [--parameter-set <name>] [--tls <version>] [--format text|json]");
     return ExitCodes.UsageError;
 }
 

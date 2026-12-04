@@ -1,6 +1,6 @@
 # Changelog
 
-Last changed: 2026-12-03 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Test projects run on xunit.v3 with Microsoft.Testing.Platform (`dotnet test --solution PqcReady.sln`); the tool hosts Roslyn 5.12 while the analyzer stays on 4.8.
 
 ### Added
+- `pqc-ready catalog [<algorithm>]` prints the catalog row, policy citation and findings for an algorithm and its parameters (`--key-size`, `--curve`, `--hash-bits`, `--parameter-set`, `--tls`); `--format json` for scripts and AI agents.
+- Agent Skill `skills/pqc-ready`: when and how to run the tool, how to read CBOM and SARIF output, and the fix per rule. Install by copying or symlinking the folder into `.claude/skills/` or `~/.claude/skills/` (Claude Code) or `.github/skills/` (GitHub Copilot).
 - SARIF output validated against the SARIF 2.1.0 schema.
 - PqcReady.Tool (`pqc-ready scan`): MSBuildWorkspace scan with the PQC analyzers, certificate and key file scan, CycloneDX 1.7 CBOM (`--cbom-version 1.6`), Markdown summary, SARIF, `--fail-on` exit codes.
 - Severity profiles `quantum-vulnerable` (default) and `cnsa2-strict`, selected with the `PqcReadyProfile` MSBuild property.

@@ -1,6 +1,6 @@
 # Plan: pqc-ready-dotnet
 
-Last changed: 2026-12-03 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 ## Goal
 A Roslyn analyzer any .NET team adds with one `PackageReference` that flags quantum-vulnerable and non-CNSA-2.0 cryptography in C#, in the IDE and in CI, plus a `dotnet` tool that inventories a solution into a CycloneDX CBOM. NSA action 1 ("inventory where cryptography is currently used", "record algorithms not approved in CNSA 2.0") for .NET code.
@@ -29,7 +29,7 @@ Reader: a .NET developer or AppSec engineer who installs the package, sees the d
 |---|---|---|---|
 | 1 | `PqcReady.Core` | library | Algorithm catalog and classification (quantum-vulnerable; CNSA 2.0 approved; CNSA 1.0 interim), rule engine shared by 2 and 3. Data-driven: one table maps .NET API → algorithm → parameters → classification. |
 | 2 | `PqcReady.Analyzers` | NuGet analyzer package | Roslyn diagnostics `PQC001`–`PQC0xx` in IDE and `dotnet build`; SARIF via the compiler (`-p:ErrorLog=pqc.sarif`) for GitHub code scanning. Two profiles via shipped `.globalconfig` files: `quantum-vulnerable` (default) and `cnsa2-strict`. |
-| 3 | `PqcReady.Tool` | `dotnet tool` (`pqc-ready`) | `pqc-ready scan <sln>`: runs the same rules over a solution with `MSBuildWorkspace`, scans certificate and key files in the repo (PEM, DER, PFX, CER: algorithm, key size, curve, validity), writes a CycloneDX 1.7 CBOM (`--cbom-version 1.6` for cbomkit), a Markdown summary and optional SARIF. Exit code for CI gates (`--fail-on quantum-vulnerable`). |
+| 3 | `PqcReady.Tool` | `dotnet tool` (`pqc-ready`) | `pqc-ready scan <sln>`: runs the same rules over a solution with `MSBuildWorkspace`, scans certificate and key files in the repo (PEM, DER, PFX, CER: algorithm, key size, curve, validity), writes a CycloneDX 1.7 CBOM (`--cbom-version 1.6` for cbomkit), a Markdown summary and optional SARIF. Exit code for CI gates (`--fail-on quantum-vulnerable`). `pqc-ready catalog` prints the catalog row, policy citation and findings for an algorithm and parameter, as text or JSON. |
 | 4 | Samples | two projects | `samples/Legacy` (every rule fires once) and `samples/Cnsa2` (clean). Used by the integration tests and the README GIF. |
 | 5 | CI | GitHub Actions | build, tests, pack, CodeQL, gitleaks, Scorecard, SBOM, attestation; NuGet publish on tag. |
 
@@ -97,6 +97,7 @@ Other languages, runtime or network scanning, binary scanning, automatic code re
 | T7c | Test projects to xunit.v3; tool on Roslyn 5.12 via VersionOverride, dropping the Microsoft.Build.Framework pin | Low | 5 Dec | Done 2026-12-03 |
 | T12 | Publish: repo public, NuGet publish, Scorecard badge | Low | 20 Dec |
 | T13 | Map the CISA/NIST minimum CBOM elements to a writer profile when published (EO 14412 §5(d), expected by 2027-03-19) | Low | after publication |
+| T14 | `pqc-ready catalog` subcommand (algorithm, parameter options, text and JSON) and the Agent Skill `skills/pqc-ready/SKILL.md` with a test that checks it against the rule and classification ids; MCP deferred until a hosted-agent integration is a concrete target | Low | Done 2026-12-04 |
 
 Checkpoint 9 Dec: T0–T4 done, else re-plan dates.
 
