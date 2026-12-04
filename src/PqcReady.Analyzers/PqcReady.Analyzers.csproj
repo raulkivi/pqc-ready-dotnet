@@ -20,8 +20,6 @@
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <!-- With IncludeBuildOutput=false the snupkg has no content and pack fails with NU5017. -->
     <IncludeSymbols>false</IncludeSymbols>
-    <Deterministic>true</Deterministic>
-    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
