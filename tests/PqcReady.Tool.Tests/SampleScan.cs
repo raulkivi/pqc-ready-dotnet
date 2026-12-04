@@ -1,5 +1,6 @@
 using PqcReady.Core;
 using PqcReady.Tool.Cbom;
+using PqcReady.Tool.Files;
 using PqcReady.Tool.Model;
 
 namespace PqcReady.Tool.Tests;
@@ -35,7 +36,7 @@ internal static class SampleScan
         var serverCert = new CertificateRecord(
             new FindingLocation("certs/server.pem"), "PEM", "CN=server.test", "CN=server.test",
             new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            new string('a', 64), Rsa2048, new SignatureAlgorithm("SHA256withRSA", new AlgorithmUse("RSA", HashOutputBits: 256)));
+            new string('a', 64), Rsa2048, AlgorithmOids.Signature("1.2.840.113549.1.1.11"));
         var bundle = new CertificateRecord(
             new FindingLocation("certs/client.pfx"), "PKCS12", "CN=client.test", "CN=client.test",
             new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero),

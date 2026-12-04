@@ -43,6 +43,7 @@ public sealed class CertificateFileScannerTests : IDisposable
         Assert.Equal("PEM", record.Format);
         Assert.Equal(new AlgorithmUse("RSA", KeySizeBits: 2048), record.PublicKey);
         Assert.Equal("SHA256withRSA", record.Signature!.Name);
+        Assert.Equal("RSASSA-PKCS1", record.Signature.Family);
         Assert.Equal("CN=rsa.test", record.Subject);
         Assert.Equal("CN=rsa.test", record.Issuer);
         Assert.Equal(certificate.GetCertHashString(HashAlgorithmName.SHA256).ToLowerInvariant(), record.Sha256Fingerprint);
