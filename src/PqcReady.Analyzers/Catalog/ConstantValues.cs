@@ -87,24 +87,24 @@ internal static class ConstantValues
         }
     }
 
-    // IOperation has no stackalloc node (it is OperationKind.None), so the length comes from the syntax. The analyzer must not
-    // reference Microsoft.CodeAnalysis.CSharp (RS1038: it also serves Visual Basic), so the C# nodes are recognized by their
-    // text shape: an initializer starts with "{" and a size sits in the bracket pair.
+    // IOperation has no stackalloc node (it is OperationKind.None), so the length comes from the syntax. The analyzer serves
+    // Visual Basic too and so must not reference Microsoft.CodeAnalysis.CSharp (RS1038); the C# nodes are told apart by type name.
     private static int? StackAllocLength(IOperation operation)
     {
         var syntax = operation.Syntax;
-        if (operation.Language != LanguageNames.CSharp || !syntax.ToString().StartsWith("stackalloc", StringComparison.Ordinal))
+        if (TypeName(syntax) is not ("StackAllocArrayCreationExpressionSyntax" or "ImplicitStackAllocArrayCreationExpressionSyntax"))
         {
             return null;
         }
 
-        var nodes = syntax.DescendantNodes().ToList();
-        if (nodes.FirstOrDefault(node => node.ToString().StartsWith("{", StringComparison.Ordinal)) is { } initializer)
+        if (syntax.ChildNodes().FirstOrDefault(node => TypeName(node) == "InitializerExpressionSyntax") is { } initializer)
         {
             return initializer.ChildNodes().Count();
         }
 
-        var sizes = nodes.FirstOrDefault(node => node.ToString().StartsWith("[", StringComparison.Ordinal))?.ChildNodes().ToList();
+        var sizes = syntax.DescendantNodes().FirstOrDefault(node => TypeName(node) == "ArrayRankSpecifierSyntax")?.ChildNodes().ToList();
         return sizes is { Count: 1 } && operation.SemanticModel?.GetConstantValue(sizes[0]) is { HasValue: true, Value: int length } ? length : null;
     }
+
+    private static string TypeName(SyntaxNode node) => node.GetType().Name;
 }
