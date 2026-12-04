@@ -197,6 +197,12 @@ To install the skill, copy or symlink the folder `skills/pqc-ready` from a clone
 
 There is no MCP server; the CLI is the integration surface.
 
+## .NET Framework
+
+The analyzer targets `netstandard2.0` and runs in any Roslyn compiler from MSBuild 15 (Visual Studio 2017) onward, so a .NET Framework 4.x project gets the same diagnostics as a .NET 10 project. The catalog names the Framework-era types: `RSACryptoServiceProvider` (1024-bit default), `DSACryptoServiceProvider`, the `*Cng` and `*Managed` classes and `ServicePointManager.SecurityProtocol`. `samples/NetFramework` is a `net48` project that builds on every CI platform and reports PQC001, PQC004, PQC010 and PQC011.
+
+The `pqc-ready` tool loads projects with the .NET SDK's MSBuild, so it scans SDK-style projects of any target framework, `net48` included. Old-style projects with `packages.config` do not load: convert them to the SDK format, or build them with `msbuild.exe` and the analyzer package and upload the SARIF.
+
 ## Limits and non-goals
 
 - Static analysis sees what the code constructs, which is what the team can change. It does not see deployed certificates, runtime configuration or native libraries. The tool's certificate and key file scan covers the other common case.
