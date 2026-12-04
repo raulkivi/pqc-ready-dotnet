@@ -12,3 +12,6 @@ out/
 .idea/
 .vscode/
 .DS_Store
+
+# Claude Code session data (agent worktrees, local settings)
+.claude/
