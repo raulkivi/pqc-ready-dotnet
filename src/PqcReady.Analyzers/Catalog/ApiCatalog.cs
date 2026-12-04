@@ -18,6 +18,9 @@ internal static class ApiCatalog
     private const string SslProtocols = "System.Security.Authentication.SslProtocols";
     private const string SecurityProtocolType = "System.Net.SecurityProtocolType";
 
+    // Declared before Rows: static fields initialize in source order.
+    private static readonly AlgorithmUse EdDsa = new("EdDSA");
+
     internal static readonly ApiRow[] Rows =
     {
         // Quantum-vulnerable key factories (PQC001).
@@ -161,6 +164,26 @@ internal static class ApiCatalog
         Set("SlhDsaAlgorithm", "SlhDsaShake192f", "SLH-DSA", "SLH-DSA-SHAKE-192f"),
         Set("SlhDsaAlgorithm", "SlhDsaShake256s", "SLH-DSA", "SLH-DSA-SHAKE-256s"),
         Set("SlhDsaAlgorithm", "SlhDsaShake256f", "SLH-DSA", "SLH-DSA-SHAKE-256f"),
+
+        // Composite ML-DSA (.NET 10 CompositeMLDsaAlgorithm): one use per component, so each rule sees its own part.
+        Composite("MLDsa44WithRSA2048Pss", "ML-DSA-44", "RSA2048-PSS", Rsa(2048)),
+        Composite("MLDsa44WithRSA2048Pkcs15", "ML-DSA-44", "RSA2048-PKCS15", Rsa(2048)),
+        Composite("MLDsa44WithEd25519", "ML-DSA-44", "Ed25519", EdDsa),
+        Composite("MLDsa44WithECDsaP256", "ML-DSA-44", "ECDSA-P256", Ecdsa("P-256")),
+        Composite("MLDsa65WithRSA3072Pss", "ML-DSA-65", "RSA3072-PSS", Rsa(3072)),
+        Composite("MLDsa65WithRSA3072Pkcs15", "ML-DSA-65", "RSA3072-PKCS15", Rsa(3072)),
+        Composite("MLDsa65WithRSA4096Pss", "ML-DSA-65", "RSA4096-PSS", Rsa(4096)),
+        Composite("MLDsa65WithRSA4096Pkcs15", "ML-DSA-65", "RSA4096-PKCS15", Rsa(4096)),
+        Composite("MLDsa65WithECDsaP256", "ML-DSA-65", "ECDSA-P256", Ecdsa("P-256")),
+        Composite("MLDsa65WithECDsaP384", "ML-DSA-65", "ECDSA-P384", Ecdsa("P-384")),
+        Composite("MLDsa65WithECDsaBrainpoolP256r1", "ML-DSA-65", "ECDSA-brainpoolP256r1", Ecdsa("brainpoolP256r1")),
+        Composite("MLDsa65WithEd25519", "ML-DSA-65", "Ed25519", EdDsa),
+        Composite("MLDsa87WithECDsaP384", "ML-DSA-87", "ECDSA-P384", Ecdsa("P-384")),
+        Composite("MLDsa87WithECDsaBrainpoolP384r1", "ML-DSA-87", "ECDSA-brainpoolP384r1", Ecdsa("brainpoolP384r1")),
+        Composite("MLDsa87WithEd448", "ML-DSA-87", "Ed448", EdDsa),
+        Composite("MLDsa87WithRSA3072Pss", "ML-DSA-87", "RSA3072-PSS", Rsa(3072)),
+        Composite("MLDsa87WithRSA4096Pss", "ML-DSA-87", "RSA4096-PSS", Rsa(4096)),
+        Composite("MLDsa87WithECDsaP521", "ML-DSA-87", "ECDSA-P521", Ecdsa("P-521")),
     };
 
     private static ApiRow Create(string type, string algorithm, int? defaultBits = null) =>
@@ -183,6 +206,21 @@ internal static class ApiCatalog
 
     private static ApiRow Protocol(string type, string field, string version, string label) =>
         new(type, ApiAccess.Field, field, ApiRole.ProtocolVersion, "TLS", label: label, uses: new AlgorithmUse("TLS", ProtocolVersion: version));
+
+    private static AlgorithmUse Rsa(int bits) => new("RSA", KeySizeBits: bits);
+
+    private static AlgorithmUse Ecdsa(string curve) => new("ECDSA", Curve: curve);
+
+    // The label names both parts for the CBOM; the ML-DSA part comes first so factories match it by algorithm.
+    private static ApiRow Composite(string property, string mlDsaSet, string classical, AlgorithmUse classicalUse) =>
+        new(
+            Bcl + "CompositeMLDsaAlgorithm",
+            ApiAccess.StaticProperty,
+            property,
+            ApiRole.ParameterSet,
+            "ML-DSA",
+            label: $"{mlDsaSet}+{classical}",
+            uses: new[] { new AlgorithmUse("ML-DSA", ParameterSet: mlDsaSet), classicalUse });
 
     private static ApiRow Set(string type, string property, string algorithm, string set) =>
         new(Bcl + type, ApiAccess.StaticProperty, property, ApiRole.ParameterSet, algorithm, label: set, uses: new AlgorithmUse(algorithm, ParameterSet: set));

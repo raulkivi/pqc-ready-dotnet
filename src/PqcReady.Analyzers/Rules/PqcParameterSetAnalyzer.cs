@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Analyzers.Catalog;
 using PqcReady.Core;
 
@@ -29,24 +28,7 @@ public sealed class PqcParameterSetAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var map = AlgorithmApiMap.For(start.Compilation);
-            start.RegisterOperationAction(operation => Analyze(operation, map), OperationKind.PropertyReference);
+            start.RegisterOperationAction(operation => ParameterSetUses.Report(operation, map, Rule), OperationKind.PropertyReference);
         });
-    }
-
-    private static void Analyze(OperationAnalysisContext context, AlgorithmApiMap map)
-    {
-        // Only parameter sets handed to a key factory; a bare reference says nothing about use.
-        var reference = (IPropertyReferenceOperation)context.Operation;
-        if (map.Find(reference, ApiRole.ParameterSet) is not { } set
-            || reference.Parent is not IArgumentOperation { Parent: { } consumer }
-            || map.Find(consumer, ApiRole.KeyFactory) is null)
-        {
-            return;
-        }
-
-        foreach (var use in set.Uses)
-        {
-            DiagnosticFactory.ReportIfClassified(context, Rule, use, reference.Syntax);
-        }
     }
 }
