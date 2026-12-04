@@ -19,7 +19,7 @@
     <PackageVersion Include="Microsoft.Build.Locator" Version="1.11.2" />
     <!-- Workspaces.MSBuild 5.x depends on Microsoft.Build.Framework; MSBuildLocator (MSBL001) requires it compile-time only so the SDK's MSBuild is loaded at run time. -->
     <PackageVersion Include="Microsoft.Build.Framework" Version="18.7.1" />
-    <PackageVersion Include="Microsoft.NET.StringTools" Version="18.7.1" />
+    <PackageVersion Include="Microsoft.NET.StringTools" Version="18.12.2" />
     <PackageVersion Include="System.CommandLine" Version="3.0.0" />
     <PackageVersion Include="JsonSchema.Net" Version="9.7.1" />
   </ItemGroup>
