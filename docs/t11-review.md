@@ -1,8 +1,13 @@
 # T11a review
 
-Last changed: 2026-12-03 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 Scope: analyzers and catalog, tool outputs, README and rule docs, public-repo hygiene, design. Evidence comes from a throwaway consumer project with every PQC rule raised to warning (`dotnet build`, SDK 10.0.115, BouncyCastle.Cryptography 2.7.0) and from `pqc-ready scan` runs on `samples/Legacy`, `samples/Cnsa2`, the probe project, a repo whose path contains spaces, and a project with a broken reference.
+
+## Status 2026-12-04
+
+- Blockers and "Should fix before publish": done 2026-12-03, except item 18 (catalog rows against the NSA CSA and the CNSA 2.0 FAQ PDFs), which waits for the two files in `docs/sources/`; `media.defense.gov` refuses automated downloads.
+- "Later" and "Design": done 2026-12-04. The CBOM `properties[]` are indexed per finding, 1.7 output drops the deprecated refs, RSA keys carry no `algorithmFamily`, SARIF uses rule titles and `%SRCROOT%`, certificate signatures get PQC011, the file scan is scoped to the project directory with `--files-root`, every project builds deterministically; the analyzers share one API data catalog, one per-compilation type lookup, one local-value helper and one argument helper, curve and security-level data live in `PqcReady.Core`, rule ids are a catalog column, and the PQC012, PQC013 and composite ML-DSA gaps are closed. `AnalyzerReleases.Shipped.md` is empty until 0.1.0.
 
 ## Blockers
 

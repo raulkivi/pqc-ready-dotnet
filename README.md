@@ -2,6 +2,8 @@
 
 Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
+[![Build](https://github.com/raulkivi/pqc-ready-dotnet/actions/workflows/build.yml/badge.svg)](https://github.com/raulkivi/pqc-ready-dotnet/actions/workflows/build.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/raulkivi/pqc-ready-dotnet/badge)](https://scorecard.dev/viewer/?uri=github.com/raulkivi/pqc-ready-dotnet)
+
 Post-quantum readiness for .NET code. `PqcReady.Analyzers` is a Roslyn analyzer package that flags quantum-vulnerable and non-CNSA-2.0 cryptography in C# in the IDE and in `dotnet build`. `PqcReady.Tool` (`pqc-ready`) runs the same rules over a solution, scans certificate and key files, and writes a CycloneDX CBOM. It answers one question from the NSA advisory PP-26-4956, action 1: where is cryptography used, and which of it is not approved in CNSA 2.0 or CNSA 1.0.
 
 ## Quick start

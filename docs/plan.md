@@ -91,11 +91,11 @@ Other languages, runtime or network scanning, binary scanning, automatic code re
 | T7 | `PqcReady.Tool`: `MSBuildWorkspace` scan, certificate and key file scan, CBOM writer, Markdown summary, SARIF, exit codes | High | 12 Dec | Done 2026-12-03; analyzers do not yet attach structured properties, so CBOM refs lack parameters until T7b |
 | T8 | Samples `Legacy` and `Cnsa2`, integration tests, CBOM schema validation (1.7 and 1.6), Dependency-Track 4.14.4 import check | Medium | 13 Dec | Done 2026-12-04; import run: cbomkit 2.3.0 stores both versions, Dependency-Track 4.14.4 rejects `cryptographic-asset` |
 | T9 | CI complete: build and test, pack, CodeQL, gitleaks, Scorecard, SBOM, attestation, NuGet publish on tag (dry run) | Medium | 14 Dec | Done 2026-12-04; Build, Spelling and Gitleaks run green; CodeQL and Scorecard wait for the public repository |
-| T10 | README with rule reference, two draw.io diagrams, GIF | Medium | 15 Dec | Done 2026-12-03 except the GIF |
-| T11 | Review: rules and classifications against the NSA appendix, README claims, package metadata. Review 2026-12-03 in docs/t11-review.md: 4 blockers and 19 of 20 should-fix items fixed; left: catalog row check against the NSA CSA and CNSA 2.0 FAQ PDFs, and the Later list | – | 17–19 Dec |
+| T10 | README with rule reference, two draw.io diagrams, GIF | Medium | 15 Dec | Done 2026-12-04; GIF rendered from a real scan by `docs/gif/render.py` |
+| T11 | Review: rules and classifications against the NSA appendix, README claims, package metadata. Review 2026-12-03 in docs/t11-review.md: blockers, should-fix, Later and Design lists done 2026-12-04; left: catalog row check against the NSA CSA and CNSA 2.0 FAQ PDFs once they are in `docs/sources/` | – | 17–19 Dec |
 | T7b | Analyzers attach structured diagnostic properties (algorithm, parameters, citation); tool drops the message fallback | Low | 5 Dec | Done 2026-12-03 |
 | T7c | Test projects to xunit.v3; tool on Roslyn 5.12 via VersionOverride, dropping the Microsoft.Build.Framework pin | Low | 5 Dec | Done 2026-12-03 |
-| T12 | Publish: repo public, NuGet publish, Scorecard badge | Low | 20 Dec |
+| T12 | Publish: repo public, NuGet publish, Scorecard badge | Low | 20 Dec | Started 2026-12-04: packages pack clean, badge in the README; waits for the repository to go public, a `nuget` environment with `NUGET_API_KEY`, and the `v0.1.0` tag |
 | T13 | Map the CISA/NIST minimum CBOM elements to a writer profile when published (EO 14412 §5(d), expected by 2027-03-19) | Low | after publication |
 | T14 | `pqc-ready catalog` subcommand (algorithm, parameter options, text and JSON) and the Agent Skill `skills/pqc-ready/SKILL.md` with a test that checks it against the rule and classification ids; MCP deferred until a hosted-agent integration is a concrete target | Low | Done 2026-12-04 |
 
