@@ -78,14 +78,46 @@ public class CbomWriterTests
         var occurrences = rsa["evidence"]!["occurrences"]!.AsArray().Select(o => $"{o!["location"]}:{o["line"]}").ToList();
         Assert.Equal(["certs/server.pem:", "keys/legacy.key:", "src/App/Other.cs:4", "src/App/Program.cs:12"], occurrences);
 
+    }
+
+    [Fact]
+    public void Each_finding_is_one_indexed_property_group_in_rule_order()
+    {
+        var rsa = Component(Json(CbomVersion.V1_7), "algorithm:RSA-2048");
         var properties = rsa["properties"]!.AsArray().Select(p => $"{p!["name"]}={p["value"]}").ToList();
-        Assert.Contains("pqc:ruleId=PQC001", properties);
-        Assert.Contains("pqc:classification=quantum-vulnerable", properties);
-        Assert.Contains("pqc:ruleId=PQC010", properties);
-        Assert.Contains("pqc:classification=not-cnsa1", properties);
-        Assert.Contains("pqc:deprecatedAfter=2030", properties);
-        Assert.Contains("pqc:disallowedAfter=2035", properties);
-        Assert.Contains(properties, p => p.StartsWith("pqc:citation=NIST IR 8547", StringComparison.Ordinal));
+        Assert.Equal(
+            [
+                "pqc:finding.1.ruleId=PQC001",
+                "pqc:finding.1.classification=quantum-vulnerable",
+                "pqc:finding.1.citation=NIST IR 8547 final (October 2026), Table 2, RSA",
+                "pqc:finding.1.deprecatedAfter=2030",
+                "pqc:finding.1.disallowedAfter=2035",
+                "pqc:finding.2.ruleId=PQC002",
+                "pqc:finding.2.classification=quantum-vulnerable",
+                "pqc:finding.2.citation=NIST IR 8547 final (October 2026), Table 2, RSA",
+                "pqc:finding.2.deprecatedAfter=2030",
+                "pqc:finding.2.disallowedAfter=2035",
+                "pqc:finding.3.ruleId=PQC010",
+                "pqc:finding.3.classification=not-cnsa1",
+                "pqc:finding.3.citation=CNSS Policy 15 (CNSA 1.0 and 2.0 tables), CNSA 1.0, RSA 3072",
+                "pqc:finding.3.deprecatedAfter=2030",
+                "pqc:finding.3.disallowedAfter=2035",
+            ],
+            properties);
+    }
+
+    [Fact]
+    public void A_single_finding_is_still_indexed_and_has_no_dates_when_the_row_has_none()
+    {
+        var sha = Component(Json(CbomVersion.V1_7), "algorithm:SHA-256");
+        var properties = sha["properties"]!.AsArray().Select(p => $"{p!["name"]}={p["value"]}").ToList();
+        Assert.Equal(
+            [
+                "pqc:finding.1.ruleId=PQC011",
+                "pqc:finding.1.classification=not-cnsa1",
+                "pqc:finding.1.citation=CNSS Policy 15 (CNSA 1.0 and 2.0 tables), CNSA 1.0, SHA-384",
+            ],
+            properties);
     }
 
     [Theory]
@@ -139,7 +171,7 @@ public class CbomWriterTests
         Assert.Equal("algorithm:SHA256withRSA", (string?)properties["signatureAlgorithmRef"]);
         Assert.Equal("algorithm:RSA-2048", (string?)properties["subjectPublicKeyRef"]);
         Assert.Equal("SHA-256", (string?)properties["fingerprint"]!["alg"]);
-        Assert.Contains(certificate["properties"]!.AsArray(), p => (string?)p!["value"] == "PQC002");
+        Assert.Contains(certificate["properties"]!.AsArray(), p => (string?)p!["name"] == "pqc:finding.1.ruleId" && (string?)p["value"] == "PQC002");
     }
 
     [Fact]

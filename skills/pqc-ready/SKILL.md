@@ -46,7 +46,7 @@ Exit codes:
 
 ## Read the results
 
-- CBOM: components of type `cryptographic-asset`. Their `properties` carry `pqc:ruleId`, `pqc:classification`, `pqc:citation`, `pqc:deprecatedAfter` and `pqc:disallowedAfter`. `pqc:status` appears only when the asset could not be classified: an unreadable or password-protected certificate or key file, or a diagnostic without structured properties. `evidence.occurrences[]` gives file and line.
+- CBOM: components of type `cryptographic-asset`. Their `properties` carry one group per finding, numbered from 1 in rule-id order: `pqc:finding.<n>.ruleId`, `pqc:finding.<n>.classification`, `pqc:finding.<n>.citation`, and `pqc:finding.<n>.deprecatedAfter` and `pqc:finding.<n>.disallowedAfter` when the algorithm has dates. Pair values by `<n>`. `pqc:status` appears only when the asset could not be classified: an unreadable or password-protected certificate or key file, or a diagnostic without structured properties. `evidence.occurrences[]` gives file and line.
 - SARIF: `ruleId` is the PQC0xx id.
 - For a human report, prefer `pqc-ready.md`.
 

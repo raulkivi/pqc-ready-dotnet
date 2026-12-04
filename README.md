@@ -179,7 +179,7 @@ The tool writes the same format with `pqc-ready scan --sarif`.
 - Default output is CycloneDX 1.7 (ECMA-424, 2nd edition) with the `algorithmFamily` and `ellipticCurve` registry enums.
 - `--cbom-version 1.6` drops the 1.7-only fields for cbomkit.
 - Dependency-Track ingests 1.7 since 4.14.4.
-- Every cryptographic asset carries `properties[]` entries `pqc:ruleId`, `pqc:classification`, `pqc:citation`. `pqc:deprecatedAfter` and `pqc:disallowedAfter` are present when the catalog row has dates.
+- Every cryptographic asset carries one `properties[]` group per finding, numbered from 1 in rule-id order: `pqc:finding.<n>.ruleId`, `pqc:finding.<n>.classification`, `pqc:finding.<n>.citation`. `pqc:finding.<n>.deprecatedAfter` and `pqc:finding.<n>.disallowedAfter` are present when the catalog row of that finding's algorithm has dates.
 - Findings carry `evidence.occurrences[]` with file and line.
 
 ## Use with an AI agent
