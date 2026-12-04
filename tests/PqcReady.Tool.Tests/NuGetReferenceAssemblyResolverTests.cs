@@ -1,0 +1,158 @@
+using System.IO.Compression;
+using System.Net;
+using PqcReady.Tool.Analysis;
+using PqcReady.Tool.Model;
+
+namespace PqcReady.Tool.Tests;
+
+public sealed class NuGetReferenceAssemblyResolverTests : IDisposable
+{
+    private const string PackageFolder = "microsoft.netframework.referenceassemblies.net48/1.0.3";
+    private const string AssemblyFolder = "build/.NETFramework/v4.8";
+
+    private readonly TempDirectory temp = new();
+    private readonly RecordingHandler handler = new();
+
+    public void Dispose()
+    {
+        handler.Dispose();
+        temp.Dispose();
+    }
+
+    private string GlobalPackages => Path.Combine(temp.Path, "global");
+
+    private string Cache => Path.Combine(temp.Path, "cache");
+
+    private NuGetReferenceAssemblyResolver Resolver(HttpClient http) => new(GlobalPackages, Cache, http);
+
+    private string Pack(string root)
+    {
+        var folder = Path.Combine(root, PackageFolder, AssemblyFolder);
+        Directory.CreateDirectory(Path.Combine(folder, "Facades"));
+        File.WriteAllText(Path.Combine(folder, "mscorlib.dll"), string.Empty);
+        return folder;
+    }
+
+    [Fact]
+    public void Names_the_package_and_folder_of_every_supported_framework()
+    {
+        Assert.Equal(["net462", "net472", "net48", "net481"], NetFrameworkTarget.All.Select(t => t.Moniker));
+        var net481 = NetFrameworkTarget.Find("net481");
+        Assert.Equal("Microsoft.NETFramework.ReferenceAssemblies.net481", net481.PackageId);
+        Assert.Equal("v4.8.1", net481.FolderName);
+        Assert.Equal("1.0.3", NetFrameworkTarget.PackageVersion);
+        Assert.Equal("net48", NetFrameworkTarget.Default.Moniker);
+    }
+
+    [Fact]
+    public void The_default_folders_are_absolute()
+    {
+        Assert.True(Path.IsPathFullyQualified(NuGetReferenceAssemblyResolver.DefaultGlobalPackagesFolder()));
+        var cache = NuGetReferenceAssemblyResolver.DefaultCacheFolder();
+        Assert.True(Path.IsPathFullyQualified(cache));
+        Assert.EndsWith(Path.Combine("pqc-ready", "reference-assemblies"), cache, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Resolves_from_the_global_packages_folder_first()
+    {
+        var global = Pack(GlobalPackages);
+        Pack(Cache);
+        using var http = new HttpClient(handler);
+
+        var folder = await Resolver(http).ResolveAsync(NetFrameworkTarget.Default, TestContext.Current.CancellationToken);
+
+        Assert.Equal(global, folder);
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task Resolves_from_the_tool_cache_when_the_global_packages_folder_has_no_package()
+    {
+        var cached = Pack(Cache);
+        using var http = new HttpClient(handler);
+
+        var folder = await Resolver(http).ResolveAsync(NetFrameworkTarget.Default, TestContext.Current.CancellationToken);
+
+        Assert.Equal(cached, folder);
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task Downloads_the_package_into_the_tool_cache_when_neither_folder_has_it()
+    {
+        handler.Content = Nupkg($"{AssemblyFolder}/mscorlib.dll", $"{AssemblyFolder}/Facades/netstandard.dll");
+        using var http = new HttpClient(handler);
+
+        var folder = await Resolver(http).ResolveAsync(NetFrameworkTarget.Default, TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            "https://api.nuget.org/v3-flatcontainer/microsoft.netframework.referenceassemblies.net48/1.0.3/microsoft.netframework.referenceassemblies.net48.1.0.3.nupkg",
+            Assert.Single(handler.Requests).ToString());
+        Assert.Equal(Path.Combine(Cache, PackageFolder, AssemblyFolder), folder);
+        Assert.True(File.Exists(Path.Combine(folder, "mscorlib.dll")));
+        Assert.True(File.Exists(Path.Combine(folder, "Facades", "netstandard.dll")));
+    }
+
+    [Fact]
+    public async Task A_failed_download_leaves_no_partial_cache_entry()
+    {
+        handler.Status = HttpStatusCode.NotFound;
+        using var http = new HttpClient(handler);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => Resolver(http).ResolveAsync(NetFrameworkTarget.Default, TestContext.Current.CancellationToken));
+
+        Assert.False(Directory.Exists(Path.Combine(Cache, PackageFolder)));
+    }
+
+    [Fact]
+    public async Task A_package_without_the_framework_folder_is_an_invalid_download()
+    {
+        handler.Content = Nupkg("readme.txt");
+        using var http = new HttpClient(handler);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => Resolver(http).ResolveAsync(NetFrameworkTarget.Default, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Lists_the_assemblies_and_their_facades()
+    {
+        var folder = Pack(GlobalPackages);
+        File.WriteAllText(Path.Combine(folder, "Facades", "netstandard.dll"), string.Empty);
+        File.WriteAllText(Path.Combine(folder, "mscorlib.xml"), string.Empty);
+
+        Assert.Equal(
+            [Path.Combine(folder, "mscorlib.dll"), Path.Combine(folder, "Facades", "netstandard.dll")],
+            ReferenceAssemblyFolder.Assemblies(folder));
+    }
+
+    private static byte[] Nupkg(params string[] entries)
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var entry in entries)
+            {
+                using var writer = new StreamWriter(zip.CreateEntry(entry).Open());
+                writer.Write("not a real assembly");
+            }
+        }
+
+        return stream.ToArray();
+    }
+
+    private sealed class RecordingHandler : HttpMessageHandler
+    {
+        public List<Uri> Requests { get; } = [];
+
+        public byte[] Content { get; set; } = [];
+
+        public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add(request.RequestUri!);
+            return Task.FromResult(new HttpResponseMessage(Status) { Content = new ByteArrayContent(Content) });
+        }
+    }
+}

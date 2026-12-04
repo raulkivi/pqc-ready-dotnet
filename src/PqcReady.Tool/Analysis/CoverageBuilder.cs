@@ -15,12 +15,14 @@ public sealed partial class CoverageBuilder(string repositoryRoot)
     [GeneratedRegex(@"'([^']+\.(?:cs|vb|fs)proj)'", RegexOptions.IgnoreCase)]
     private static partial Regex ProjectFileInMessage();
 
-    public void Analyzed(Project project, IReadOnlySet<string> unresolved)
-    {
-        var entry = EntryFor(project.FilePath ?? project.Name, project.Language);
-        entry.SourceFiles = Math.Max(entry.SourceFiles, project.Documents.Count());
-        entry.Unresolved.UnionWith(unresolved);
-    }
+    public void Analyzed(Project project, IReadOnlySet<string> unresolved) =>
+        Record(EntryFor(project.FilePath ?? project.Name, project.Language), project.Documents.Count(), unresolved);
+
+    /// <summary>
+    /// A directory compiled from its sources has no project file; one entry per language keeps its C# and Visual Basic apart.
+    /// </summary>
+    public void AnalyzedSources(string name, string directory, string language, int sourceFiles, IReadOnlySet<string> unresolved) =>
+        Record(EntryFor($"{directory}|{language}", name, directory, language), sourceFiles, unresolved);
 
     public void Skipped(Project project) =>
         Mark(EntryFor(project.FilePath ?? project.Name, project.Language), CoverageStatus.Skipped, $"language not supported: {project.Language}");
@@ -33,17 +35,24 @@ public sealed partial class CoverageBuilder(string repositoryRoot)
     }
 
     public ScanCoverage Build() =>
-        new(entries
+        new(entries.Values
             .Select(e => new ProjectCoverage(
-                Path.GetFileNameWithoutExtension(e.Key),
-                RepositoryPaths.Relative(repositoryRoot, e.Key),
-                e.Value.Language,
-                e.Value.Status,
-                e.Value.SourceFiles,
-                e.Value.Unresolved.Count,
-                e.Value.Notes.Count == 0 ? null : RepositoryPaths.Redact(repositoryRoot, string.Join("; ", e.Value.Notes))))
+                e.Name,
+                RepositoryPaths.Relative(repositoryRoot, e.Path),
+                e.Language,
+                e.Status,
+                e.SourceFiles,
+                e.Unresolved.Count,
+                e.Notes.Count == 0 ? null : RepositoryPaths.Redact(repositoryRoot, string.Join("; ", e.Notes))))
             .OrderBy(p => p.Path, StringComparer.Ordinal)
+            .ThenBy(p => p.Language, StringComparer.Ordinal)
             .ToList());
+
+    private static void Record(Entry entry, int sourceFiles, IReadOnlySet<string> unresolved)
+    {
+        entry.SourceFiles = Math.Max(entry.SourceFiles, sourceFiles);
+        entry.Unresolved.UnionWith(unresolved);
+    }
 
     private static void Mark(Entry entry, CoverageStatus status, string note)
     {
@@ -54,11 +63,13 @@ public sealed partial class CoverageBuilder(string repositoryRoot)
         }
     }
 
-    private Entry EntryFor(string path, string language)
+    private Entry EntryFor(string path, string language) => EntryFor(path, Path.GetFileNameWithoutExtension(path), path, language);
+
+    private Entry EntryFor(string key, string name, string path, string language)
     {
-        if (!entries.TryGetValue(path, out var entry))
+        if (!entries.TryGetValue(key, out var entry))
         {
-            entries[path] = entry = new Entry(language);
+            entries[key] = entry = new Entry(name, path, language);
         }
 
         return entry;
@@ -72,8 +83,12 @@ public sealed partial class CoverageBuilder(string repositoryRoot)
         _ => "unknown",
     };
 
-    private sealed class Entry(string language)
+    private sealed class Entry(string name, string path, string language)
     {
+        public string Name { get; } = name;
+
+        public string Path { get; } = path;
+
         public string Language { get; } = language;
 
         public CoverageStatus Status { get; set; } = CoverageStatus.Analyzed;

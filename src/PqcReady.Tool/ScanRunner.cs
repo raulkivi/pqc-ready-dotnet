@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis.Diagnostics;
 using PqcReady.Tool.Analysis;
 using PqcReady.Tool.Cbom;
 using PqcReady.Tool.Files;
@@ -34,19 +36,17 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
 
     private async Task<int> ScanAsync(ScanOptions options, CancellationToken cancellationToken)
     {
-        var targetDirectory = Path.GetDirectoryName(options.TargetPath)!;
-        var repositoryRoot = RepositoryRootLocator.Locate(targetDirectory);
+        var repositoryRoot = RepositoryRootLocator.Locate(options.TargetDirectory);
 
-        MsBuildRegistration.EnsureRegistered();
         var analyzers = AnalyzerDiscovery.FromPqcReadyAnalyzers();
-        var code = await new SolutionAnalyzer(analyzers)
+        var code = await CodeAnalyzerFor(options, analyzers)
             .AnalyzeAsync(options.TargetPath, new DiagnosticFindingFactory(repositoryRoot), cancellationToken);
         var files = new RepositoryFileScan(new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(analyzers))).Scan(options.FilesDirectory, repositoryRoot);
 
         // The severity filter shapes the console, SARIF and the exit code; the CBOM and Markdown are the full inventory.
         var loadFailures = code.LoadFailures.Select(f => RepositoryPaths.Redact(repositoryRoot, f)).ToList();
         var all = new ScanResult(
-            Path.GetFileNameWithoutExtension(options.TargetPath),
+            options.TargetName,
             code.Findings.Concat(files.Findings).ToList(),
             files.Certificates,
             files.Keys,
@@ -90,6 +90,18 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
         }
 
         return ExitCodes.For(findings.Select(f => f.Classification), options.FailOn, ExitCodes.IsIncomplete(code.LoadFailures.Count > 0, code.Coverage, options.FailOnPartial));
+    }
+
+    // A from-sources scan needs no MSBuild, so it works where the SDK's MSBuild cannot be located.
+    private static ICodeAnalyzer CodeAnalyzerFor(ScanOptions options, ImmutableArray<DiagnosticAnalyzer> analyzers)
+    {
+        if (options.Sources is { } sources)
+        {
+            return new SourcesAnalyzer(analyzers, sources, NuGetReferenceAssemblyResolver.CreateDefault());
+        }
+
+        MsBuildRegistration.EnsureRegistered();
+        return new SolutionAnalyzer(analyzers);
     }
 
     private List<string> WriteOutputs(ScanResult result, IReadOnlyList<LocatedFinding> visible, IReadOnlyDictionary<string, string> ruleTitles, ScanOptions options)

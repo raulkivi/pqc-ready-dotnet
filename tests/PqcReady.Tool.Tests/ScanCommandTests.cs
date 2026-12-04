@@ -136,4 +136,108 @@ public sealed class ScanCommandTests : IDisposable
         File.WriteAllText(text, string.Empty);
         Assert.NotEmpty(Parse(text).Result.Errors);
     }
+
+    [Fact]
+    public void Without_from_sources_there_are_no_source_options()
+    {
+        var (command, result) = Parse(project);
+
+        Assert.Null(command.Bind(result).Sources);
+    }
+
+    [Fact]
+    public void From_sources_takes_a_directory_and_defaults_to_net48_without_references()
+    {
+        var (command, result) = Parse(temp.Path, "--from-sources");
+
+        Assert.Empty(result.Errors);
+        var options = command.Bind(result);
+        Assert.Equal(temp.Path, options.TargetPath);
+        Assert.Equal(NetFrameworkTarget.Default, options.Sources!.Framework);
+        Assert.Empty(options.Sources.References);
+        Assert.Equal(temp.Path, options.FilesDirectory);
+        Assert.Equal(Path.GetFileName(temp.Path), options.TargetName);
+    }
+
+    [Fact]
+    public void From_sources_drops_a_trailing_separator_from_the_directory()
+    {
+        var (command, result) = Parse(temp.Path + Path.DirectorySeparatorChar, "--from-sources");
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(temp.Path, command.Bind(result).TargetPath);
+    }
+
+    [Fact]
+    public void Binds_the_framework_and_every_reference()
+    {
+        var library = temp.File("packages/Acme.1.0.0/lib/net45/Acme.dll");
+        File.WriteAllText(library, string.Empty);
+        var libraries = Path.Combine(temp.Path, "lib");
+        Directory.CreateDirectory(libraries);
+
+        var (command, result) = Parse(temp.Path, "--from-sources", "--framework", "net472", "--reference", library, "--reference", libraries);
+
+        Assert.Empty(result.Errors);
+        var sources = command.Bind(result).Sources!;
+        Assert.Equal(NetFrameworkTarget.Find("net472"), sources.Framework);
+        Assert.Equal([library, libraries], sources.References);
+    }
+
+    [Theory]
+    [InlineData("net462")]
+    [InlineData("net472")]
+    [InlineData("net48")]
+    [InlineData("net481")]
+    public void Accepts_every_supported_framework(string framework) =>
+        Assert.Empty(Parse(temp.Path, "--from-sources", "--framework", framework).Result.Errors);
+
+    [Theory]
+    [InlineData("net45")]
+    [InlineData("net10.0")]
+    public void Rejects_an_unsupported_framework(string framework) =>
+        Assert.NotEmpty(Parse(temp.Path, "--from-sources", "--framework", framework).Result.Errors);
+
+    [Fact]
+    public void From_sources_rejects_a_file_or_a_missing_directory()
+    {
+        Assert.NotEmpty(Parse(project, "--from-sources").Result.Errors);
+        Assert.NotEmpty(Parse(Path.Combine(temp.Path, "missing"), "--from-sources").Result.Errors);
+    }
+
+    [Fact]
+    public void A_directory_needs_from_sources() =>
+        Assert.NotEmpty(Parse(temp.Path).Result.Errors);
+
+    [Fact]
+    public void Rejects_a_missing_reference_or_one_that_is_not_a_dll()
+    {
+        var text = temp.File("notes.txt");
+        File.WriteAllText(text, string.Empty);
+
+        Assert.NotEmpty(Parse(temp.Path, "--from-sources", "--reference", Path.Combine(temp.Path, "missing.dll")).Result.Errors);
+        Assert.NotEmpty(Parse(temp.Path, "--from-sources", "--reference", text).Result.Errors);
+    }
+
+    [Fact]
+    public void Framework_and_reference_need_from_sources()
+    {
+        Assert.NotEmpty(Parse(project, "--framework", "net48").Result.Errors);
+        Assert.NotEmpty(Parse(project, "--reference", temp.Path).Result.Errors);
+    }
+
+    [Fact]
+    public void Help_names_the_from_sources_options()
+    {
+        var command = new ScanCommand((_, _) => Task.FromResult(0));
+        var root = new RootCommand { command.Command };
+        using var help = new StringWriter();
+
+        root.Parse(["scan", "--help"]).Invoke(new InvocationConfiguration { Output = help });
+
+        foreach (var option in new[] { "--from-sources", "--framework", "--reference" })
+        {
+            Assert.Contains(option, help.ToString(), StringComparison.Ordinal);
+        }
+    }
 }

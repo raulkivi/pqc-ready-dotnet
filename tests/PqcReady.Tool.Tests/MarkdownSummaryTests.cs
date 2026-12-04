@@ -105,6 +105,20 @@ public class MarkdownSummaryTests
     }
 
     [Fact]
+    public void Coverage_rows_that_share_a_source_directory_name_their_language()
+    {
+        var coverage = new ScanCoverage(
+        [
+            new ProjectCoverage("Legacy (C#, net48)", "src/Legacy", "C#", CoverageStatus.Analyzed, 3, 0, null),
+            new ProjectCoverage("Legacy (Visual Basic, net48)", "src/Legacy", "Visual Basic", CoverageStatus.Analyzed, 2, 0, null),
+        ]);
+
+        var markdown = MarkdownSummary.Render(SmallScan() with { Coverage = coverage }, new DateOnly(2026, 12, 3));
+
+        Assert.Contains("| src/Legacy (C#) | analyzed | 3 | 0 |  |\n| src/Legacy (Visual Basic) | analyzed | 2 | 0 |  |", markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Console_prints_the_coverage_line_and_flags_a_partial_scan()
     {
         using var output = new StringWriter();
