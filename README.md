@@ -121,7 +121,7 @@ Exit code 0 means the lookup found the algorithm; 3 means an unknown algorithm o
 - NIST IR 8547 final (2026-10-27): every quantum-vulnerable public-key algorithm, including RSA-3072, P-384 and Ed25519, is deprecated after 2030 and disallowed after 2035 (Table 2, signatures; Table 4, key establishment; `docs/sources/nist-ir-8547.txt`).
 - CNSA 2.0 in brief: AES-256, ML-KEM-1024, ML-DSA-87, LMS and XMSS for firmware signing, SHA-384 or SHA-512. Source: NSA CNSA 2.0 FAQ v2.2. Row-level verification is pending until the PDF is in `docs/sources/`.
 
-Ed25519 and P-256 are not CNSA-approved, and the advisory's inventory list names EdDSA and curves other than P-384 and P-521. Filippo Valsorda and others read the omission of RSA from that list as a hint at a classical weakness in 256-bit elliptic curves; NSA has not confirmed it. PQC003 and PQC012 therefore warn by default. The interim is P-384 and RSA-3072, both still deprecated after 2030.
+Ed25519 and P-256 are not CNSA-approved, and the advisory's inventory list names EdDSA and curves other than P-384 and P-521. PQC003 and PQC012 therefore warn by default. The interim is P-384 and RSA-3072, both still deprecated after 2030.
 
 Anthropic published lattice papers on 2026-11-30 describing a quantum algorithm against module-lattice problems. The [CIRG assessment](https://cirg.org/statements/1/) and [Cloudflare](https://blog.cloudflare.com/pq-is-still-safe/) find deployed post-quantum cryptography unaffected and recommend the highest parameter set an application supports, which is the CNSA 2.0 set (PQC021).
 
