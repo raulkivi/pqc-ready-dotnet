@@ -28,7 +28,7 @@ pqc-ready scan <path.sln|.slnx|.csproj> --output <dir> --sarif --include-hidden 
 ```
 
 - Outputs in `<dir>`: `pqc-ready.cbom.json` (CycloneDX 1.7; `--cbom-version 1.6` drops the 1.7-only fields), `pqc-ready.md`, and `pqc-ready.sarif` with `--sarif`.
-- The scan loads the projects with MSBuild, so the solution must restore and build.
+- The scan loads the projects with MSBuild, so the solution must restore and build. For an old-style .NET Framework project that the SDK cannot load, scan the directory instead: `pqc-ready scan <dir> --from-sources --framework net48 [--reference <packages/.../lib/net45>]`.
 - `--fail-on none` never fails; use it when you only want the inventory. The default fails on `quantum-vulnerable`.
 - `--fail-on` also accepts `legacy-tls`, `not-cnsa1` and `not-cnsa2`.
 - `--include-hidden` shows the hidden-severity findings (PQC011, PQC013, PQC020) on the console and in SARIF. The CBOM and Markdown always include them.

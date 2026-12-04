@@ -34,7 +34,7 @@ public sealed class ScanCommand
 
     private readonly Option<DirectoryInfo> filesRoot = new("--files-root")
     {
-        Description = "Directory whose certificate and key files are scanned. Default: the directory of the scanned file, or the scanned directory.",
+        Description = "Directory whose certificate, key and config files are scanned. Default: the directory of the scanned file, or the scanned directory.",
     };
 
     private readonly Option<string> cbomVersion = new("--cbom-version")

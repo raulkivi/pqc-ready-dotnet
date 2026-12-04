@@ -9,9 +9,11 @@ namespace PqcReady.Tool.Analysis;
 /// </summary>
 public static class UnresolvedReferences
 {
-    // CS0246 type or namespace not found, CS0234 name not in namespace, CS0012 assembly not referenced,
+    // C#: CS0246 type or namespace not found, CS0234 name not in namespace, CS0012 assembly not referenced,
     // CS0400 type not in the global namespace, CS0103 name does not exist.
-    private static readonly HashSet<string> NotFoundIds = ["CS0246", "CS0234", "CS0012", "CS0400", "CS0103"];
+    // Visual Basic: BC30002 type not defined, BC30451 name not declared, BC30456 not a member of, BC30652 assembly not referenced.
+    private static readonly HashSet<string> NotFoundIds =
+        ["CS0246", "CS0234", "CS0012", "CS0400", "CS0103", "BC30002", "BC30451", "BC30456", "BC30652"];
 
     /// <summary>Distinct keys, so a name used in many places counts once and a multi-targeted project can merge its sets.</summary>
     public static IReadOnlySet<string> Find(Project project, Compilation compilation)

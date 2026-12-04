@@ -46,6 +46,19 @@ public sealed class SourcesAnalyzerTests : IDisposable
     }
 
     [Fact]
+    public async Task A_visual_basic_type_from_a_missing_library_is_an_unresolved_reference()
+    {
+        Write("Service.vb", "Class Service\n    Function Id() As Integer\n        Return New Acme.Client().Id\n    End Function\nEnd Class\n");
+
+        var result = await AnalyzeAsync(App, temp.Path);
+
+        var project = Assert.Single(result.Coverage.Projects);
+        Assert.Equal(LanguageNames.VisualBasic, project.Language);
+        Assert.True(project.UnresolvedReferences > 0);
+        Assert.True(result.Coverage.IsPartial);
+    }
+
+    [Fact]
     public async Task A_type_from_a_missing_library_is_an_unresolved_reference()
     {
         Write("Program.cs", "using Acme.Vault;\n\nclass Program { static int Main() => Cipher.Strength(); }");
