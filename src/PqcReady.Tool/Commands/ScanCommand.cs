@@ -31,6 +31,11 @@ public sealed class ScanCommand
         Description = "Directory for pqc-ready.cbom.json, pqc-ready.md and pqc-ready.sarif. Default: the current directory.",
     };
 
+    private readonly Option<DirectoryInfo> filesRoot = new("--files-root")
+    {
+        Description = "Directory whose certificate and key files are scanned. Default: the directory of the scanned file.",
+    };
+
     private readonly Option<string> cbomVersion = new("--cbom-version")
     {
         Description = "CycloneDX version of the CBOM; 1.6 drops the 1.7-only fields for older consumers.",
@@ -72,10 +77,11 @@ public sealed class ScanCommand
                 result.AddError($"Expected a .sln, .slnx or .csproj file: {file.FullName}");
             }
         });
+        filesRoot.AcceptExistingOnly();
         cbomVersion.AcceptOnlyFromAmong([.. CbomVersions.Keys]);
         failOn.AcceptOnlyFromAmong([.. FailOnValues.Keys]);
 
-        Command = new Command("scan", "Scan a solution or project, and the certificate and key files in its repository.\n\n"
+        Command = new Command("scan", "Scan a solution or project, and the certificate and key files in its directory (see --files-root).\n\n"
             + "Exit codes:\n"
             + "  0  nothing at or above --fail-on\n"
             + "  1  findings at or above --fail-on\n"
@@ -83,13 +89,14 @@ public sealed class ScanCommand
             + "  3  usage error\n"
             + "  4  internal error")
         {
-            target, output, cbomVersion, sarif, failOn, includeHidden, verbose,
+            target, output, filesRoot, cbomVersion, sarif, failOn, includeHidden, verbose,
         };
         Command.SetAction((parseResult, cancellationToken) => handler(Bind(parseResult), cancellationToken));
     }
 
     public Command Command { get; }
 
+    // Defaults that depend on the machine are resolved here, not in DefaultValueFactory, so help shows no local path.
     public ScanOptions Bind(ParseResult parseResult) =>
         new(
             parseResult.GetRequiredValue(target).FullName,
@@ -98,5 +105,6 @@ public sealed class ScanCommand
             parseResult.GetValue(sarif),
             FailOnValues[parseResult.GetRequiredValue(failOn)],
             parseResult.GetValue(includeHidden),
-            parseResult.GetValue(verbose));
+            parseResult.GetValue(verbose),
+            parseResult.GetValue(filesRoot)?.FullName);
 }

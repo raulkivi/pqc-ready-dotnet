@@ -41,7 +41,7 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
         var analyzers = AnalyzerDiscovery.FromPqcReadyAnalyzers();
         var code = await new SolutionAnalyzer(analyzers)
             .AnalyzeAsync(options.TargetPath, new DiagnosticFindingFactory(repositoryRoot), cancellationToken);
-        var files = new RepositoryFileScan(new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(analyzers))).Scan(repositoryRoot);
+        var files = new RepositoryFileScan(new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(analyzers))).Scan(options.FilesDirectory, repositoryRoot);
 
         // The severity filter shapes the console, SARIF and the exit code; the CBOM and Markdown are the full inventory.
         var loadFailures = code.LoadFailures.Select(f => RepositoryPaths.Redact(repositoryRoot, f)).ToList();

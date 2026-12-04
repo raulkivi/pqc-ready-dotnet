@@ -7,14 +7,14 @@ public sealed record FileScanResult(
     IReadOnlyList<KeyRecord> Keys,
     IReadOnlyList<LocatedFinding> Findings);
 
-/// <summary>Runs both file scanners over the repository and classifies what they find.</summary>
+/// <summary>Runs both file scanners under a directory and classifies what they find; paths stay relative to the repository root.</summary>
 public sealed class RepositoryFileScan(FileFindingFactory factory)
 {
-    public FileScanResult Scan(string repositoryRoot)
+    public FileScanResult Scan(string filesRoot, string repositoryRoot)
     {
         var certificates = new List<CertificateRecord>();
         var keys = new List<KeyRecord>();
-        foreach (var file in RepositoryFileWalker.Enumerate(repositoryRoot))
+        foreach (var file in RepositoryFileWalker.Enumerate(filesRoot))
         {
             var location = new FindingLocation(RepositoryPaths.Relative(repositoryRoot, file));
             try

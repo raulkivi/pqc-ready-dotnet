@@ -36,6 +36,36 @@ public sealed class ScanCommandTests : IDisposable
         Assert.Equal(FailOn.QuantumVulnerable, options.FailOn);
         Assert.False(options.Sarif);
         Assert.False(options.IncludeHidden);
+        Assert.Equal(Directory.GetCurrentDirectory(), options.OutputDirectory);
+        Assert.Null(options.FilesRoot);
+        Assert.Equal(temp.Path, options.FilesDirectory);
+    }
+
+    [Fact]
+    public void Files_root_overrides_the_project_directory()
+    {
+        var root = Path.Combine(temp.Path, "repo");
+        Directory.CreateDirectory(root);
+        var (command, result) = Parse(project, "--files-root", root);
+
+        Assert.Empty(result.Errors);
+        var options = command.Bind(result);
+        Assert.Equal(root, options.FilesRoot);
+        Assert.Equal(root, options.FilesDirectory);
+    }
+
+    [Fact]
+    public void Help_shows_no_machine_specific_default_for_the_output_directory()
+    {
+        var command = new ScanCommand((_, _) => Task.FromResult(0));
+        var root = new RootCommand { command.Command };
+        using var help = new StringWriter();
+
+        root.Parse(["scan", "--help"]).Invoke(new InvocationConfiguration { Output = help });
+
+        Assert.Contains("--files-root", help.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(Directory.GetCurrentDirectory(), help.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(command.Command.Options, o => o.Name is "--output" or "--files-root" && o.HasDefaultValue);
     }
 
     [Fact]
@@ -49,6 +79,10 @@ public sealed class ScanCommandTests : IDisposable
             new ScanOptions(project, output, CbomVersion.V1_6, Sarif: true, FailOn.NotCnsa2, IncludeHidden: true),
             command.Bind(result));
     }
+
+    [Fact]
+    public void Rejects_a_missing_files_root() =>
+        Assert.NotEmpty(Parse(project, "--files-root", Path.Combine(temp.Path, "missing")).Result.Errors);
 
     [Theory]
     [InlineData("--cbom-version", "1.5")]
