@@ -64,13 +64,13 @@ public class CbomWriterTests
     }
 
     [Fact]
-    public void Rsa_component_has_family_levels_occurrences_and_classification()
+    public void Rsa_component_has_no_family_but_has_levels_and_occurrences()
     {
         var rsa = Component(Json(CbomVersion.V1_7), "algorithm:RSA-2048");
         var algorithm = rsa["cryptoProperties"]!["algorithmProperties"]!;
         Assert.Equal("algorithm", (string?)rsa["cryptoProperties"]!["assetType"]);
         Assert.Equal("signature", (string?)algorithm["primitive"]);
-        Assert.Equal("RSASSA-PKCS1", (string?)algorithm["algorithmFamily"]);
+        Assert.Null(algorithm["algorithmFamily"]);
         Assert.Equal("2048", (string?)algorithm["parameterSetIdentifier"]);
         Assert.Equal(112, (int?)algorithm["classicalSecurityLevel"]);
         Assert.Equal(0, (int?)algorithm["nistQuantumSecurityLevel"]);
@@ -78,14 +78,53 @@ public class CbomWriterTests
         var occurrences = rsa["evidence"]!["occurrences"]!.AsArray().Select(o => $"{o!["location"]}:{o["line"]}").ToList();
         Assert.Equal(["certs/server.pem:", "keys/legacy.key:", "src/App/Other.cs:4", "src/App/Program.cs:12"], occurrences);
 
+    }
+
+    [Fact]
+    public void Each_finding_is_one_indexed_property_group_in_rule_order()
+    {
+        var rsa = Component(Json(CbomVersion.V1_7), "algorithm:RSA-2048");
         var properties = rsa["properties"]!.AsArray().Select(p => $"{p!["name"]}={p["value"]}").ToList();
-        Assert.Contains("pqc:ruleId=PQC001", properties);
-        Assert.Contains("pqc:classification=quantum-vulnerable", properties);
-        Assert.Contains("pqc:ruleId=PQC010", properties);
-        Assert.Contains("pqc:classification=not-cnsa1", properties);
-        Assert.Contains("pqc:deprecatedAfter=2030", properties);
-        Assert.Contains("pqc:disallowedAfter=2035", properties);
-        Assert.Contains(properties, p => p.StartsWith("pqc:citation=NIST IR 8547", StringComparison.Ordinal));
+        Assert.Equal(
+            [
+                "pqc:finding.1.ruleId=PQC001",
+                "pqc:finding.1.classification=quantum-vulnerable",
+                "pqc:finding.1.citation=NIST IR 8547 final (October 2026), Table 2, RSA",
+                "pqc:finding.1.deprecatedAfter=2030",
+                "pqc:finding.1.disallowedAfter=2035",
+                "pqc:finding.2.ruleId=PQC002",
+                "pqc:finding.2.classification=quantum-vulnerable",
+                "pqc:finding.2.citation=NIST IR 8547 final (October 2026), Table 2, RSA",
+                "pqc:finding.2.deprecatedAfter=2030",
+                "pqc:finding.2.disallowedAfter=2035",
+                "pqc:finding.3.ruleId=PQC010",
+                "pqc:finding.3.classification=not-cnsa1",
+                "pqc:finding.3.citation=CNSS Policy 15 (CNSA 1.0 and 2.0 tables), CNSA 1.0, RSA 3072",
+                "pqc:finding.3.deprecatedAfter=2030",
+                "pqc:finding.3.disallowedAfter=2035",
+            ],
+            properties);
+    }
+
+    [Fact]
+    public void A_single_finding_is_still_indexed_and_has_no_dates_when_the_row_has_none()
+    {
+        var sha = Component(Json(CbomVersion.V1_7), "algorithm:SHA-256");
+        var properties = sha["properties"]!.AsArray().Select(p => $"{p!["name"]}={p["value"]}").ToList();
+        Assert.Equal(
+            [
+                "pqc:finding.1.ruleId=PQC011",
+                "pqc:finding.1.classification=not-cnsa1",
+                "pqc:finding.1.citation=CNSS Policy 15 (CNSA 1.0 and 2.0 tables), CNSA 1.0, SHA-384",
+            ],
+            properties);
+    }
+
+    [Fact]
+    public void Rsa_certificate_signature_keeps_the_family_its_oid_names()
+    {
+        var signature = Component(Json(CbomVersion.V1_7), "algorithm:SHA256withRSA")["cryptoProperties"]!["algorithmProperties"]!;
+        Assert.Equal("RSASSA-PKCS1", (string?)signature["algorithmFamily"]);
     }
 
     [Theory]
@@ -95,6 +134,7 @@ public class CbomWriterTests
     {
         var algorithm = Component(Json(CbomVersion.V1_7), bomRef)["cryptoProperties"]!["algorithmProperties"]!;
         Assert.Equal(registryValue, (string?)algorithm["ellipticCurve"]);
+        Assert.Equal("ECDSA", (string?)algorithm["algorithmFamily"]);
         Assert.Null(algorithm["curve"]);
         Assert.Equal(classicalLevel, (int?)algorithm["classicalSecurityLevel"]);
     }
@@ -136,10 +176,12 @@ public class CbomWriterTests
         Assert.Equal("CN=server.test", (string?)properties["subjectName"]);
         Assert.Equal("2027-01-01T00:00:00Z", (string?)properties["notValidAfter"]);
         Assert.Equal("X.509", (string?)properties["certificateFormat"]);
-        Assert.Equal("algorithm:SHA256withRSA", (string?)properties["signatureAlgorithmRef"]);
-        Assert.Equal("algorithm:RSA-2048", (string?)properties["subjectPublicKeyRef"]);
+        Assert.Equal(
+            ["algorithm:RSA-2048", "algorithm:SHA256withRSA"],
+            properties["relatedCryptographicAssets"]!.AsArray().Select(a => (string)a!["ref"]!));
         Assert.Equal("SHA-256", (string?)properties["fingerprint"]!["alg"]);
-        Assert.Contains(certificate["properties"]!.AsArray(), p => (string?)p!["value"] == "PQC002");
+        Assert.Contains(certificate["properties"]!.AsArray(), p => (string?)p!["name"] == "pqc:finding.1.ruleId" && (string?)p["value"] == "PQC002");
+        Assert.Contains(certificate["properties"]!.AsArray(), p => (string?)p!["value"] == "PQC011");
     }
 
     [Fact]
@@ -149,7 +191,7 @@ public class CbomWriterTests
         var key = Component(json, "key:keys/legacy.key")["cryptoProperties"]!;
         Assert.Equal("related-crypto-material", (string?)key["assetType"]);
         Assert.Equal("private-key", (string?)key["relatedCryptoMaterialProperties"]!["type"]);
-        Assert.Equal("algorithm:RSA-2048", (string?)key["relatedCryptoMaterialProperties"]!["algorithmRef"]);
+        Assert.Equal("algorithm:RSA-2048", (string?)key["relatedCryptoMaterialProperties"]!["relatedCryptographicAssets"]![0]!["ref"]);
         Assert.Equal("PEM", (string?)key["relatedCryptoMaterialProperties"]!["format"]);
         Assert.All(
             JsonNode.Parse(json)!["components"]!.AsArray().Where(c => ((string)c!["bom-ref"]!).StartsWith("key:", StringComparison.Ordinal)),
@@ -174,6 +216,26 @@ public class CbomWriterTests
         Assert.DoesNotContain("fingerprint", json, StringComparison.Ordinal);
         Assert.DoesNotContain("relatedCryptographicAssets", json, StringComparison.Ordinal);
         Assert.Equal("P-256", (string?)Component(json, "algorithm:ECDSA-P-256")["cryptoProperties"]!["algorithmProperties"]!["curve"]);
+    }
+
+    [Fact]
+    public void Cbom17_has_none_of_the_deprecated_refs()
+    {
+        var json = Json(CbomVersion.V1_7);
+        Assert.DoesNotContain("signatureAlgorithmRef", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("subjectPublicKeyRef", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("algorithmRef", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Cbom16_keeps_the_refs_it_has_no_replacement_for()
+    {
+        var json = Json(CbomVersion.V1_6);
+        var certificate = Component(json, "certificate:sha256:" + new string('a', 64))["cryptoProperties"]!["certificateProperties"]!;
+        Assert.Equal("algorithm:SHA256withRSA", (string?)certificate["signatureAlgorithmRef"]);
+        Assert.Equal("algorithm:RSA-2048", (string?)certificate["subjectPublicKeyRef"]);
+        var key = Component(json, "key:keys/legacy.key")["cryptoProperties"]!["relatedCryptoMaterialProperties"]!;
+        Assert.Equal("algorithm:RSA-2048", (string?)key["algorithmRef"]);
     }
 
     [Fact]

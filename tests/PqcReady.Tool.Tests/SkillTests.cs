@@ -65,8 +65,8 @@ public sealed class SkillTests
     [InlineData("pqc-ready scan")]
     [InlineData("pqc-ready catalog")]
     [InlineData("--format json")]
-    [InlineData("pqc:classification")]
-    [InlineData("pqc:citation")]
+    [InlineData("pqc:finding.<n>.classification")]
+    [InlineData("pqc:finding.<n>.citation")]
     public void Key_commands_and_properties_appear(string needle) => Assert.Contains(needle, Text);
 
     [Fact]

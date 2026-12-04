@@ -46,8 +46,8 @@ Exit codes:
 
 ## Read the results
 
-- CBOM: components of type `cryptographic-asset`. Their `properties` carry `pqc:ruleId`, `pqc:classification`, `pqc:citation`, `pqc:deprecatedAfter` and `pqc:disallowedAfter`. `pqc:status` appears only when the asset could not be classified: an unreadable or password-protected certificate or key file, or a diagnostic without structured properties. `evidence.occurrences[]` gives file and line.
-- SARIF: `ruleId` is the PQC0xx id.
+- CBOM: components of type `cryptographic-asset`. Their `properties` carry one group per finding, numbered from 1 in rule-id order: `pqc:finding.<n>.ruleId`, `pqc:finding.<n>.classification`, `pqc:finding.<n>.citation`, and `pqc:finding.<n>.deprecatedAfter` and `pqc:finding.<n>.disallowedAfter` when the algorithm has dates. Pair values by `<n>`. `pqc:status` appears only when the asset could not be classified: an unreadable or password-protected certificate or key file, or a diagnostic without structured properties. `evidence.occurrences[]` gives file and line.
+- SARIF: `ruleId` is the PQC0xx id; `rules[].shortDescription` is the rule title. URIs are relative to `%SRCROOT%`, the git root.
 - For a human report, prefer `pqc-ready.md`.
 
 Classification ids:
@@ -101,7 +101,7 @@ Each rule page has the full finding, classification and limits.
 | PQC003 | EdDSA (Ed25519, Ed448) through NSec, Bouncy Castle or `Chaos.NaCl`. | `quantum-vulnerable` | Use ML-DSA (`MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87)`). There is no CNSA 1.0 EdDSA interim; where ML-DSA is impractical today, use ECDSA with P-384 and SHA-384 and plan the ML-DSA migration before 2030. | [PQC003](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC003.md) |
 | PQC004 | Explicit legacy `SslProtocols` (`Tls`, `Tls11`, `Tls12`, `Ssl3`, `Default`). | `legacy-tls` | Remove the explicit setting, or require `SslProtocols.Tls13`. `SslProtocols.None` lets the operating system choose. | [PQC004](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC004.md) |
 | PQC010 | RSA key size below 3072 bits. | `not-cnsa1` | `RSA.Create(3072)`. 3072-bit RSA is the CNSA 1.0 interim only, deprecated after 2030; the destination is ML-DSA or ML-KEM. | [PQC010](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC010.md) |
-| PQC011 | Hash below SHA-384 (SHA-1, MD5, SHA-2 below 384 bits are `not-cnsa1`; every SHA-3 use is `not-cnsa2`). | `not-cnsa1` or `not-cnsa2` | `SHA384.HashData(data)`; pass `HashAlgorithmName.SHA384` to signatures and certificate requests. | [PQC011](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC011.md) |
+| PQC011 | Hash below SHA-384, in code or a certificate signature (SHA-1, MD5, SHA-2 below 384 bits are `not-cnsa1`; every SHA-3 use is `not-cnsa2`). | `not-cnsa1` or `not-cnsa2` | `SHA384.HashData(data)`; pass `HashAlgorithmName.SHA384` to signatures and certificate requests. | [PQC011](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC011.md) |
 | PQC012 | ECC curve other than P-384 or P-521 (ECDSA and ECDH). | `not-cnsa1` | `ECDsa.Create(ECCurve.NamedCurves.nistP384)`. P-384 is the CNSA 1.0 interim, deprecated after 2030; migrate to ML-DSA or ML-KEM. | [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md) |
 | PQC013 | AES key below 256 bits. | `not-cnsa1` | `aes.KeySize = 256`; for `AesGcm` and `AesCcm` use a 32-byte key (`RandomNumberGenerator.GetBytes(32)`). | [PQC013](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC013.md) |
 | PQC020 | Post-quantum algorithm present (`MLDsa`, `MLKem`, `SlhDsa`, `CompositeMLDsa`). | `pqc-inventory` | No fix; this is an inventory entry. The CBOM lists it regardless of severity. | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) |
@@ -111,5 +111,5 @@ To tune or suppress a rule, set `dotnet_diagnostic.PQCxxx.severity` in `.editorc
 
 ## Limits
 
-- Static analysis sees what the code constructs. It does not see deployed certificates, runtime configuration, negotiation or native libraries; the tool's certificate and key file scan covers files in the repository.
+- Static analysis sees what the code constructs. It does not see deployed certificates, runtime configuration, negotiation or native libraries; the tool scans certificate and key files under the project directory, or under `--files-root <dir>`.
 - It is a code-level inventory and CI gate that feeds CBOM consumers, not a full inventory.

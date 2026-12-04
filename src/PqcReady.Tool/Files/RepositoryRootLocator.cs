@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace PqcReady.Tool.Files;
 
-/// <summary>The git work tree root, so key and certificate files beside the solution are scanned too.</summary>
+/// <summary>The git work tree root, which output paths are relative to; the start directory outside git.</summary>
 public static class RepositoryRootLocator
 {
     public static string Locate(string startDirectory)
