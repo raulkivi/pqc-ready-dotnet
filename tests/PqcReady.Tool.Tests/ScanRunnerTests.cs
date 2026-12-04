@@ -220,4 +220,61 @@ public sealed class ScanRunnerTests : IDisposable
         Assert.Equal(ExitCodes.Success, exitCode);
         Assert.Contains("PQC001", output, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task A_web_config_beside_a_project_adds_config_findings_to_every_output()
+    {
+        var app = Path.Combine(temp.Path, "repo", "app");
+        Directory.CreateDirectory(app);
+        File.Copy(Path.Combine(RepositoryRoot.Find(), "samples", "Legacy", "Program.cs"), Path.Combine(app, "Program.cs"));
+        File.WriteAllText(Path.Combine(app, "App.csproj"), """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <TargetFramework>net10.0</TargetFramework>
+              </PropertyGroup>
+            </Project>
+            """);
+        File.WriteAllText(Path.Combine(app, "web.config"), """
+            <configuration>
+              <system.web>
+                <machineKey validation="SHA1" decryption="AES" />
+                <httpRuntime targetFramework="4.5" />
+              </system.web>
+              <system.serviceModel>
+                <bindings>
+                  <wsHttpBinding>
+                    <binding>
+                      <security mode="Message">
+                        <message algorithmSuite="Basic128" />
+                      </security>
+                    </binding>
+                  </wsHttpBinding>
+                </bindings>
+              </system.serviceModel>
+            </configuration>
+            """);
+        var output = Path.Combine(temp.Path, "out");
+
+        var (_, _, _) = await RunWithErrorAsync(new ScanOptions(Path.Combine(app, "App.csproj"), output, CbomVersion.V1_7, Sarif: true, FailOn.None, IncludeHidden: true));
+
+        var markdown = File.ReadAllText(Path.Combine(output, ScanRunner.MarkdownFile));
+        Assert.Contains("web.config:3", markdown, StringComparison.Ordinal);
+        Assert.Matches(@"PQC004\s*\|\s*TLS\s*\|\s*1\.0\s*\|\s*1\s*\|\s*web\.config:4", markdown);
+        var sarif = SarifWriter.Deserialize(File.ReadAllText(Path.Combine(output, ScanRunner.SarifFile))).Runs[0].Results;
+        Assert.Contains(sarif, r => r.RuleId == "PQC011" && r.Locations[0].PhysicalLocation.ArtifactLocation.Uri == "web.config"
+            && r.Locations[0].PhysicalLocation.Region?.StartLine == 3);
+        Assert.Contains(sarif, r => r.RuleId == "PQC013" && r.Locations[0].PhysicalLocation.Region?.StartLine == 11);
+        var cbomText = File.ReadAllText(Path.Combine(output, ScanRunner.CbomFile));
+        var components = System.Text.Json.Nodes.JsonNode.Parse(cbomText)!["components"]!.AsArray();
+        Assert.Contains(components, c => (string?)c!["bom-ref"] == "protocol:TLS-1.0");
+        Assert.Contains(components, c => (string?)c!["bom-ref"] == "algorithm:AES-128");
+        Assert.Contains("web.config", cbomText, StringComparison.Ordinal);
+        var validation = SchemaValidator.Validate("bom-1.7.schema.json", cbomText);
+        Assert.True(validation.IsValid, SchemaValidator.Errors(validation));
+
+        await RunAsync(new ScanOptions(Path.Combine(app, "App.csproj"), output, CbomVersion.V1_6, Sarif: false, FailOn.None, IncludeHidden: true));
+        var validation16 = SchemaValidator.Validate("bom-1.6.schema.json", File.ReadAllText(Path.Combine(output, ScanRunner.CbomFile)));
+        Assert.True(validation16.IsValid, SchemaValidator.Errors(validation16));
+    }
 }

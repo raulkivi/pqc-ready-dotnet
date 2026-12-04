@@ -18,7 +18,7 @@ public static class RepositoryFileWalker
             var directory = pending.Pop();
             foreach (var file in Directory.EnumerateFiles(directory, "*", options).Order(StringComparer.Ordinal))
             {
-                if (Extensions.Contains(Path.GetExtension(file)))
+                if (Extensions.Contains(Path.GetExtension(file)) || ConfigFileScanner.IsConfigFile(file))
                 {
                     yield return file;
                 }

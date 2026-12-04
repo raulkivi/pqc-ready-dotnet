@@ -67,7 +67,7 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             output.WriteLine($"Wrote {DisplayPath(path)}");
         }
 
-        foreach (var warning in code.Warnings)
+        foreach (var warning in code.Warnings.Concat(files.Warnings))
         {
             error.WriteLine($"warning: {warning}");
         }

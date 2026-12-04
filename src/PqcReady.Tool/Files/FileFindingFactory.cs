@@ -18,6 +18,16 @@ public sealed class FileFindingFactory(IReadOnlyDictionary<string, FindingSeveri
             ? Classifier.Classify(key).Select(f => Located(f, key, keyFile.Location, FindingOrigin.Key)).ToList()
             : [];
 
+    /// <summary>The message leads with the element that produced the finding, so a report row names it beside the file and line.</summary>
+    public IReadOnlyList<LocatedFinding> ForConfig(IEnumerable<ConfigUse> uses, string path) =>
+        uses.SelectMany(configUse => Classifier.Classify(configUse.Use)
+                .Select(f => Located(
+                    f with { Message = $"{configUse.Source}: {f.Message}" },
+                    configUse.Use,
+                    new FindingLocation(path, configUse.Line > 0 ? configUse.Line : null),
+                    FindingOrigin.Config)))
+            .ToList();
+
     private IEnumerable<LocatedFinding> KeyFindings(CertificateRecord certificate) =>
         certificate.PublicKey is { } key
             // A certificate carrying a quantum-vulnerable key is PQC002, not the generic PQC001.
