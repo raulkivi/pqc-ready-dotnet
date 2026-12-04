@@ -14,25 +14,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `--fail-on-partial` exits with 2 when coverage is partial. Exit code 2 now reads "the scan is incomplete".
 - A constant algorithm name now gives the finding the typed API gives: `CryptoConfig.CreateFromName("RSA")`, `AsymmetricAlgorithm.Create("RSA")`, `HashAlgorithm.Create("SHA1")` and `new HashAlgorithmName("SHA256")` in a signature or `CertificateRequest` call. Names, type full names and OIDs of RSA, DSA, ECDSA, ECDH, MD5, SHA-1 and SHA-2 resolve to PQC001 or PQC011 with the same message.
 - PQC005 (info; warning in `cnsa2-strict`) flags those factories when the name is not a compile-time constant. The scan lists it in SARIF and in the Markdown section "Algorithms chosen at run time"; it is not a CBOM component.
-- `pqc-ready scan <directory> --from-sources` scans old-style .NET Framework projects that the SDK's MSBuild cannot load. It compiles the directory's `*.cs` and `*.vb` files against the `Microsoft.NETFramework.ReferenceAssemblies` package of `--framework` (`net462`, `net472`, `net48` or `net481`; default `net48`). The package comes from the NuGet global packages folder, else the installed .NET Framework targeting pack on Windows, else the tool's cache, else a download from nuget.org. `--reference` adds a `.dll` or a directory of them for third-party libraries. When the reference assemblies are not available, the scan exits with 2.
-
-## [0.1.0-alpha.1] - 2026-12-04
-
-First prerelease: `PqcReady.Analyzers` and `PqcReady.Tool` on NuGet.
-
-### Changed
-- Composite ML-DSA keys (`CompositeMLDsaAlgorithm`) are inventoried (PQC020) with both parts in the parameter set, for example `ML-DSA-65+RSA4096-PSS`. The ML-DSA part gets PQC021 below ML-DSA-87, and the RSA, ECDSA or EdDSA part gets PQC001, PQC003, PQC010 or PQC012 at the argument.
-- PQC012 reports an `ECParameters` curve at the `Create` or `ImportParameters` call that consumes it, with that call's algorithm. An `ECParameters` that no call in the method consumes is no longer reported.
-- CBOM: `nistQuantumSecurityLevel` for AES, SHA-1, SHA-2 and SHA-3, and `classicalSecurityLevel` for the ML-KEM, ML-DSA and SLH-DSA parameter sets (NIST IR 8547 Tables 3, 5, 6 and 8) and for DH and DSA moduli.
-- The key and certificate file scan names every brainpool curve (P160 to P512, r1 and t1), and the CBOM gives each its CycloneDX registry name.
-- CBOM `properties[]` uses one indexed group per finding (`pqc:finding.<n>.ruleId`, `.classification`, `.citation`, `.deprecatedAfter`, `.disallowedAfter`), numbered from 1 in rule-id order, instead of repeated `pqc:ruleId`, `pqc:classification` and `pqc:citation` names paired by position.
-- The certificate and key file scan covers the directory of the scanned solution or project instead of the whole git work tree.
-- The CycloneDX 1.7 CBOM no longer emits the deprecated `signatureAlgorithmRef`, `subjectPublicKeyRef` and `algorithmRef`; `relatedCryptographicAssets` links the algorithms. `--cbom-version 1.6` keeps them.
-- `Deterministic` and `ContinuousIntegrationBuild` (on GitHub Actions) apply to every project, including the `pqc-ready` tool package.
-- PQC001 and PQC002 record the key size or curve when it is constant; the CBOM merges only occurrences at the same location.
-- Test projects run on xunit.v3 with Microsoft.Testing.Platform (`dotnet test --solution PqcReady.sln`); the tool hosts Roslyn 5.12 while the analyzer stays on 4.8.
-
-### Added
 - `pqc-ready scan --files-root <dir>` sets the directory whose certificate and key files are scanned.
 - The file scan reports PQC011 for certificates signed with a digest below SHA-384, such as `SHA256withECDSA`.
 - SARIF declares `originalUriBaseIds` `%SRCROOT%` (the git root), and result locations use `uriBaseId: "%SRCROOT%"`.
@@ -46,6 +27,18 @@ First prerelease: `PqcReady.Analyzers` and `PqcReady.Tool` on NuGet.
 - PQC010–PQC013: RSA below 3072, hash below SHA-384, curves other than P-384/P-521, AES below 256 (CNSA 1.0 and 2.0 parameter rules with constant propagation).
 - PQC020–PQC021: post-quantum algorithm inventory and parameter sets below ML-KEM-1024 / ML-DSA-87.
 - Diagnostics carry structured properties (algorithm, parameters, classification, citation, dates) that the tool and SARIF consumers can read.
+
+### Changed
+- Composite ML-DSA keys (`CompositeMLDsaAlgorithm`) are inventoried (PQC020) with both parts in the parameter set, for example `ML-DSA-65+RSA4096-PSS`. The ML-DSA part gets PQC021 below ML-DSA-87, and the RSA, ECDSA or EdDSA part gets PQC001, PQC003, PQC010 or PQC012 at the argument.
+- PQC012 reports an `ECParameters` curve at the `Create` or `ImportParameters` call that consumes it, with that call's algorithm. An `ECParameters` that no call in the method consumes is no longer reported.
+- CBOM: `nistQuantumSecurityLevel` for AES, SHA-1, SHA-2 and SHA-3, and `classicalSecurityLevel` for the ML-KEM, ML-DSA and SLH-DSA parameter sets (NIST IR 8547 Tables 3, 5, 6 and 8) and for DH and DSA moduli.
+- The key and certificate file scan names every brainpool curve (P160 to P512, r1 and t1), and the CBOM gives each its CycloneDX registry name.
+- CBOM `properties[]` uses one indexed group per finding (`pqc:finding.<n>.ruleId`, `.classification`, `.citation`, `.deprecatedAfter`, `.disallowedAfter`), numbered from 1 in rule-id order, instead of repeated `pqc:ruleId`, `pqc:classification` and `pqc:citation` names paired by position.
+- The certificate and key file scan covers the directory of the scanned solution or project instead of the whole git work tree.
+- The CycloneDX 1.7 CBOM no longer emits the deprecated `signatureAlgorithmRef`, `subjectPublicKeyRef` and `algorithmRef`; `relatedCryptographicAssets` links the algorithms. `--cbom-version 1.6` keeps them.
+- `Deterministic` and `ContinuousIntegrationBuild` (on GitHub Actions) apply to every project, including the `pqc-ready` tool package.
+- PQC001 and PQC002 record the key size or curve when it is constant; the CBOM merges only occurrences at the same location.
+- Test projects run on xunit.v3 with Microsoft.Testing.Platform (`dotnet test --solution PqcReady.sln`); the tool hosts Roslyn 5.12 while the analyzer stays on 4.8.
 
 ### Fixed
 - PQC013 reads the `AesGcm` and `AesCcm` key by parameter name, so `new AesGcm(tagSizeInBytes: 16, key: new byte[16])` is reported.
@@ -69,5 +62,4 @@ First prerelease: `PqcReady.Analyzers` and `PqcReady.Tool` on NuGet.
 - PQC002 reports a certificate request once, at its constructor.
 - The NSA advisory keeps its PDF date (2026-12-01); the sources list gives the press release date (2026-12-02).
 
-[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.1...HEAD
-[0.1.0-alpha.1]: https://github.com/raulkivi/pqc-ready-dotnet/releases/tag/v0.1.0-alpha.1
+[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/commits/main
