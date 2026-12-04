@@ -63,6 +63,7 @@ Wrote scan/pqc-ready.md
 | Option | Default | Effect |
 |---|---|---|
 | `-o, --output <dir>` | current directory | Directory for `pqc-ready.cbom.json`, `pqc-ready.md` and `pqc-ready.sarif`. |
+| `--files-root <dir>` | directory of the scanned file | Scan the certificate and key files under this directory. Output paths stay relative to the git root. |
 | `--cbom-version <1.6\|1.7>` | `1.7` | CycloneDX version; `1.6` drops the 1.7-only fields. |
 | `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
 | `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. |

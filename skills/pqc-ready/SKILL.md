@@ -111,5 +111,5 @@ To tune or suppress a rule, set `dotnet_diagnostic.PQCxxx.severity` in `.editorc
 
 ## Limits
 
-- Static analysis sees what the code constructs. It does not see deployed certificates, runtime configuration, negotiation or native libraries; the tool's certificate and key file scan covers files in the repository.
+- Static analysis sees what the code constructs. It does not see deployed certificates, runtime configuration, negotiation or native libraries; the tool scans certificate and key files under the project directory, or under `--files-root <dir>`.
 - It is a code-level inventory and CI gate that feeds CBOM consumers, not a full inventory.
