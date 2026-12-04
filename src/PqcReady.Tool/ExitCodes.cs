@@ -7,18 +7,22 @@ public static class ExitCodes
 {
     public const int Success = 0;
     public const int FindingsAtOrAboveThreshold = 1;
-    public const int ProjectLoadFailed = 2;
+    public const int IncompleteScan = 2;
     public const int UsageError = 3;
     public const int InternalError = 4;
 
+    /// <summary>A load failure always makes the scan incomplete; partial coverage does only when the caller asked for it.</summary>
+    public static bool IsIncomplete(bool loadFailed, ScanCoverage coverage, bool failOnPartial) =>
+        loadFailed || (failOnPartial && coverage.IsPartial);
+
     /// <summary>
-    /// An incomplete scan (a project failed to load) outranks findings, because a clean result from it proves nothing.
+    /// An incomplete scan outranks findings, because a clean result from it proves nothing.
     /// </summary>
-    public static int For(IEnumerable<Classification> classifications, FailOn failOn, bool loadFailed)
+    public static int For(IEnumerable<Classification> classifications, FailOn failOn, bool incomplete)
     {
-        if (loadFailed)
+        if (incomplete)
         {
-            return ProjectLoadFailed;
+            return IncompleteScan;
         }
 
         return failOn != FailOn.None && classifications.Any(c => Rank(c) >= Rank(failOn))

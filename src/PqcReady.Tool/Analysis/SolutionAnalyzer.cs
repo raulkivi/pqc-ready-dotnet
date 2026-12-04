@@ -18,12 +18,14 @@ public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzer
     {
         var failures = new List<string>();
         var warnings = new List<string>();
+        var coverage = new CoverageBuilder(factory.RepositoryRoot);
         using var workspace = MSBuildWorkspace.Create();
         using var registration = workspace.RegisterWorkspaceFailedHandler(e =>
         {
             if (e.Diagnostic.Kind == WorkspaceDiagnosticKind.Failure)
             {
                 failures.Add(e.Diagnostic.Message);
+                coverage.Failed(e.Diagnostic.Message, path);
             }
         });
 
@@ -35,18 +37,28 @@ public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzer
         catch (Exception exception) when (exception is InvalidOperationException or IOException or ArgumentException)
         {
             failures.Add($"{path}: {exception.Message}");
-            return new CodeAnalysisResult([], failures, warnings);
+            coverage.Failed(exception.Message, path);
+            return new CodeAnalysisResult([], failures, warnings, coverage.Build());
         }
 
         var findings = new List<LocatedFinding>();
-        foreach (var project in projects.Where(p => p.Language == LanguageNames.CSharp))
+        foreach (var project in projects)
         {
+            if (!SupportedLanguages.IsSupported(project.Language))
+            {
+                coverage.Skipped(project);
+                continue;
+            }
+
             var compilation = await project.GetCompilationAsync(cancellationToken);
             if (compilation is null)
             {
                 failures.Add($"{project.Name}: no compilation");
+                coverage.Failed("no compilation", project.FilePath ?? project.Name);
                 continue;
             }
+
+            coverage.Analyzed(project, UnresolvedReferences.Find(project, compilation));
 
             foreach (var diagnostic in await AnalyzeAsync(project, compilation, cancellationToken))
             {
@@ -62,7 +74,7 @@ public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzer
         }
 
         // A multi-targeted project appears once per target framework with the same source lines.
-        return new CodeAnalysisResult(findings.Distinct().ToList(), failures, warnings);
+        return new CodeAnalysisResult(findings.Distinct().ToList(), failures, warnings, coverage.Build());
     }
 
     // A project target loads its referenced projects too; only the target itself is scanned.

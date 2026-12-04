@@ -145,9 +145,44 @@ public sealed class ScanRunnerTests : IDisposable
 
         var (exitCode, _, error) = await RunWithErrorAsync(new ScanOptions(missing, Path.Combine(temp.Path, "out"), FailOn: FailOn.None));
 
-        Assert.Equal(ExitCodes.ProjectLoadFailed, exitCode);
+        Assert.Equal(ExitCodes.IncompleteScan, exitCode);
         Assert.DoesNotContain(temp.Path, File.ReadAllText(Path.Combine(temp.Path, "out", ScanRunner.MarkdownFile)), StringComparison.Ordinal);
         Assert.DoesNotContain(temp.Path, error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Fail_on_partial_exits_2_when_references_do_not_resolve_and_the_warning_names_the_project()
+    {
+        using var unresolved = new UnresolvedProject();
+
+        var (exitCode, output, error) = await RunWithErrorAsync(new ScanOptions(unresolved.ProjectPath, temp.Path, FailOn: FailOn.None, FailOnPartial: true));
+
+        Assert.Equal(ExitCodes.IncompleteScan, exitCode);
+        Assert.Contains("Scan is partial", output, StringComparison.Ordinal);
+        Assert.Contains($"samples/{Path.GetFileName(unresolved.Directory)}/Unresolved.csproj", error, StringComparison.Ordinal);
+        Assert.Contains("unresolved references", error, StringComparison.Ordinal);
+        Assert.Contains("| Unresolved references |", File.ReadAllText(Path.Combine(temp.Path, ScanRunner.MarkdownFile)), StringComparison.Ordinal);
+        Assert.Contains("\"pqc-ready:coverage:partial\"", File.ReadAllText(Path.Combine(temp.Path, ScanRunner.CbomFile)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Partial_coverage_does_not_change_the_exit_code_without_fail_on_partial()
+    {
+        using var unresolved = new UnresolvedProject();
+
+        var (exitCode, _) = await RunAsync(new ScanOptions(unresolved.ProjectPath, temp.Path, FailOn: FailOn.None));
+
+        Assert.Equal(ExitCodes.Success, exitCode);
+    }
+
+    [Fact]
+    public async Task Fail_on_partial_passes_a_fully_covered_project()
+    {
+        var (exitCode, output) = await RunAsync(new ScanOptions(Cnsa2Project, temp.Path, FailOn: FailOn.None, FailOnPartial: true));
+
+        Assert.Equal(ExitCodes.Success, exitCode);
+        Assert.Contains("Coverage: 1 projects analyzed, 0 failed, 0 skipped, 0 unresolved references", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Scan is partial", output, StringComparison.Ordinal);
     }
 
     [Fact]

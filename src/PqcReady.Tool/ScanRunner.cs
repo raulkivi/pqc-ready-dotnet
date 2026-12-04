@@ -50,7 +50,8 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             code.Findings.Concat(files.Findings).ToList(),
             files.Certificates,
             files.Keys,
-            loadFailures);
+            loadFailures,
+            code.Coverage);
         var findings = all.Findings
             .Where(f => options.IncludeHidden || (f.Severity != FindingSeverity.Hidden && !f.IsSuppressed))
             .ToList();
@@ -71,12 +72,24 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             error.WriteLine($"warning: {warning}");
         }
 
+        foreach (var project in code.Coverage.Projects)
+        {
+            if (project.Status == CoverageStatus.Skipped)
+            {
+                error.WriteLine($"warning: project skipped: {project.Path}: {project.Note}");
+            }
+            else if (project.UnresolvedReferences > 0)
+            {
+                error.WriteLine($"warning: {project.Path}: {project.UnresolvedReferences} unresolved references; findings may be missing");
+            }
+        }
+
         foreach (var failure in loadFailures)
         {
             error.WriteLine($"error: project failed to load: {failure}");
         }
 
-        return ExitCodes.For(findings.Select(f => f.Classification), options.FailOn, code.LoadFailures.Count > 0);
+        return ExitCodes.For(findings.Select(f => f.Classification), options.FailOn, ExitCodes.IsIncomplete(code.LoadFailures.Count > 0, code.Coverage, options.FailOnPartial));
     }
 
     private List<string> WriteOutputs(ScanResult result, IReadOnlyList<LocatedFinding> visible, IReadOnlyDictionary<string, string> ruleTitles, ScanOptions options)

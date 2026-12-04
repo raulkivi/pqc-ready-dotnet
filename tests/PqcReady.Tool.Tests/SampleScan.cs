@@ -53,7 +53,7 @@ internal static class SampleScan
         findings.AddRange(File(rsaKey.Location, Rsa2048, FindingOrigin.Key));
         findings.AddRange(File(mlDsaKey.Location, MlDsa87, FindingOrigin.Key));
 
-        return new ScanResult("App", findings, [serverCert, bundle, locked], [rsaKey, mlDsaKey, encrypted], []);
+        return new ScanResult("App", findings, [serverCert, bundle, locked], [rsaKey, mlDsaKey, encrypted], [], ScanCoverage.Empty);
     }
 
     private static IEnumerable<LocatedFinding> Code(AlgorithmUse use, string path, int line, FindingSeverity severity) =>

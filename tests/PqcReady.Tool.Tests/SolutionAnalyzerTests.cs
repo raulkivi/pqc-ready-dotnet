@@ -60,4 +60,82 @@ public class SolutionAnalyzerTests
         Assert.NotEmpty(result.LoadFailures);
         Assert.Empty(result.Findings);
     }
+
+    [Fact]
+    public async Task Covers_the_legacy_sample_as_one_analyzed_project()
+    {
+        var root = RepositoryRoot.Find();
+        var analyzer = new SolutionAnalyzer(AnalyzerDiscovery.FromPqcReadyAnalyzers());
+
+        var result = await analyzer.AnalyzeAsync(Path.Combine(root, "samples", "Legacy", "Legacy.csproj"), new DiagnosticFindingFactory(root), CancellationToken.None);
+
+        var project = Assert.Single(result.Coverage.Projects);
+        Assert.Equal("samples/Legacy/Legacy.csproj", project.Path);
+        Assert.Equal(CoverageStatus.Analyzed, project.Status);
+        Assert.True(project.SourceFiles > 0);
+        Assert.Equal(0, project.UnresolvedReferences);
+        Assert.False(result.Coverage.IsPartial);
+    }
+
+    [Fact]
+    public async Task Counts_unresolved_references_and_marks_the_scan_partial()
+    {
+        var root = RepositoryRoot.Find();
+        using var unresolved = new UnresolvedProject();
+        var analyzer = new SolutionAnalyzer(AnalyzerDiscovery.FromPqcReadyAnalyzers());
+
+        var result = await analyzer.AnalyzeAsync(unresolved.ProjectPath, new DiagnosticFindingFactory(root), CancellationToken.None);
+
+        var project = Assert.Single(result.Coverage.Projects);
+        Assert.Equal(CoverageStatus.Analyzed, project.Status);
+        Assert.True(project.UnresolvedReferences > 0);
+        Assert.True(result.Coverage.IsPartial);
+    }
+
+    [Fact]
+    public async Task A_project_that_does_not_load_is_a_failed_coverage_entry_with_the_failure_as_note()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), "pqc-ready-missing-" + Guid.NewGuid().ToString("N") + ".csproj");
+        var analyzer = new SolutionAnalyzer(AnalyzerDiscovery.FromPqcReadyAnalyzers());
+
+        var result = await analyzer.AnalyzeAsync(missing, new DiagnosticFindingFactory(Path.GetTempPath()), CancellationToken.None);
+
+        var project = Assert.Single(result.Coverage.Projects);
+        Assert.Equal(CoverageStatus.Failed, project.Status);
+        Assert.False(string.IsNullOrWhiteSpace(project.Note));
+        Assert.True(result.Coverage.IsPartial);
+    }
+
+    [Fact]
+    public async Task A_project_in_an_unsupported_language_is_skipped_with_a_note()
+    {
+        var root = RepositoryRoot.Find();
+        var directory = Path.Combine(root, "samples", $"skipped-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var project = Path.Combine(directory, "Basic.vbproj");
+            File.WriteAllText(project, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
+            File.WriteAllText(Path.Combine(directory, "Module1.vb"), "Module Module1\nEnd Module\n");
+            var analyzer = new SolutionAnalyzer(AnalyzerDiscovery.FromPqcReadyAnalyzers());
+
+            var result = await analyzer.AnalyzeAsync(project, new DiagnosticFindingFactory(root), CancellationToken.None);
+
+            var entry = Assert.Single(result.Coverage.Projects);
+            Assert.Equal(CoverageStatus.Skipped, entry.Status);
+            Assert.Equal("language not supported: Visual Basic", entry.Note);
+            Assert.True(result.Coverage.IsPartial);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Only_csharp_is_a_supported_language()
+    {
+        Assert.True(SupportedLanguages.IsSupported(Microsoft.CodeAnalysis.LanguageNames.CSharp));
+        Assert.False(SupportedLanguages.IsSupported(Microsoft.CodeAnalysis.LanguageNames.VisualBasic));
+    }
 }

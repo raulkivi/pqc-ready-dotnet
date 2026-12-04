@@ -58,6 +58,11 @@ public sealed class ScanCommand
         Description = "Also show hidden-severity findings on the console and in SARIF; the CBOM and Markdown always include them.",
     };
 
+    private readonly Option<bool> failOnPartial = new("--fail-on-partial")
+    {
+        Description = "Exit with 2 when coverage is partial: a project failed or was skipped, or references did not resolve.",
+    };
+
     private readonly Option<bool> verbose = new("--verbose")
     {
         Description = "Print the stack trace of an internal error.",
@@ -85,11 +90,11 @@ public sealed class ScanCommand
             + "Exit codes:\n"
             + "  0  nothing at or above --fail-on\n"
             + "  1  findings at or above --fail-on\n"
-            + "  2  a project failed to load\n"
+            + "  2  the scan is incomplete (a project failed to load, or --fail-on-partial and coverage is partial)\n"
             + "  3  usage error\n"
             + "  4  internal error")
         {
-            target, output, filesRoot, cbomVersion, sarif, failOn, includeHidden, verbose,
+            target, output, filesRoot, cbomVersion, sarif, failOn, includeHidden, failOnPartial, verbose,
         };
         Command.SetAction((parseResult, cancellationToken) => handler(Bind(parseResult), cancellationToken));
     }
@@ -106,5 +111,6 @@ public sealed class ScanCommand
             FailOnValues[parseResult.GetRequiredValue(failOn)],
             parseResult.GetValue(includeHidden),
             parseResult.GetValue(verbose),
-            parseResult.GetValue(filesRoot)?.FullName);
+            parseResult.GetValue(filesRoot)?.FullName,
+            parseResult.GetValue(failOnPartial));
 }

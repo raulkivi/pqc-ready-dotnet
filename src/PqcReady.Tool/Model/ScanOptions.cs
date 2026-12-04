@@ -9,7 +9,8 @@ public sealed record ScanOptions(
     FailOn FailOn = FailOn.QuantumVulnerable,
     bool IncludeHidden = false,
     bool Verbose = false,
-    string? FilesRoot = null)
+    string? FilesRoot = null,
+    bool FailOnPartial = false)
 {
     // The project's own directory by default, so one project in a monorepo does not pick up other projects' test keys.
     public string FilesDirectory => FilesRoot ?? Path.GetDirectoryName(TargetPath)!;

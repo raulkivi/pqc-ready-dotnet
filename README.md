@@ -54,6 +54,8 @@ Certificates
 Key files
   None found.
 
+Coverage: 1 projects analyzed, 0 failed, 0 skipped, 0 unresolved references
+
 Wrote scan/pqc-ready.cbom.json
 Wrote scan/pqc-ready.md
 ```
@@ -70,6 +72,7 @@ Wrote scan/pqc-ready.md
 | `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
 | `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. |
 | `--include-hidden` | off | Also show hidden-severity findings on the console and in SARIF; the CBOM and Markdown always include them. |
+| `--fail-on-partial` | off | Exit 2 when coverage is partial: a project failed to load or was skipped, or references did not resolve. |
 | `--verbose` | off | Print the stack trace of an internal error. |
 
 `pqc-ready scan` accepts a `.sln`, `.slnx` or `.csproj`. Exit codes:
@@ -78,9 +81,16 @@ Wrote scan/pqc-ready.md
 |---|---|
 | 0 | Nothing at or above `--fail-on`. |
 | 1 | Findings at or above `--fail-on`. |
-| 2 | A project failed to load. |
+| 2 | The scan is incomplete: a project failed to load, or `--fail-on-partial` is set and coverage is partial. |
 | 3 | Usage error, such as a missing file or an unknown option value. |
 | 4 | Internal error; one line `pqc-ready: internal error: <message>` on stderr. |
+
+A project that fails to load, is skipped or compiles with unresolved references produces no findings, so a clean inventory can hide gaps. Every output states the coverage:
+
+- `pqc-ready.md` has a `## Coverage` section before `## Limits`, with the table `Project | Status | Source files | Unresolved references | Note`. Status is `analyzed`, `failed` or `skipped`; a skipped project has the note `language not supported: <language>` (only C# is analyzed), and a failed one carries the load failure.
+- Unresolved references are the distinct compiler errors CS0246, CS0234, CS0012, CS0400 and CS0103 (type, namespace or assembly not found) plus metadata references whose file does not exist. Run `dotnet restore` first when they show up.
+- The console prints `Coverage: N projects analyzed, M failed, K skipped, U unresolved references`, and `Scan is partial` when any project failed or was skipped or any reference is unresolved. stderr gets one warning per skipped project and per project with unresolved references.
+- The CBOM has `metadata.properties` entries `pqc-ready:coverage:projectsAnalyzed`, `pqc-ready:coverage:projectsFailed`, `pqc-ready:coverage:projectsSkipped`, `pqc-ready:coverage:sourceFiles`, `pqc-ready:coverage:unresolvedReferences` and `pqc-ready:coverage:partial` (`true` or `false`).
 
 Paths outside the repository root appear as `<external>/<file name>` in every output.
 

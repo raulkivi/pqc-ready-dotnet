@@ -6,4 +6,5 @@ namespace PqcReady.Tool.Analysis;
 public sealed record CodeAnalysisResult(
     IReadOnlyList<LocatedFinding> Findings,
     IReadOnlyList<string> LoadFailures,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    ScanCoverage Coverage);

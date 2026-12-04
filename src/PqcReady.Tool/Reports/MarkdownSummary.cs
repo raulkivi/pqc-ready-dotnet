@@ -36,6 +36,8 @@ public static class MarkdownSummary
             }
         }
 
+        AppendTable(text, SummaryTables.Coverage(result.Coverage));
+
         text.Append("\n## Limits\n\n").Append(SummaryTables.Limits).Append('\n');
         return text.ToString();
     }

@@ -11,6 +11,8 @@ public sealed class DiagnosticFindingFactory(string repositoryRoot)
     public const string RulePrefix = "PQC";
     public const string UnknownAlgorithm = "unknown";
 
+    public string RepositoryRoot => repositoryRoot;
+
     public LocatedFinding? Create(Diagnostic diagnostic)
     {
         if (!diagnostic.Id.StartsWith(RulePrefix, StringComparison.Ordinal))
