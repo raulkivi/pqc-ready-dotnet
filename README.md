@@ -1,6 +1,6 @@
 # pqc-ready-dotnet
 
-Last changed: 2026-12-03 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 Post-quantum readiness for .NET code. `PqcReady.Analyzers` is a Roslyn analyzer package that flags quantum-vulnerable and non-CNSA-2.0 cryptography in C# in the IDE and in `dotnet build`. `PqcReady.Tool` (`pqc-ready`) runs the same rules over a solution, scans certificate and key files, and writes a CycloneDX CBOM. It answers one question from the NSA advisory PP-26-4956, action 1: where is cryptography used, and which of it is not approved in CNSA 2.0 or CNSA 1.0.
 
@@ -81,6 +81,31 @@ Wrote scan/pqc-ready.md
 
 Paths outside the repository root appear as `<external>/<file name>` in every output.
 
+### Catalog lookup
+
+`pqc-ready catalog` shows whether an algorithm or parameter is approved under CNSA 1.0 or CNSA 2.0, and when NIST IR 8547 disallows it, without a scan.
+
+```sh
+pqc-ready catalog [<algorithm>] [options]
+```
+
+| Option | Applies to | Effect |
+|---|---|---|
+| `--key-size <bits>` | RSA, DH, AES | Key size in bits. |
+| `--curve <name>` | ECDSA, ECDH | Curve name, such as `P-256`. |
+| `--hash-bits <bits>` | SHA-2, SHA-3 | Hash output size in bits. |
+| `--parameter-set <name>` | ML-KEM, ML-DSA, SLH-DSA | Parameter set, such as `ML-DSA-87`. |
+| `--tls <version>` | TLS | Protocol version, such as `1.2`. |
+| `--format text\|json` | All | Output format; default `text`. |
+
+```sh
+pqc-ready catalog
+pqc-ready catalog RSA --key-size 2048 --format json
+pqc-ready catalog RSA --key-size 3072
+```
+
+Exit code 0 means the lookup found the algorithm; 3 means an unknown algorithm or a usage error, such as a parameter option without an algorithm; 4 means an internal error.
+
 ![Components: consumer project, analyzers, core catalog, tool, scanners and outputs](docs/diagrams/components.drawio.svg)
 
 ![Sequence of a pqc-ready scan](docs/diagrams/scan-sequence.drawio.svg)
@@ -156,6 +181,18 @@ The tool writes the same format with `pqc-ready scan --sarif`.
 - Dependency-Track ingests 1.7 since 4.14.4.
 - Every cryptographic asset carries `properties[]` entries `pqc:ruleId`, `pqc:classification`, `pqc:citation`. `pqc:deprecatedAfter` and `pqc:disallowedAfter` are present when the catalog row has dates.
 - Findings carry `evidence.occurrences[]` with file and line.
+
+## Use with an AI agent
+
+The CBOM and SARIF are machine-readable, so agents and CI can act on them without parsing the Markdown summary. `pqc-ready catalog` answers policy questions without a scan, from the same catalog the analyzers use. The Agent Skill `skills/pqc-ready` packages the guidance: when to run the tool, how to read the `pqc:*` properties and SARIF rule ids, and the fix for each rule.
+
+To install the skill, copy or symlink the folder `skills/pqc-ready` from a clone of this repository into:
+
+- `.claude/skills/` of a repository, for a Claude Code project skill;
+- `~/.claude/skills/`, for a personal Claude Code skill;
+- `.github/skills/` of a repository, for GitHub Copilot.
+
+There is no MCP server; the CLI is the integration surface.
 
 ## Limits and non-goals
 

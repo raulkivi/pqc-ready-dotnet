@@ -1,0 +1,115 @@
+---
+name: pqc-ready
+description: Inventories cryptography in .NET code, writes a CycloneDX cryptographic bill of materials (CBOM) and checks algorithms against CNSA 2.0, CNSA 1.0 and NIST IR 8547 with the pqc-ready tool and its PQC001-PQC021 diagnostics. Use it when asked whether a .NET solution is post-quantum (PQC) ready, to find quantum-vulnerable cryptography, to produce a CBOM, to fix a PQC0xx warning, for a .NET cryptography inventory, whether an RSA or ECDSA/ECDH key size or curve, hash, AES key or ML-KEM/ML-DSA parameter set is approved under CNSA 1.0 or CNSA 2.0, or about legacy TLS versus TLS 1.3.
+---
+
+# pqc-ready
+
+## When to use
+
+- Asked whether a .NET solution is PQC-ready.
+- Asked to inventory the cryptography a .NET solution uses.
+- Asked to produce a CBOM (cryptographic bill of materials).
+- Asked to fix a PQC0xx diagnostic.
+- Asked whether an algorithm, key size or curve is approved under CNSA 1.0 or CNSA 2.0.
+
+## Install
+
+```sh
+dotnet tool install -g PqcReady.Tool
+```
+
+Requires the .NET 10 SDK. The Roslyn analyzer package `PqcReady.Analyzers` gives the same rules inside `dotnet build`.
+
+## Scan
+
+```sh
+pqc-ready scan <path.sln|.slnx|.csproj> --output <dir> --sarif --include-hidden --fail-on none
+```
+
+- Outputs in `<dir>`: `pqc-ready.cbom.json` (CycloneDX 1.7; `--cbom-version 1.6` drops the 1.7-only fields), `pqc-ready.md`, and `pqc-ready.sarif` with `--sarif`.
+- The scan loads the projects with MSBuild, so the solution must restore and build.
+- `--fail-on none` never fails; use it when you only want the inventory. The default fails on `quantum-vulnerable`.
+- `--fail-on` also accepts `legacy-tls`, `not-cnsa1` and `not-cnsa2`.
+- `--include-hidden` shows the hidden-severity findings (PQC011, PQC013, PQC020) on the console and in SARIF. The CBOM and Markdown always include them.
+- Paths outside the repository root appear as `<external>/<file name>`.
+
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | Nothing at or above `--fail-on`. |
+| 1 | Findings at or above `--fail-on`. |
+| 2 | A project failed to load. |
+| 3 | Usage error, such as a missing file or an unknown option value. |
+| 4 | Internal error; one line `pqc-ready: internal error: <message>` on stderr. |
+
+## Read the results
+
+- CBOM: components of type `cryptographic-asset`. Their `properties` carry `pqc:ruleId`, `pqc:classification`, `pqc:citation`, `pqc:deprecatedAfter` and `pqc:disallowedAfter`. `pqc:status` appears only when the asset could not be classified: an unreadable or password-protected certificate or key file, or a diagnostic without structured properties. `evidence.occurrences[]` gives file and line.
+- SARIF: `ruleId` is the PQC0xx id.
+- For a human report, prefer `pqc-ready.md`.
+
+Classification ids:
+
+| Id | Meaning |
+|---|---|
+| `quantum-vulnerable` | Quantum-vulnerable asymmetric algorithm, certificate key or EdDSA. |
+| `legacy-tls` | Legacy TLS protocol version. |
+| `not-cnsa1` | Not CNSA 1.0. |
+| `not-cnsa2` | Not CNSA 2.0. |
+| `pqc-below-cnsa2` | Post-quantum, below the CNSA 2.0 parameter set. |
+| `pqc-inventory` | Post-quantum algorithm present; an inventory entry, not a problem. |
+
+## Look up the policy without a scan
+
+```sh
+pqc-ready catalog
+pqc-ready catalog <algorithm> [--key-size N] [--curve NAME] [--hash-bits N] [--parameter-set NAME] [--tls VERSION] --format json
+```
+
+- `pqc-ready catalog` lists every catalog row.
+- Algorithm names are the catalog names: RSA, ECDSA, EdDSA, DSA, DH, ECDH, RSA-KeyTransport, AES, SHA-2, SHA-3, SHA-1, MD5, ML-KEM, ML-DSA, SLH-DSA, LMS, XMSS, TLS.
+- An unknown algorithm exits 3.
+
+Examples:
+
+```sh
+pqc-ready catalog RSA --key-size 2048 --format json   # returns PQC001 and PQC010 findings
+pqc-ready catalog ECDSA --curve P-256
+pqc-ready catalog ML-KEM --parameter-set ML-KEM-768
+```
+
+JSON shape; absent values are omitted:
+
+```json
+{"tool":{"name":"","version":""},"query":{},
+ "entries":[{"algorithm":"","family":"","primitive":"","classification":"","citation":"",
+  "deprecatedAfter":2030,"disallowedAfter":2035,
+  "parameterRule":{"requirement":"","whenViolated":"","citation":""},
+  "findings":[{"ruleId":"","classification":"","message":"","citation":""}]}]}
+```
+
+## Remediation
+
+Each rule page has the full finding, classification and limits.
+
+| Rule | Flags | Classification | Fix | Page |
+|---|---|---|---|---|
+| PQC001 | Quantum-vulnerable asymmetric algorithm (RSA, DSA, ECDsa, ECDiffieHellman, Bouncy Castle RSA and EC generators). | `quantum-vulnerable` | Signatures: `MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87)`. Key establishment: `MLKem.GenerateKey(MLKemAlgorithm.MLKem1024)`. Where PQC is impractical today, use the CNSA 1.0 interim: RSA 3072 bits or more, P-384, SHA-384. The interim is still deprecated after 2030. | [PQC001](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC001.md) |
+| PQC002 | Certificate request over an RSA or ECDSA key. | `quantum-vulnerable` | Pass an `MLDsa` key: `new CertificateRequest("CN=service", key)`. If the CA does not issue ML-DSA certificates, use RSA 3072 bits or more, or P-384, signed with SHA-384; still deprecated after 2030. | [PQC002](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC002.md) |
+| PQC003 | EdDSA (Ed25519, Ed448) through NSec, Bouncy Castle or `Chaos.NaCl`. | `quantum-vulnerable` | Use ML-DSA (`MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87)`). There is no CNSA 1.0 EdDSA interim; where ML-DSA is impractical today, use ECDSA with P-384 and SHA-384 and plan the ML-DSA migration before 2030. | [PQC003](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC003.md) |
+| PQC004 | Explicit legacy `SslProtocols` (`Tls`, `Tls11`, `Tls12`, `Ssl3`, `Default`). | `legacy-tls` | Remove the explicit setting, or require `SslProtocols.Tls13`. `SslProtocols.None` lets the operating system choose. | [PQC004](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC004.md) |
+| PQC010 | RSA key size below 3072 bits. | `not-cnsa1` | `RSA.Create(3072)`. 3072-bit RSA is the CNSA 1.0 interim only, deprecated after 2030; the destination is ML-DSA or ML-KEM. | [PQC010](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC010.md) |
+| PQC011 | Hash below SHA-384 (SHA-1, MD5, SHA-2 below 384 bits are `not-cnsa1`; every SHA-3 use is `not-cnsa2`). | `not-cnsa1` or `not-cnsa2` | `SHA384.HashData(data)`; pass `HashAlgorithmName.SHA384` to signatures and certificate requests. | [PQC011](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC011.md) |
+| PQC012 | ECC curve other than P-384 or P-521 (ECDSA and ECDH). | `not-cnsa1` | `ECDsa.Create(ECCurve.NamedCurves.nistP384)`. P-384 is the CNSA 1.0 interim, deprecated after 2030; migrate to ML-DSA or ML-KEM. | [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md) |
+| PQC013 | AES key below 256 bits. | `not-cnsa1` | `aes.KeySize = 256`; for `AesGcm` and `AesCcm` use a 32-byte key (`RandomNumberGenerator.GetBytes(32)`). | [PQC013](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC013.md) |
+| PQC020 | Post-quantum algorithm present (`MLDsa`, `MLKem`, `SlhDsa`, `CompositeMLDsa`). | `pqc-inventory` | No fix; this is an inventory entry. The CBOM lists it regardless of severity. | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) |
+| PQC021 | ML-DSA or ML-KEM parameter set below the CNSA 2.0 set (`MLDsa44`, `MLDsa65`, `MLKem512`, `MLKem768`), and every SLH-DSA parameter set. | `pqc-below-cnsa2` or `not-cnsa2` | `MLKem.GenerateKey(MLKemAlgorithm.MLKem1024)` and `MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87)`. | [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) |
+
+To tune or suppress a rule, set `dotnet_diagnostic.PQCxxx.severity` in `.editorconfig`, or use `#pragma warning disable PQCxxx` at one site.
+
+## Limits
+
+- Static analysis sees what the code constructs. It does not see deployed certificates, runtime configuration, negotiation or native libraries; the tool's certificate and key file scan covers files in the repository.
+- It is a code-level inventory and CI gate that feeds CBOM consumers, not a full inventory.
