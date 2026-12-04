@@ -41,7 +41,7 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
         var analyzers = AnalyzerDiscovery.FromPqcReadyAnalyzers();
         var code = await new SolutionAnalyzer(analyzers)
             .AnalyzeAsync(options.TargetPath, new DiagnosticFindingFactory(repositoryRoot), cancellationToken);
-        var files = new RepositoryFileScan(new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(analyzers))).Scan(repositoryRoot);
+        var files = new RepositoryFileScan(new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(analyzers))).Scan(options.FilesDirectory, repositoryRoot);
 
         // The severity filter shapes the console, SARIF and the exit code; the CBOM and Markdown are the full inventory.
         var loadFailures = code.LoadFailures.Select(f => RepositoryPaths.Redact(repositoryRoot, f)).ToList();
@@ -57,7 +57,7 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
         var result = all with { Findings = findings };
 
         Directory.CreateDirectory(options.OutputDirectory);
-        var written = WriteOutputs(all, result.Findings, options);
+        var written = WriteOutputs(all, result.Findings, AnalyzerDiscovery.RuleTitles(analyzers), options);
 
         ConsoleSummary.Write(result, output);
         output.WriteLine();
@@ -79,7 +79,7 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
         return ExitCodes.For(findings.Select(f => f.Classification), options.FailOn, code.LoadFailures.Count > 0);
     }
 
-    private List<string> WriteOutputs(ScanResult result, IReadOnlyList<LocatedFinding> visible, ScanOptions options)
+    private List<string> WriteOutputs(ScanResult result, IReadOnlyList<LocatedFinding> visible, IReadOnlyDictionary<string, string> ruleTitles, ScanOptions options)
     {
         var now = time.GetUtcNow();
         var written = new List<string>();
@@ -89,7 +89,7 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
         written.Add(Write(options.OutputDirectory, MarkdownFile, MarkdownSummary.Render(result, DateOnly.FromDateTime(now.UtcDateTime))));
         if (options.Sarif)
         {
-            var sarif = SarifWriter.Build(visible, ToolInfo.Name, ToolInfo.Version);
+            var sarif = SarifWriter.Build(visible, ToolInfo.Name, ToolInfo.Version, ruleTitles);
             written.Add(Write(options.OutputDirectory, SarifFile, SarifWriter.Serialize(sarif)));
         }
 

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace PqcReady.Tool.Cbom;
 
-// CycloneDX 1.7 shapes; null members are not written. CbomVersionFilter removes what 1.6 rejects.
+// CycloneDX 1.7 shapes plus the refs 1.7 deprecates; null members are not written. CbomVersionFilter projects onto one version.
 
 public sealed record CbomDocument(
     string BomFormat,

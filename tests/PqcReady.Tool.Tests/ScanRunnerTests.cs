@@ -151,6 +151,29 @@ public sealed class ScanRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task File_scan_covers_the_project_directory_unless_files_root_widens_it()
+    {
+        var sibling = Path.Combine(RepositoryRoot.Find(), "samples", $"files-root-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(sibling);
+        try
+        {
+            using var key = System.Security.Cryptography.RSA.Create(2048);
+            File.WriteAllText(Path.Combine(sibling, "test.pem"), key.ExportSubjectPublicKeyInfoPem());
+            var keyRef = $"key:samples/{Path.GetFileName(sibling)}/test.pem";
+
+            await RunAsync(new ScanOptions(LegacyProject, temp.Path, FailOn: FailOn.None));
+            Assert.DoesNotContain(keyRef, File.ReadAllText(Path.Combine(temp.Path, ScanRunner.CbomFile)), StringComparison.Ordinal);
+
+            await RunAsync(new ScanOptions(LegacyProject, temp.Path, FailOn: FailOn.None, FilesRoot: Path.GetDirectoryName(sibling)));
+            Assert.Contains(keyRef, File.ReadAllText(Path.Combine(temp.Path, ScanRunner.CbomFile)), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(sibling, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Scans_a_slnx_solution()
     {
         var slnx = temp.File("Samples.slnx");

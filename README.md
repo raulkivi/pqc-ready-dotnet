@@ -63,6 +63,7 @@ Wrote scan/pqc-ready.md
 | Option | Default | Effect |
 |---|---|---|
 | `-o, --output <dir>` | current directory | Directory for `pqc-ready.cbom.json`, `pqc-ready.md` and `pqc-ready.sarif`. |
+| `--files-root <dir>` | directory of the scanned file | Scan the certificate and key files under this directory. Output paths stay relative to the git root. |
 | `--cbom-version <1.6\|1.7>` | `1.7` | CycloneDX version; `1.6` drops the 1.7-only fields. |
 | `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
 | `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. |
@@ -172,14 +173,14 @@ dotnet build -p:ErrorLog=pqc.sarif%2Cversion=2.1
     category: pqc-ready
 ```
 
-The tool writes the same format with `pqc-ready scan --sarif`.
+The tool writes the same format with `pqc-ready scan --sarif`. Result URIs are relative to `%SRCROOT%`, the root of the git work tree.
 
 ## CBOM consumers
 
-- Default output is CycloneDX 1.7 (ECMA-424, 2nd edition) with the `algorithmFamily` and `ellipticCurve` registry enums.
-- `--cbom-version 1.6` drops the 1.7-only fields for cbomkit.
+- Default output is CycloneDX 1.7 (ECMA-424, 2nd edition) with the `algorithmFamily` and `ellipticCurve` registry enums. RSA keys have no `algorithmFamily`, because the code and key files do not show the padding; certificate signatures name it in their OID.
+- Certificates and keys link their algorithms with `relatedCryptographicAssets`. `--cbom-version 1.6` drops the 1.7-only fields for cbomkit and uses `signatureAlgorithmRef`, `subjectPublicKeyRef` and `algorithmRef` instead, which 1.7 deprecates.
 - Dependency-Track ingests 1.7 since 4.14.4.
-- Every cryptographic asset carries `properties[]` entries `pqc:ruleId`, `pqc:classification`, `pqc:citation`. `pqc:deprecatedAfter` and `pqc:disallowedAfter` are present when the catalog row has dates.
+- Every cryptographic asset carries one `properties[]` group per finding, numbered from 1 in rule-id order: `pqc:finding.<n>.ruleId`, `pqc:finding.<n>.classification`, `pqc:finding.<n>.citation`. `pqc:finding.<n>.deprecatedAfter` and `pqc:finding.<n>.disallowedAfter` are present when the catalog row of that finding's algorithm has dates.
 - Findings carry `evidence.occurrences[]` with file and line.
 
 ## Use with an AI agent
