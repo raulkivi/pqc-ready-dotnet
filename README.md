@@ -172,7 +172,7 @@ dotnet build -p:ErrorLog=pqc.sarif%2Cversion=2.1
     category: pqc-ready
 ```
 
-The tool writes the same format with `pqc-ready scan --sarif`.
+The tool writes the same format with `pqc-ready scan --sarif`. Result URIs are relative to `%SRCROOT%`, the root of the git work tree.
 
 ## CBOM consumers
 

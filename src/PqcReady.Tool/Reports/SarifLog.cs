@@ -9,7 +9,10 @@ public sealed record SarifLog(
     string Version,
     IReadOnlyList<SarifRun> Runs);
 
-public sealed record SarifRun(SarifTool Tool, IReadOnlyList<SarifResult> Results);
+public sealed record SarifRun(SarifTool Tool, IReadOnlyList<SarifResult> Results, IReadOnlyDictionary<string, SarifUriBase>? OriginalUriBaseIds = null);
+
+/// <summary>An <c>originalUriBaseIds</c> entry. No <c>uri</c>: the absolute checkout path would leak the user's directory.</summary>
+public sealed record SarifUriBase(SarifMessage Description);
 
 public sealed record SarifTool(SarifDriver Driver);
 
@@ -25,6 +28,6 @@ public sealed record SarifLocation(SarifPhysicalLocation PhysicalLocation);
 
 public sealed record SarifPhysicalLocation(SarifArtifactLocation ArtifactLocation, SarifRegion? Region = null);
 
-public sealed record SarifArtifactLocation(string Uri);
+public sealed record SarifArtifactLocation(string Uri, string? UriBaseId = null);
 
 public sealed record SarifRegion(int StartLine, int? StartColumn = null);

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Reflection;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -31,5 +32,17 @@ public static class AnalyzerDiscovery
         }
 
         return severities;
+    }
+
+    /// <summary>Descriptor title per rule id, so reports name a rule the way the IDE does.</summary>
+    public static IReadOnlyDictionary<string, string> RuleTitles(IEnumerable<DiagnosticAnalyzer> analyzers)
+    {
+        var titles = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var descriptor in analyzers.SelectMany(a => a.SupportedDiagnostics))
+        {
+            titles[descriptor.Id] = descriptor.Title.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return titles;
     }
 }

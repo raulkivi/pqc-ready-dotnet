@@ -17,4 +17,14 @@ public class AnalyzerDiscoveryTests
         Assert.Equal(FindingSeverity.Warning, severities[RuleIds.PQC002]);
         Assert.Equal(FindingSeverity.Warning, severities[RuleIds.PQC004]);
     }
+
+    [Fact]
+    public void Rule_titles_are_the_descriptor_titles()
+    {
+        var titles = AnalyzerDiscovery.RuleTitles(AnalyzerDiscovery.FromPqcReadyAnalyzers());
+
+        Assert.Equal("Quantum-vulnerable asymmetric algorithm", titles[RuleIds.PQC001]);
+        Assert.Equal("Certificate request uses a quantum-vulnerable key", titles[RuleIds.PQC002]);
+        Assert.Equal("RSA modulus below 3072 bits", titles[RuleIds.PQC010]);
+    }
 }
