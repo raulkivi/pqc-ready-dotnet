@@ -181,6 +181,7 @@ public class CbomWriterTests
             properties["relatedCryptographicAssets"]!.AsArray().Select(a => (string)a!["ref"]!));
         Assert.Equal("SHA-256", (string?)properties["fingerprint"]!["alg"]);
         Assert.Contains(certificate["properties"]!.AsArray(), p => (string?)p!["name"] == "pqc:finding.1.ruleId" && (string?)p["value"] == "PQC002");
+        Assert.Contains(certificate["properties"]!.AsArray(), p => (string?)p!["value"] == "PQC011");
     }
 
     [Fact]
