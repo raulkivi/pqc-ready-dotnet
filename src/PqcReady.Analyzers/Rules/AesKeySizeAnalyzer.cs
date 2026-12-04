@@ -45,14 +45,13 @@ public sealed class AesKeySizeAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeCreation(OperationAnalysisContext context, AlgorithmApiMap map)
     {
         var creation = (IObjectCreationOperation)context.Operation;
-        if (map.Find(creation, ApiRole.KeyBytes) is not { Algorithm: { } algorithm }
-            || creation.Arguments.IsDefaultOrEmpty)
+        // By parameter name: a named argument may come after the tag size in source order.
+        if (map.Find(creation, ApiRole.KeyBytes) is not { Algorithm: { } algorithm, Parameter: { } parameter }
+            || OperationMethods.ArgumentNamed(creation, parameter) is not { } key)
         {
             return;
         }
 
-        // The key is always the first argument of AesGcm and AesCcm.
-        var key = creation.Arguments[0];
         var bytes = ConstantValues.ByteLengthOf(key.Value, map);
 
         // Only real AES sizes: any other length throws at runtime and says nothing about strength.
