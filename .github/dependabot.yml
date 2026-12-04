@@ -8,6 +8,12 @@ updates:
       roslyn:
         patterns:
           - "Microsoft.CodeAnalysis.*"
+    ignore:
+      # Runtime-aligned packages follow the .NET 10 LTS line; a new major means a new runtime.
+      - dependency-name: "System.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
