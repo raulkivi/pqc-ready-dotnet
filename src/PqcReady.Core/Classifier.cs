@@ -14,10 +14,10 @@ public static class Classifier
             return findings;
         }
 
-        if (row.Classification is { } classification)
+        if (row is { Classification: { } classification, RuleId: { } ruleId })
         {
             findings.Add(new Finding(
-                RuleIds.For(classification, row.Primitive, row.Algorithm),
+                ruleId,
                 classification,
                 row.Algorithm,
                 classification == Classification.QuantumVulnerable
@@ -29,7 +29,7 @@ public static class Classifier
         if (Catalog.ParameterRules.TryGetValue(row.Algorithm, out var rule) && rule.IsViolatedBy(use))
         {
             findings.Add(new Finding(
-                RuleIds.For(rule.WhenViolated, row.Primitive, row.Algorithm, rule),
+                rule.RuleId,
                 rule.WhenViolated,
                 row.Algorithm,
                 Messages.ForViolation(use, rule),

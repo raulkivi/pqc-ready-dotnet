@@ -22,7 +22,7 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
     internal static readonly DiagnosticDescriptor Rule = new(
         RuleIds.PQC002,
         title: "Certificate request uses a quantum-vulnerable key",
-        messageFormat: Messages.QuantumVulnerableCertificateFormat,
+        messageFormat: "{0}",
         category: "PqcReady.QuantumVulnerable",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -90,5 +90,9 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
 
     private static void Report(OperationAnalysisContext context, (Finding Finding, AlgorithmUse Use) key) =>
         context.ReportDiagnostic(DiagnosticFactory.Create(
-            Rule, context.Operation.Syntax.GetLocation(), key.Finding, key.Use, key.Finding.Algorithm));
+            Rule,
+            context.Operation.Syntax.GetLocation(),
+            key.Finding,
+            key.Use,
+            Messages.QuantumVulnerableCertificate(Core.Catalog.Find(key.Finding.Algorithm)!)));
 }

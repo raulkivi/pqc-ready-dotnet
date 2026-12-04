@@ -3,9 +3,9 @@ namespace PqcReady.Core;
 /// <summary>Builds finding text. Kept apart from classification so wording changes do not touch the logic.</summary>
 public static class Messages
 {
-    /// <summary>The PQC002 text with the key algorithm as <c>{0}</c>.</summary>
-    public const string QuantumVulnerableCertificateFormat =
-        "Certificate request uses a quantum-vulnerable key ({0}; CNSA 2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)";
+    /// <summary>The PQC002 text for the key's row; the dates come from the row, as in <see cref="QuantumVulnerable"/>.</summary>
+    public static string QuantumVulnerableCertificate(AlgorithmRow row) =>
+        $"Certificate request uses a quantum-vulnerable key ({row.Algorithm}; CNSA 2.0 not approved; {Status(row)})";
 
     /// <summary>The PQC001 and PQC003 text. The dates come from the row, so a row without IR 8547 dates never quotes them.</summary>
     public static string QuantumVulnerable(AlgorithmRow row) =>
@@ -15,7 +15,7 @@ public static class Messages
 
     public static string ForViolation(AlgorithmUse use, ParameterRule rule) => rule switch
     {
-        MinimumTlsVersion => $"TLS {use.ProtocolVersion} is below TLS 1.3 (NSA action 2; OMB M-26-15: TLS 1.3 by 2030-01-02)",
+        MinimumTlsVersion tls => $"TLS {use.ProtocolVersion} is below TLS {tls.Version}{Note(tls.Note)}",
         AllowedParameterSets sets => $"'{use.ParameterSet}' is below the CNSA 2.0 parameter set ({string.Join(", ", sets.Sets)}){Note(sets.Note)}",
         AllowedCurves curves => $"'{use.Algorithm}' with curve {use.Curve} is outside {string.Join(" and ", curves.Curves)}{Note(curves.Note)}",
         NeverApproved never => $"'{use.Algorithm}' is not listed in CNSA 2.0 ({never.Listed})",
