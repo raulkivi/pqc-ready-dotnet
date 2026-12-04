@@ -20,6 +20,13 @@ internal static class DiagnosticFactory
             DiagnosticProperties.From(finding, use).ToImmutableDictionary(),
             messageArgs);
 
+    /// <summary>A diagnostic for something the analyzer saw but cannot classify: only the classification is attached, never an algorithm.</summary>
+    internal static Diagnostic CreateUnclassified(DiagnosticDescriptor descriptor, Location location) =>
+        Diagnostic.Create(
+            descriptor,
+            location,
+            ImmutableDictionary<string, string?>.Empty.Add(DiagnosticProperties.Classification, nameof(Classification.Unknown)));
+
     /// <summary>
     /// Reports <paramref name="rule"/> at <paramref name="location"/> when the classifier gives the use that rule.
     /// The classifier, not the analyzer, decides which rule owns an algorithm or parameter.

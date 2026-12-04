@@ -1,4 +1,5 @@
 using PqcReady.Core;
+using PqcReady.Tool.Analysis;
 using PqcReady.Tool.Cbom;
 using PqcReady.Tool.Files;
 using PqcReady.Tool.Model;
@@ -20,6 +21,14 @@ internal static class SampleScan
     public static readonly AlgorithmUse MlDsa87 = new("ML-DSA", ParameterSet: "ML-DSA-87");
     public static readonly AlgorithmUse Sha256 = new("SHA-2", HashOutputBits: 256);
     public static readonly AlgorithmUse Aes128 = new("AES", KeySizeBits: 128);
+
+    /// <summary>A PQC005 finding: unknown classification, no algorithm.</summary>
+    public static LocatedFinding RuntimeName(string path, int line) =>
+        new(
+            new Finding(RuleIds.PQC005, Classification.Unknown, DiagnosticFindingFactory.UnknownAlgorithm, "Algorithm name is not a compile-time constant; the algorithm cannot be classified", new Citation(string.Empty, string.Empty, string.Empty)),
+            new AlgorithmUse(DiagnosticFindingFactory.UnknownAlgorithm),
+            FindingSeverity.Info,
+            new FindingLocation(path, line, 9));
 
     public static ScanResult Create()
     {

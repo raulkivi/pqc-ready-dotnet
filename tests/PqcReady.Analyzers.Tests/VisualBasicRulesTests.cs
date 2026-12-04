@@ -44,6 +44,12 @@ public class VisualBasicRulesTests
         Net80);
 
     [Fact]
+    public Task Pqc005_RuntimeName_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<RuntimeAlgorithmNameAnalyzer>(
+        $"{Header}Class C\n    Sub M(name As String)\n        Dim a = {{|#0:CryptoConfig.CreateFromName(name)|}}\n    End Sub\nEnd Class\n",
+        Net80,
+        new Microsoft.CodeAnalysis.Testing.DiagnosticResult(DiagnosticIds.PQC005, Microsoft.CodeAnalysis.DiagnosticSeverity.Info).WithLocation(0));
+
+    [Fact]
     public Task Pqc010_RsaCreate_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<RsaKeySizeAnalyzer>(
         Body(Header, "Dim r = RSA.Create({|#0:2048|})"),
         Net80,

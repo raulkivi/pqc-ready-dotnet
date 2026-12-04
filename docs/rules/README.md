@@ -1,4 +1,4 @@
-Last changed: 2026-12-03 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 # Rule reference
 
@@ -8,6 +8,7 @@ Last changed: 2026-12-03 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 | [PQC002](PQC002.md) | Certificate issued with a quantum-vulnerable key | quantum-vulnerable | warning | warning |
 | [PQC003](PQC003.md) | EdDSA signature algorithm | quantum-vulnerable | warning | warning |
 | [PQC004](PQC004.md) | Legacy TLS protocol version | legacy TLS | warning | warning |
+| [PQC005](PQC005.md) | Algorithm chosen by name at run time | none (inventory note) | info | warning |
 | [PQC010](PQC010.md) | RSA modulus below 3072 bits | not CNSA 1.0 | info | warning |
 | [PQC011](PQC011.md) | Hash below SHA-384 | not CNSA 1.0 (SHA-1, MD5, SHA-2); not CNSA 2.0 (SHA-3) | hidden | warning |
 | [PQC012](PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |

@@ -27,7 +27,7 @@ public sealed class ShippedMetadataTests
     public void Every_descriptor_links_to_its_own_existing_rule_page()
     {
         var descriptors = Descriptors().ToList();
-        Assert.Equal(10, descriptors.Count);
+        Assert.Equal(11, descriptors.Count);
         foreach (var d in descriptors)
         {
             Assert.Equal($"https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/{d.Id}.md", d.HelpLinkUri);

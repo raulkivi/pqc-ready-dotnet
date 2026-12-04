@@ -1,4 +1,5 @@
 using System.Globalization;
+using PqcReady.Core;
 using PqcReady.Tool.Model;
 
 namespace PqcReady.Tool.Reports;
@@ -14,7 +15,7 @@ public static class SummaryTables
 
     public static IReadOnlyList<Table> Classifications(IReadOnlyList<LocatedFinding> findings) =>
         ClassificationNames.InReportOrder
-            .Select(classification => (classification, rows: Rows(findings.Where(f => f.Classification == classification))))
+            .Select(classification => (classification, rows: Rows(findings.Where(f => f.Classification == classification && !IsRuntimeName(f)))))
             .Where(table => table.rows.Count > 0)
             .Select(table => new Table(
                 ClassificationNames.Title(table.classification),
@@ -41,6 +42,24 @@ public static class SummaryTables
     public static string CoverageLine(ScanCoverage coverage) =>
         $"Coverage: {coverage.Analyzed} projects analyzed, {coverage.Failed} failed, {coverage.Skipped} skipped, " +
         $"{coverage.UnresolvedReferences} unresolved references";
+
+    /// <summary>PQC005 names no algorithm, so it is listed by place instead of grouped by algorithm.</summary>
+    public static bool IsRuntimeName(LocatedFinding finding) => finding.RuleId == RuleIds.PQC005;
+
+    public static Table RuntimeNames(IReadOnlyList<LocatedFinding> findings) =>
+        new(
+            "Algorithms chosen at run time",
+            ["File", "Line"],
+            findings
+                .Where(IsRuntimeName)
+                .OrderBy(f => f.Location.Path, StringComparer.Ordinal)
+                .ThenBy(f => f.Location.Line)
+                .Select(f => (IReadOnlyList<string>)
+                [
+                    f.Location.Path,
+                    f.Location.Line?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                ])
+                .ToList());
 
     public static Table Certificates(IReadOnlyList<CertificateRecord> certificates, IReadOnlyList<LocatedFinding> findings) =>
         new(

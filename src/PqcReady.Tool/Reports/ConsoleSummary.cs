@@ -9,7 +9,8 @@ public static class ConsoleSummary
     {
         output.WriteLine($"pqc-ready: {result.TargetName}");
         var classifications = SummaryTables.Classifications(result.Findings);
-        if (classifications.Count == 0)
+        var runtimeNames = SummaryTables.RuntimeNames(result.Findings);
+        if (classifications.Count == 0 && runtimeNames.Rows.Count == 0)
         {
             output.WriteLine();
             output.WriteLine("No findings.");
@@ -22,6 +23,11 @@ public static class ConsoleSummary
 
         ConsoleTable.Write(SummaryTables.Certificates(result.Certificates, result.Findings), output);
         ConsoleTable.Write(SummaryTables.Keys(result.Keys, result.Findings), output);
+
+        if (runtimeNames.Rows.Count > 0)
+        {
+            ConsoleTable.Write(runtimeNames, output);
+        }
 
         output.WriteLine();
         output.WriteLine(SummaryTables.CoverageLine(result.Coverage));

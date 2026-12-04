@@ -1,4 +1,5 @@
 using PqcReady.Tool.Model;
+using PqcReady.Tool.Reports;
 
 namespace PqcReady.Tool.Cbom;
 
@@ -57,7 +58,8 @@ public static class AlgorithmComponentSet
 
     private static IEnumerable<Occurrence> Collect(ScanResult result)
     {
-        foreach (var finding in result.Findings)
+        // A run-time name has no algorithm, so it is not a component; the Markdown and SARIF reports carry it.
+        foreach (var finding in result.Findings.Where(f => !SummaryTables.IsRuntimeName(f)))
         {
             yield return new(AlgorithmAsset.From(finding.Use), finding.Location, finding);
         }

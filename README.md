@@ -143,6 +143,7 @@ Anthropic published lattice papers on 2026-11-30 describing a quantum algorithm 
 | [PQC002](docs/rules/PQC002.md) | Certificate issued with a quantum-vulnerable key | quantum-vulnerable | warning | warning |
 | [PQC003](docs/rules/PQC003.md) | EdDSA signature algorithm | quantum-vulnerable | warning | warning |
 | [PQC004](docs/rules/PQC004.md) | Legacy TLS protocol version | legacy TLS | warning | warning |
+| [PQC005](docs/rules/PQC005.md) | Algorithm chosen by name at run time | none (inventory note) | info | warning |
 | [PQC010](docs/rules/PQC010.md) | RSA modulus below 3072 bits | not CNSA 1.0 | info | warning |
 | [PQC011](docs/rules/PQC011.md) | Hash below SHA-384 | not CNSA 1.0 | hidden | warning |
 | [PQC012](docs/rules/PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |
@@ -226,7 +227,6 @@ The `pqc-ready` tool loads projects with the .NET SDK's MSBuild, so it scans SDK
   - The tool scans the Debug configuration only, so code under `#if !DEBUG` is not seen.
   - `new CertificateRequest(..., PublicKey, ...)` is not flagged.
   - Bouncy Castle `GeneratorUtilities.GetKeyPairGenerator("RSA")`, digests and ML-KEM are not flagged.
-  - `CryptoConfig.CreateFromName("RSA")` is not flagged.
   - A parameter set held in a local (`var a = MLKemAlgorithm.MLKem512; MLKem.GenerateKey(a)`) skips PQC021.
 
 ## How it compares

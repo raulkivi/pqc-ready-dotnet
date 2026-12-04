@@ -24,6 +24,11 @@ internal static class KeyFactoryUses
             var use = KeyParameters.OfCreation(factory, context.Operation, map);
             DiagnosticFactory.ReportIfClassified(context, rule, use, context.Operation.Syntax);
         }
+        else if (NamedAlgorithm.Find(context.Operation, map)?.Use is { } named)
+        {
+            // The classifier gives a hash name to PQC011, so only an asymmetric name reports here.
+            DiagnosticFactory.ReportIfClassified(context, rule, named, context.Operation.Syntax);
+        }
         else
         {
             // A composite parameter set embeds a classical key, reported at the set.

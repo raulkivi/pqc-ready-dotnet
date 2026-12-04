@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - VB.NET support: every rule analyzes Visual Basic, `pqc-ready scan` accepts `.vbproj` and analyzes Visual Basic projects in a solution, and the analyzer package ships under `analyzers/dotnet` so Visual Basic projects load it.
 - Scan coverage in every output: a `## Coverage` table in `pqc-ready.md`, a `Coverage:` line and a `Scan is partial` notice on the console, and `pqc-ready:coverage:*` entries in the CBOM `metadata.properties`. Projects in an unsupported language are listed as skipped instead of silently dropped, and projects with unresolved references (CS0246, CS0234, CS0012, CS0400, CS0103, or a missing metadata reference file) are counted. stderr warns about each skipped project and each project with unresolved references.
 - `--fail-on-partial` exits with 2 when coverage is partial. Exit code 2 now reads "the scan is incomplete".
+- A constant algorithm name now gives the finding the typed API gives: `CryptoConfig.CreateFromName("RSA")`, `AsymmetricAlgorithm.Create("RSA")`, `HashAlgorithm.Create("SHA1")` and `new HashAlgorithmName("SHA256")` in a signature or `CertificateRequest` call. Names, type full names and OIDs of RSA, DSA, ECDSA, ECDH, MD5, SHA-1 and SHA-2 resolve to PQC001 or PQC011 with the same message.
+- PQC005 (info; warning in `cnsa2-strict`) flags those factories when the name is not a compile-time constant. The scan lists it in SARIF and in the Markdown section "Algorithms chosen at run time"; it is not a CBOM component.
 
 ## [0.1.0-alpha.1] - 2026-12-04
 

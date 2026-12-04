@@ -93,4 +93,16 @@ public class SarifWriterTests
     [InlineData(FindingSeverity.Hidden, "none")]
     public void Level_follows_severity(FindingSeverity severity, string level) =>
         Assert.Equal(level, SarifWriter.Level(severity));
+
+    [Fact]
+    public void A_run_time_algorithm_name_is_a_note_with_its_rule_and_location()
+    {
+        var log = SarifWriter.Build([SampleScan.RuntimeName("src/App/Program.cs", 30)], "pqc-ready", "0.1.0-test", Titles);
+
+        var result = Assert.Single(log.Runs[0].Results);
+        Assert.Equal(RuleIds.PQC005, result.RuleId);
+        Assert.Equal("note", result.Level);
+        Assert.Equal(30, Assert.Single(result.Locations).PhysicalLocation.Region!.StartLine);
+        Assert.Equal("Algorithm chosen by name at run time", Assert.Single(log.Runs[0].Tool.Driver.Rules).ShortDescription.Text);
+    }
 }

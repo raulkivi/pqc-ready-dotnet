@@ -136,4 +136,31 @@ public class MarkdownSummaryTests
         Assert.Contains("Key files" + Environment.NewLine + "  None found.", text, StringComparison.Ordinal);
         Assert.DoesNotContain("|", text, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Lists_run_time_algorithm_names_by_file_and_line_outside_the_classification_tables()
+    {
+        var result = SmallScan() with { Findings = [.. SmallScan().Findings, SampleScan.RuntimeName("src/App/Z.cs", 7), SampleScan.RuntimeName("src/App/A.cs", 30), SampleScan.RuntimeName("src/App/A.cs", 3)] };
+        var markdown = MarkdownSummary.Render(result, new DateOnly(2026, 12, 3));
+
+        Assert.Contains(
+            "## Algorithms chosen at run time\n\n| File | Line |\n|---|---|\n| src/App/A.cs | 3 |\n| src/App/A.cs | 30 |\n| src/App/Z.cs | 7 |\n",
+            markdown,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("Unclassified", markdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("PQC005", markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Omits_the_run_time_section_when_there_are_none() =>
+        Assert.DoesNotContain("run time", MarkdownSummary.Render(SmallScan(), new DateOnly(2026, 12, 3)), StringComparison.Ordinal);
+
+    [Fact]
+    public void Run_time_names_alone_are_not_reported_as_no_findings()
+    {
+        var result = new ScanResult("App", [SampleScan.RuntimeName("src/App/A.cs", 3)], [], [], [], ScanCoverage.Empty);
+        var markdown = MarkdownSummary.Render(result, new DateOnly(2026, 12, 3));
+        Assert.DoesNotContain("## Findings", markdown, StringComparison.Ordinal);
+        Assert.Contains("| src/App/A.cs | 3 |", markdown, StringComparison.Ordinal);
+    }
 }
