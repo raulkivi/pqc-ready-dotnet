@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `--fail-on-partial` exits with 2 when coverage is partial. Exit code 2 now reads "the scan is incomplete".
 - A constant algorithm name now gives the finding the typed API gives: `CryptoConfig.CreateFromName("RSA")`, `AsymmetricAlgorithm.Create("RSA")`, `HashAlgorithm.Create("SHA1")` and `new HashAlgorithmName("SHA256")` in a signature or `CertificateRequest` call. Names, type full names and OIDs of RSA, DSA, ECDSA, ECDH, MD5, SHA-1 and SHA-2 resolve to PQC001 or PQC011 with the same message.
 - PQC005 (info; warning in `cnsa2-strict`) flags those factories when the name is not a compile-time constant. The scan lists it in SARIF and in the Markdown section "Algorithms chosen at run time"; it is not a CBOM component.
+- `pqc-ready scan <directory> --from-sources` scans old-style .NET Framework projects that the SDK's MSBuild cannot load. It compiles the directory's `*.cs` and `*.vb` files against the `Microsoft.NETFramework.ReferenceAssemblies` package of `--framework` (`net462`, `net472`, `net48` or `net481`; default `net48`). The package comes from the NuGet global packages folder, else the tool's cache, else a download from nuget.org. `--reference` adds a `.dll` or a directory of them for third-party libraries. When the reference assemblies are not available, the scan exits with 2.
 
 ## [0.1.0-alpha.1] - 2026-12-04
 

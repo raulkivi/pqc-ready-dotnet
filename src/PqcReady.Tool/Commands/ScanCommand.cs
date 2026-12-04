@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.CommandLine.Parsing;
 using PqcReady.Tool.Model;
 
 namespace PqcReady.Tool.Commands;
@@ -21,9 +22,9 @@ public sealed class ScanCommand
         ["1.6"] = CbomVersion.V1_6,
     };
 
-    private readonly Argument<FileInfo> target = new("path")
+    private readonly Argument<string> target = new("path")
     {
-        Description = "The .sln, .slnx, .csproj or .vbproj to scan.",
+        Description = "The .sln, .slnx, .csproj or .vbproj to scan; with --from-sources, the directory.",
     };
 
     private readonly Option<DirectoryInfo> output = new("--output", "-o")
@@ -33,7 +34,7 @@ public sealed class ScanCommand
 
     private readonly Option<DirectoryInfo> filesRoot = new("--files-root")
     {
-        Description = "Directory whose certificate and key files are scanned. Default: the directory of the scanned file.",
+        Description = "Directory whose certificate and key files are scanned. Default: the directory of the scanned file, or the scanned directory.",
     };
 
     private readonly Option<string> cbomVersion = new("--cbom-version")
@@ -68,25 +69,33 @@ public sealed class ScanCommand
         Description = "Print the stack trace of an internal error.",
     };
 
+    private readonly Option<bool> fromSources = new("--from-sources")
+    {
+        Description = "Compile the *.cs and *.vb files under the directory against .NET Framework reference assemblies, without MSBuild, "
+            + "for old-style projects the .NET SDK cannot load.",
+    };
+
+    private readonly Option<string> framework = new("--framework")
+    {
+        Description = "With --from-sources: the .NET Framework version to compile against.",
+        DefaultValueFactory = _ => NetFrameworkTarget.Default.Moniker,
+    };
+
+    private readonly Option<string[]> reference = new("--reference")
+    {
+        Description = "With --from-sources: a .dll, or a directory whose .dll files are referenced, such as a library folder under packages/. Repeatable.",
+    };
+
     public ScanCommand(Func<ScanOptions, CancellationToken, Task<int>> handler)
     {
-        target.Validators.Add(result =>
-        {
-            var file = result.GetValueOrDefault<FileInfo>();
-            if (file is null || !file.Exists)
-            {
-                result.AddError($"File not found: {file?.FullName}");
-            }
-            else if (file.Extension is not (".sln" or ".slnx" or ".csproj" or ".vbproj"))
-            {
-                result.AddError($"Expected a .sln, .slnx, .csproj or .vbproj file: {file.FullName}");
-            }
-        });
         filesRoot.AcceptExistingOnly();
         cbomVersion.AcceptOnlyFromAmong([.. CbomVersions.Keys]);
         failOn.AcceptOnlyFromAmong([.. FailOnValues.Keys]);
+        framework.AcceptOnlyFromAmong([.. NetFrameworkTarget.All.Select(t => t.Moniker)]);
+        reference.Validators.Add(ValidateReferences);
 
-        Command = new Command("scan", "Scan a solution or project, and the certificate and key files in its directory (see --files-root).\n\n"
+        Command = new Command("scan", "Scan a solution or project, and the certificate and key files in its directory (see --files-root). "
+            + "With --from-sources, scan a directory of .NET Framework sources instead.\n\n"
             + "Exit codes:\n"
             + "  0  nothing at or above --fail-on\n"
             + "  1  findings at or above --fail-on\n"
@@ -94,8 +103,9 @@ public sealed class ScanCommand
             + "  3  usage error\n"
             + "  4  internal error")
         {
-            target, output, filesRoot, cbomVersion, sarif, failOn, includeHidden, failOnPartial, verbose,
+            target, output, filesRoot, cbomVersion, sarif, failOn, includeHidden, failOnPartial, verbose, fromSources, framework, reference,
         };
+        Command.Validators.Add(ValidateTarget);
         Command.SetAction((parseResult, cancellationToken) => handler(Bind(parseResult), cancellationToken));
     }
 
@@ -104,7 +114,7 @@ public sealed class ScanCommand
     // Defaults that depend on the machine are resolved here, not in DefaultValueFactory, so help shows no local path.
     public ScanOptions Bind(ParseResult parseResult) =>
         new(
-            parseResult.GetRequiredValue(target).FullName,
+            TargetPath(parseResult.GetRequiredValue(target)),
             (parseResult.GetValue(output) ?? new DirectoryInfo(Directory.GetCurrentDirectory())).FullName,
             CbomVersions[parseResult.GetRequiredValue(cbomVersion)],
             parseResult.GetValue(sarif),
@@ -112,5 +122,70 @@ public sealed class ScanCommand
             parseResult.GetValue(includeHidden),
             parseResult.GetValue(verbose),
             parseResult.GetValue(filesRoot)?.FullName,
-            parseResult.GetValue(failOnPartial));
+            parseResult.GetValue(failOnPartial),
+            parseResult.GetValue(fromSources)
+                ? new SourcesOptions(
+                    NetFrameworkTarget.Find(parseResult.GetRequiredValue(framework)),
+                    [.. (parseResult.GetValue(reference) ?? []).Select(Path.GetFullPath)])
+                : null);
+
+    // A trailing separator would make the directory's name empty.
+    private static string TargetPath(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+
+    private void ValidateTarget(CommandResult result)
+    {
+        if (result.GetValue(target) is not { Length: > 0 } path)
+        {
+            return;
+        }
+
+        var full = Path.GetFullPath(path);
+        if (result.GetValue(fromSources))
+        {
+            if (!Directory.Exists(full))
+            {
+                result.AddError($"Directory not found: {full}");
+            }
+
+            return;
+        }
+
+        if (result.GetResult(framework) is { Implicit: false } || result.GetResult(reference) is not null)
+        {
+            result.AddError("--framework and --reference need --from-sources.");
+        }
+
+        if (Directory.Exists(full))
+        {
+            result.AddError($"Expected a .sln, .slnx, .csproj or .vbproj file; add --from-sources to scan a directory of sources: {full}");
+        }
+        else if (!File.Exists(full))
+        {
+            result.AddError($"File not found: {full}");
+        }
+        else if (Path.GetExtension(full) is not (".sln" or ".slnx" or ".csproj" or ".vbproj"))
+        {
+            result.AddError($"Expected a .sln, .slnx, .csproj or .vbproj file: {full}");
+        }
+    }
+
+    private static void ValidateReferences(OptionResult result)
+    {
+        foreach (var path in (result.GetValueOrDefault<string[]>() ?? []).Select(Path.GetFullPath))
+        {
+            if (Directory.Exists(path))
+            {
+                continue;
+            }
+
+            if (!File.Exists(path))
+            {
+                result.AddError($"Reference not found: {path}");
+            }
+            else if (!path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            {
+                result.AddError($"Expected a .dll file or a directory: {path}");
+            }
+        }
+    }
 }

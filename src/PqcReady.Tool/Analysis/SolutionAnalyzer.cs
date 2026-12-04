@@ -10,10 +10,8 @@ namespace PqcReady.Tool.Analysis;
 /// Loads a solution or project with MSBuildWorkspace and runs the given analyzers on every C# and Visual Basic project.
 /// Call <see cref="MsBuildRegistration.EnsureRegistered"/> before the first use.
 /// </summary>
-public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers)
+public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers) : ICodeAnalyzer
 {
-    private const string AnalyzerExceptionId = "AD0001";
-
     public async Task<CodeAnalysisResult> AnalyzeAsync(string path, DiagnosticFindingFactory factory, CancellationToken cancellationToken)
     {
         var failures = new List<string>();
@@ -41,6 +39,7 @@ public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzer
             return new CodeAnalysisResult([], failures, warnings, coverage.Build());
         }
 
+        var projectAnalyzer = new ProjectAnalyzer(analyzers, factory);
         var findings = new List<LocatedFinding>();
         foreach (var project in projects)
         {
@@ -50,27 +49,16 @@ public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzer
                 continue;
             }
 
-            var compilation = await project.GetCompilationAsync(cancellationToken);
-            if (compilation is null)
+            if (await projectAnalyzer.AnalyzeAsync(project, cancellationToken) is not { } analysis)
             {
                 failures.Add($"{project.Name}: no compilation");
                 coverage.Failed("no compilation", project.FilePath ?? project.Name);
                 continue;
             }
 
-            coverage.Analyzed(project, UnresolvedReferences.Find(project, compilation));
-
-            foreach (var diagnostic in await AnalyzeAsync(project, compilation, cancellationToken))
-            {
-                if (diagnostic.Id == AnalyzerExceptionId)
-                {
-                    warnings.Add($"{project.Name}: {diagnostic.GetMessage()}");
-                }
-                else if (factory.Create(diagnostic) is { } finding)
-                {
-                    findings.Add(finding);
-                }
-            }
+            coverage.Analyzed(project, analysis.Unresolved);
+            findings.AddRange(analysis.Findings);
+            warnings.AddRange(analysis.Warnings);
         }
 
         // A multi-targeted project appears once per target framework with the same source lines.
@@ -82,16 +70,4 @@ public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzer
         path.EndsWith(".sln", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase)
             ? (await workspace.OpenSolutionAsync(path, cancellationToken: cancellationToken)).Projects.ToList()
             : [await workspace.OpenProjectAsync(path, cancellationToken: cancellationToken)];
-
-    private async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(Project project, Compilation compilation, CancellationToken cancellationToken)
-    {
-        // Suppressed diagnostics are kept so --include-hidden can show them; hidden ones are reported by default.
-        var options = new CompilationWithAnalyzersOptions(
-            project.AnalyzerOptions,
-            onAnalyzerException: null,
-            concurrentAnalysis: true,
-            logAnalyzerExecutionTime: false,
-            reportSuppressedDiagnostics: true);
-        return await compilation.WithAnalyzers(analyzers, options).GetAnalyzerDiagnosticsAsync(cancellationToken);
-    }
 }

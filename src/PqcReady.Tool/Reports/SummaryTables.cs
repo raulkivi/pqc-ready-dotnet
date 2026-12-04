@@ -23,20 +23,24 @@ public static class SummaryTables
                 table.rows))
             .ToList();
 
-    public static Table Coverage(ScanCoverage coverage) =>
-        new(
+    public static Table Coverage(ScanCoverage coverage)
+    {
+        // A directory scanned from sources has one entry per language under the same path.
+        var shared = coverage.Projects.GroupBy(p => p.Path, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
+        return new(
             "Coverage",
             ["Project", "Status", "Source files", "Unresolved references", "Note"],
             coverage.Projects
                 .Select(p => (IReadOnlyList<string>)
                 [
-                    p.Path,
+                    shared.Contains(p.Path) ? $"{p.Path} ({p.Language})" : p.Path,
                     p.Status.ToString().ToLowerInvariant(),
                     p.SourceFiles.ToString(CultureInfo.InvariantCulture),
                     p.UnresolvedReferences.ToString(CultureInfo.InvariantCulture),
                     p.Note ?? string.Empty,
                 ])
                 .ToList());
+    }
 
     /// <summary>The one-line console form of <see cref="Coverage"/>.</summary>
     public static string CoverageLine(ScanCoverage coverage) =>

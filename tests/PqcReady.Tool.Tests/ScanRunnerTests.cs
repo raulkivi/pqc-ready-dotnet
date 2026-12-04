@@ -277,4 +277,30 @@ public sealed class ScanRunnerTests : IDisposable
         var validation16 = SchemaValidator.Validate("bom-1.6.schema.json", File.ReadAllText(Path.Combine(output, ScanRunner.CbomFile)));
         Assert.True(validation16.IsValid, SchemaValidator.Errors(validation16));
     }
+
+    [Fact]
+    public async Task Writes_schema_valid_outputs_from_the_sources_of_a_framework_directory()
+    {
+        var directory = Path.Combine(RepositoryRoot.Find(), "samples", "NetFramework");
+        var sources = new SourcesOptions(NetFrameworkTarget.Default, []);
+
+        var (exitCode, output, error) = await RunWithErrorAsync(
+            new ScanOptions(directory, temp.Path, CbomVersion.V1_7, Sarif: true, FailOn.None, IncludeHidden: true, FailOnPartial: true, Sources: sources));
+
+        Assert.True(exitCode == ExitCodes.Success, error);
+        Assert.Contains("Coverage: 1 projects analyzed, 0 failed, 0 skipped, 0 unresolved references", output, StringComparison.Ordinal);
+        var cbom = File.ReadAllText(Path.Combine(temp.Path, ScanRunner.CbomFile));
+        var cbomResult = SchemaValidator.Validate("bom-1.7.schema.json", cbom);
+        Assert.True(cbomResult.IsValid, SchemaValidator.Errors(cbomResult));
+        Assert.Contains("algorithm:RSA-1024", cbom, StringComparison.Ordinal);
+        var markdown = File.ReadAllText(Path.Combine(temp.Path, ScanRunner.MarkdownFile));
+        Assert.StartsWith("# PQC readiness: NetFramework", markdown, StringComparison.Ordinal);
+        Assert.Contains("| samples/NetFramework | analyzed | 1 | 0 |", markdown, StringComparison.Ordinal);
+        var sarif = File.ReadAllText(Path.Combine(temp.Path, ScanRunner.SarifFile));
+        var sarifResult = SchemaValidator.ValidateSarif(sarif);
+        Assert.True(sarifResult.IsValid, SchemaValidator.Errors(sarifResult));
+        Assert.Contains(
+            SarifWriter.Deserialize(sarif).Runs[0].Results,
+            r => r.RuleId == "PQC004" && r.Locations[0].PhysicalLocation.ArtifactLocation.Uri == "samples/NetFramework/Legacy48.cs");
+    }
 }
