@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Analyzers.Catalog;
 using PqcReady.Core;
 
@@ -25,38 +24,7 @@ public sealed class PqcAlgorithmInventoryAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterCompilationStartAction(start =>
-        {
-            var map = AlgorithmApiMap.PostQuantum(start.Compilation);
-            start.RegisterOperationAction(operation => Analyze(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
-        });
-    }
-
-    private static void Analyze(OperationAnalysisContext context, ResolvedApiMap map)
-    {
-        var target = OperationMethods.TargetOf(context.Operation);
-        var algorithm = target is null ? null : map.Match(target);
-        var use = algorithm is null ? null : new AlgorithmUse(algorithm);
-        var finding = use is null ? null : FindingLookup.For(use, Rule.Id);
-        if (finding is not null && use is not null)
-        {
-            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, context.Operation.Syntax.GetLocation(), finding, WithParameterSet(use, context.Operation), finding.Message));
-        }
-    }
-
-    // The set is only structured data for the CBOM; the message and the finding stay about the algorithm.
-    private static AlgorithmUse WithParameterSet(AlgorithmUse use, IOperation operation)
-    {
-        foreach (var argument in OperationMethods.ArgumentsOf(operation))
-        {
-            if (argument.Value is IPropertyReferenceOperation reference
-                && PqcParameterSets.Of(reference.Property) is var (algorithm, set)
-                && algorithm == use.Algorithm)
-            {
-                return use with { ParameterSet = set };
-            }
-        }
-
-        return use;
+        // The parameter set is only structured data for the CBOM; the message stays about the algorithm.
+        KeyFactoryUses.Register(context, Rule, OperationKind.Invocation, OperationKind.ObjectCreation);
     }
 }

@@ -1,0 +1,125 @@
+using PqcReady.Core;
+
+namespace PqcReady.Analyzers.Catalog;
+
+/// <summary>How code reaches the member a row describes.</summary>
+internal enum ApiAccess
+{
+    /// <summary>Any constructor of the type.</summary>
+    Constructor,
+
+    /// <summary>A static method named <see cref="ApiRow.Member"/>.</summary>
+    StaticMethod,
+
+    /// <summary>Any constructor or static method of the type.</summary>
+    Factory,
+
+    /// <summary>A static property named <see cref="ApiRow.Member"/>; any static property when the member is null.</summary>
+    StaticProperty,
+
+    /// <summary>An instance method named <see cref="ApiRow.Member"/>, called on the type or a derived type.</summary>
+    InstanceMethod,
+
+    /// <summary>An instance property named <see cref="ApiRow.Member"/>, read or set on the type or a derived type.</summary>
+    InstanceProperty,
+
+    /// <summary>A field named <see cref="ApiRow.Member"/>, including an enum member.</summary>
+    Field,
+
+    /// <summary>A value whose type is the type or derives from it.</summary>
+    Type,
+}
+
+/// <summary>What a matched API means to the rules.</summary>
+internal enum ApiRole
+{
+    /// <summary>Creates a key or an algorithm instance; PQC001, PQC003 and PQC020 report it.</summary>
+    KeyFactory,
+
+    /// <summary>Carries a key size in bits without creating a key: the <see cref="ApiRow.Parameter"/> argument or the assigned value.</summary>
+    KeyBits,
+
+    /// <summary>Carries key material whose length in bytes is the key size: the <see cref="ApiRow.Parameter"/> argument or the assigned value.</summary>
+    KeyBytes,
+
+    /// <summary>Returns a new byte array as long as its <see cref="ApiRow.Parameter"/> argument.</summary>
+    SizedBytes,
+
+    /// <summary>Takes a curve: an <c>ECCurve</c> argument, or the curve name in the <see cref="ApiRow.Parameter"/> argument.</summary>
+    CurveConsumer,
+
+    /// <summary>Names a curve: by the member's own name, or by the <see cref="ApiRow.Parameter"/> argument (name or OID).</summary>
+    CurveName,
+
+    /// <summary>A static method or constructor of a hash type; <see cref="ApiRow.Uses"/> holds the hash.</summary>
+    HashFactory,
+
+    /// <summary>A <c>HashAlgorithmName</c> property; <see cref="ApiRow.Uses"/> holds the hash.</summary>
+    HashName,
+
+    /// <summary>Signs, verifies or requests a certificate with a <c>HashAlgorithmName</c> argument.</summary>
+    HashConsumer,
+
+    /// <summary>A protocol enum member; <see cref="ApiRow.Uses"/> holds the version the classifier compares, <see cref="ApiRow.Label"/> the name shown.</summary>
+    ProtocolVersion,
+
+    /// <summary>A post-quantum parameter set; <see cref="ApiRow.Uses"/> holds one use per component, <see cref="ApiRow.Label"/> the set's name.</summary>
+    ParameterSet,
+
+    /// <summary>Builds a certificate request from a key argument.</summary>
+    CertificateRequest,
+
+    /// <summary>A key type that stays quantum-vulnerable in a certificate.</summary>
+    CertificateKey,
+}
+
+/// <summary>
+/// One API the analyzers know: the type (metadata name), how the member is reached, what it means, and where its
+/// parameter comes from. Data only: a new API is a new row in <see cref="ApiCatalog"/>.
+/// </summary>
+internal sealed class ApiRow
+{
+    internal ApiRow(
+        string type,
+        ApiAccess access,
+        string? member,
+        ApiRole role,
+        string? algorithm = null,
+        string? parameter = null,
+        int? defaultKeySizeBits = null,
+        string? label = null,
+        params AlgorithmUse[] uses)
+    {
+        Type = type;
+        Access = access;
+        Member = member;
+        Role = role;
+        Algorithm = algorithm;
+        Parameter = parameter;
+        DefaultKeySizeBits = defaultKeySizeBits;
+        Label = label;
+        Uses = uses;
+    }
+
+    internal string Type { get; }
+
+    internal ApiAccess Access { get; }
+
+    internal string? Member { get; }
+
+    internal ApiRole Role { get; }
+
+    /// <summary>The catalog algorithm; null when the value decides it (hash consumers, curve names).</summary>
+    internal string? Algorithm { get; }
+
+    /// <summary>The parameter whose argument carries the value; null when the role reads its value elsewhere.</summary>
+    internal string? Parameter { get; }
+
+    /// <summary>The key size a parameterless creation gets when the code never sets one.</summary>
+    internal int? DefaultKeySizeBits { get; }
+
+    internal string? Label { get; }
+
+    /// <summary>The fixed uses the API implies: a hash, a protocol version, the components of a parameter set.</summary>
+    internal IReadOnlyList<AlgorithmUse> Uses { get; }
+}

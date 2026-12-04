@@ -10,15 +10,6 @@ namespace PqcReady.Analyzers.Rules;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
 {
-    private const string RequestType = "System.Security.Cryptography.X509Certificates.CertificateRequest";
-
-    /// <summary>Key base types that stay quantum-vulnerable. Derived types (<c>RSACng</c>) match through <c>BaseType</c>.</summary>
-    private static readonly (string MetadataName, string Algorithm)[] KeyTypes =
-    {
-        ("System.Security.Cryptography.RSA", "RSA"),
-        ("System.Security.Cryptography.ECDsa", "ECDSA"),
-    };
-
     internal static readonly DiagnosticDescriptor Rule = new(
         RuleIds.PQC002,
         title: "Certificate request uses a quantum-vulnerable key",
@@ -36,53 +27,43 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         // Only the constructor: a later CreateSelfSigned on the same request is the same certificate, and on a
         // parameter, field or property the request's key is not visible, or was already reported where it was built.
-        context.RegisterOperationAction(AnalyzeCreation, OperationKind.ObjectCreation);
+        context.RegisterCompilationStartAction(start =>
+        {
+            var map = AlgorithmApiMap.For(start.Compilation);
+            start.RegisterOperationAction(operation => AnalyzeCreation(operation, map), OperationKind.ObjectCreation);
+        });
     }
 
-    private static void AnalyzeCreation(OperationAnalysisContext context)
+    private static void AnalyzeCreation(OperationAnalysisContext context, AlgorithmApiMap map)
     {
         var creation = (IObjectCreationOperation)context.Operation;
-        var keyFinding = KeyFindingOf(context.Compilation, creation);
-        if (keyFinding is not null)
+        if (map.Find(creation, ApiRole.CertificateRequest) is null)
         {
-            Report(context, keyFinding.Value);
-        }
-    }
-
-    private static (Finding Finding, AlgorithmUse Use)? KeyFindingOf(Compilation compilation, IObjectCreationOperation creation)
-    {
-        var requestType = compilation.GetTypeByMetadataName(RequestType);
-        if (requestType is null || !SymbolEqualityComparer.Default.Equals(creation.Constructor?.ContainingType, requestType))
-        {
-            return null;
+            return;
         }
 
         foreach (var argument in creation.Arguments)
         {
-            for (var type = OperationMethods.Unwrap(argument.Value)?.Type ?? argument.Parameter?.Type; type is not null; type = type.BaseType)
+            var type = OperationMethods.Unwrap(argument.Value)?.Type ?? argument.Parameter?.Type;
+            if (map.FindType(type, ApiRole.CertificateKey) is { Algorithm: { } algorithm })
             {
-                foreach (var (metadataName, algorithm) in KeyTypes)
-                {
-                    if (type.ToDisplayString() == metadataName)
-                    {
-                        return FindingFor(algorithm) is { } finding ? (finding, KeyParameters.OfKey(algorithm, argument.Value)) : null;
-                    }
-                }
+                Report(context, algorithm, KeyParameters.OfKey(algorithm, argument.Value, map));
+                return;
             }
         }
-
-        return null;
     }
 
-    // Names come from the classifier so the text matches PQC001 for the same algorithm.
-    private static Finding? FindingFor(string algorithm) =>
-        Classifier.Classify(new AlgorithmUse(algorithm)).FirstOrDefault(f => f.RuleId == RuleIds.PQC001);
-
-    private static void Report(OperationAnalysisContext context, (Finding Finding, AlgorithmUse Use) key) =>
-        context.ReportDiagnostic(DiagnosticFactory.Create(
-            Rule,
-            context.Operation.Syntax.GetLocation(),
-            key.Finding,
-            key.Use,
-            Messages.QuantumVulnerableCertificate(Core.Catalog.Find(key.Finding.Algorithm)!)));
+    // The finding is the classifier's PQC001 for the key, so the citation and dates match PQC001 for the same algorithm.
+    private static void Report(OperationAnalysisContext context, string algorithm, AlgorithmUse use)
+    {
+        if (FindingLookup.For(new AlgorithmUse(algorithm), RuleIds.PQC001) is { } finding)
+        {
+            context.ReportDiagnostic(DiagnosticFactory.Create(
+                Rule,
+                context.Operation.Syntax.GetLocation(),
+                finding,
+                use,
+                Messages.QuantumVulnerableCertificate(Core.Catalog.Find(algorithm)!)));
+        }
+    }
 }

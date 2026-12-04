@@ -10,9 +10,6 @@ namespace PqcReady.Analyzers.Rules;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RsaKeySizeAnalyzer : DiagnosticAnalyzer
 {
-    private const string RsaType = "System.Security.Cryptography.RSA";
-    private const string DsaType = "System.Security.Cryptography.DSA";
-
     internal static readonly DiagnosticDescriptor Rule = new(
         RuleIds.PQC010,
         title: "RSA modulus below 3072 bits",
@@ -30,57 +27,40 @@ public sealed class RsaKeySizeAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(start =>
         {
-            var map = AlgorithmApiMap.KeySized(start.Compilation);
+            var map = AlgorithmApiMap.For(start.Compilation);
             start.RegisterOperationAction(operation => AnalyzeApi(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
+            start.RegisterOperationAction(operation => AnalyzeAssignment(operation, map), OperationKind.SimpleAssignment);
         });
-        context.RegisterOperationAction(AnalyzeAssignment, OperationKind.SimpleAssignment);
     }
 
-    private static void AnalyzeApi(OperationAnalysisContext context, ResolvedApiMap map)
+    private static void AnalyzeApi(OperationAnalysisContext context, AlgorithmApiMap map)
     {
-        var target = OperationMethods.TargetOf(context.Operation);
-        var algorithm = target is null ? null : map.Match(target);
-        if (algorithm is null)
+        var operation = context.Operation;
+        var row = map.RowsFor(operation).FirstOrDefault(r => r.Role is ApiRole.KeyFactory or ApiRole.KeyBits);
+        if (row?.Algorithm is not { } algorithm)
         {
             return;
         }
 
-        if (OperationMethods.KeySizeArgument(context.Operation) is var (argument, bits))
+        if (OperationMethods.KeySizeArgument(operation, row.Parameter) is var (argument, bits))
         {
-            Report(context, new AlgorithmUse(algorithm, KeySizeBits: bits), argument.Value.Syntax);
+            DiagnosticFactory.ReportIfClassified(context, Rule, new AlgorithmUse(algorithm, KeySizeBits: bits), argument.Value.Syntax);
             return;
         }
 
         // No size in the call: the type's documented default applies unless the method resizes or imports the key.
-        if (KeyParameters.OfCreation(algorithm, context.Operation) is { KeySizeSource: AlgorithmUse.TypeDefault } defaulted)
+        if (row.Role == ApiRole.KeyFactory && KeyParameters.OfCreation(row, operation, map) is { KeySizeSource: AlgorithmUse.TypeDefault } defaulted)
         {
-            Report(context, defaulted, context.Operation.Syntax);
+            DiagnosticFactory.ReportIfClassified(context, Rule, defaulted, operation.Syntax);
         }
     }
 
-    private static void AnalyzeAssignment(OperationAnalysisContext context)
+    private static void AnalyzeAssignment(OperationAnalysisContext context, AlgorithmApiMap map)
     {
         var assignment = (IAssignmentOperation)context.Operation;
-        if (KeySizeAssignment.Read(assignment) is not { } read)
+        if (KeySizes.OfAssignment(assignment, map) is { } use)
         {
-            return;
-        }
-
-        var algorithm = KeySizeAssignment.DerivesFrom(read.Receiver, RsaType) ? "RSA"
-            : KeySizeAssignment.DerivesFrom(read.Receiver, DsaType) ? "DSA"
-            : null;
-        if (algorithm is not null)
-        {
-            Report(context, new AlgorithmUse(algorithm, KeySizeBits: read.Bits), assignment.Syntax);
-        }
-    }
-
-    private static void Report(OperationAnalysisContext context, AlgorithmUse use, SyntaxNode location)
-    {
-        var finding = FindingLookup.For(use, Rule.Id);
-        if (finding is not null)
-        {
-            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, location.GetLocation(), finding, use, finding.Message));
+            DiagnosticFactory.ReportIfClassified(context, Rule, use, assignment.Syntax);
         }
     }
 }

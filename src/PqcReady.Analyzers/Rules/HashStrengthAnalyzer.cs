@@ -10,11 +10,6 @@ namespace PqcReady.Analyzers.Rules;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class HashStrengthAnalyzer : DiagnosticAnalyzer
 {
-    private const string CertificateRequestType = "System.Security.Cryptography.X509Certificates.CertificateRequest";
-
-    // Signature methods only: other HashAlgorithmName consumers (HMAC, PBKDF2) are not what the rule's wording covers.
-    private static readonly string[] SignatureMethods = { "SignData", "SignHash", "VerifyData", "VerifyHash" };
-
     internal static readonly DiagnosticDescriptor Rule = new(
         RuleIds.PQC011,
         title: "Hash below SHA-384",
@@ -30,59 +25,30 @@ public sealed class HashStrengthAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterOperationAction(AnalyzeDirectUse, OperationKind.Invocation, OperationKind.ObjectCreation);
-        context.RegisterOperationAction(AnalyzeHashName, OperationKind.PropertyReference);
+        context.RegisterCompilationStartAction(start =>
+        {
+            var map = AlgorithmApiMap.For(start.Compilation);
+            start.RegisterOperationAction(operation => AnalyzeDirectUse(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
+            start.RegisterOperationAction(operation => AnalyzeHashName(operation, map), OperationKind.PropertyReference);
+        });
     }
 
-    private static void AnalyzeDirectUse(OperationAnalysisContext context)
+    private static void AnalyzeDirectUse(OperationAnalysisContext context, AlgorithmApiMap map)
     {
-        var target = OperationMethods.TargetOf(context.Operation);
-        var isFactory = target is IMethodSymbol { IsStatic: true } or IMethodSymbol { MethodKind: MethodKind.Constructor };
-        if (target is not { ContainingType: { } type } || !isFactory)
+        if (map.Find(context.Operation, ApiRole.HashFactory) is { } hash)
         {
-            return;
-        }
-
-        if (ConstantValues.HashOfType(type) is { } hash)
-        {
-            Report(context, hash.Algorithm, hash.Bits, context.Operation.Syntax);
+            DiagnosticFactory.ReportIfClassified(context, Rule, hash.Uses[0], context.Operation.Syntax);
         }
     }
 
-    private static void AnalyzeHashName(OperationAnalysisContext context)
+    private static void AnalyzeHashName(OperationAnalysisContext context, AlgorithmApiMap map)
     {
         var reference = (IPropertyReferenceOperation)context.Operation;
-        if (ConstantValues.HashOf(reference) is not { } hash
-            || reference.Parent is not IArgumentOperation { Parent: { } consumer })
+        if (map.Find(reference, ApiRole.HashName) is { } hash
+            && reference.Parent is IArgumentOperation { Parent: { } consumer }
+            && map.Find(consumer, ApiRole.HashConsumer) is not null)
         {
-            return;
-        }
-
-        if (IsSignatureOrRequest(consumer))
-        {
-            Report(context, hash.Algorithm, hash.Bits, reference.Syntax);
-        }
-    }
-
-    private static bool IsSignatureOrRequest(IOperation consumer) => consumer switch
-    {
-        IObjectCreationOperation { Constructor.ContainingType: { } type } => type.ToDisplayString() == CertificateRequestType,
-        IInvocationOperation { TargetMethod: { } method } => System.Array.IndexOf(SignatureMethods, method.Name) >= 0
-            && ConstantValues.HashOfType(method.ContainingType) is null
-            && IsAsymmetricAlgorithm(method.ContainingType),
-        _ => false,
-    };
-
-    private static bool IsAsymmetricAlgorithm(INamedTypeSymbol type) =>
-        KeySizeAssignment.DerivesFrom(type, "System.Security.Cryptography.AsymmetricAlgorithm");
-
-    private static void Report(OperationAnalysisContext context, string algorithm, int bits, SyntaxNode location)
-    {
-        var use = new AlgorithmUse(algorithm, HashOutputBits: bits);
-        var finding = FindingLookup.For(use, Rule.Id);
-        if (finding is not null)
-        {
-            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, location.GetLocation(), finding, use, finding.Message));
+            DiagnosticFactory.ReportIfClassified(context, Rule, hash.Uses[0], reference.Syntax);
         }
     }
 }

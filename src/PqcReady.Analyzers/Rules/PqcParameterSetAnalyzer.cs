@@ -28,32 +28,25 @@ public sealed class PqcParameterSetAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(start =>
         {
-            var map = AlgorithmApiMap.PostQuantum(start.Compilation);
+            var map = AlgorithmApiMap.For(start.Compilation);
             start.RegisterOperationAction(operation => Analyze(operation, map), OperationKind.PropertyReference);
         });
     }
 
-    private static void Analyze(OperationAnalysisContext context, ResolvedApiMap map)
+    private static void Analyze(OperationAnalysisContext context, AlgorithmApiMap map)
     {
+        // Only parameter sets handed to a key factory; a bare reference says nothing about use.
         var reference = (IPropertyReferenceOperation)context.Operation;
-        if (reference.Parent is not IArgumentOperation { Parent: { } consumer }
-            || PqcParameterSets.Of(reference.Property) is not var (algorithm, set))
+        if (map.Find(reference, ApiRole.ParameterSet) is not { } set
+            || reference.Parent is not IArgumentOperation { Parent: { } consumer }
+            || map.Find(consumer, ApiRole.KeyFactory) is null)
         {
             return;
         }
 
-        // Only parameter sets handed to the PQC020 factories; a bare reference says nothing about use.
-        var target = OperationMethods.TargetOf(consumer);
-        if (target is null || map.Match(target) is null)
+        foreach (var use in set.Uses)
         {
-            return;
-        }
-
-        var use = new AlgorithmUse(algorithm, ParameterSet: set);
-        var finding = FindingLookup.For(use, Rule.Id);
-        if (finding is not null)
-        {
-            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, reference.Syntax.GetLocation(), finding, use, finding.Message));
+            DiagnosticFactory.ReportIfClassified(context, Rule, use, reference.Syntax);
         }
     }
 }
