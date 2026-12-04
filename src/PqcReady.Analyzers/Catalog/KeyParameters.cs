@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Core;
@@ -18,7 +17,7 @@ internal static class KeyParameters
     internal static AlgorithmUse OfCreation(string algorithm, IOperation operation)
     {
         var curve = FirstCurveArgument(operation);
-        var bits = IsSizedByInt(algorithm) ? FirstIntArgument(operation) ?? AssignedKeySize(operation) : null;
+        var bits = IsSizedByInt(algorithm) ? OperationMethods.KeySizeArgument(operation)?.Bits ?? AssignedKeySize(operation) : null;
         if (bits is null && IsSizedByInt(algorithm) && DefaultKeySize(operation) is { } fallback)
         {
             return new AlgorithmUse(algorithm, KeySizeBits: fallback, Curve: curve, KeySizeSource: AlgorithmUse.TypeDefault);
@@ -30,10 +29,10 @@ internal static class KeyParameters
     /// <summary>The use for a key expression: a creation, or a local that is initialized once with one.</summary>
     internal static AlgorithmUse OfKey(string algorithm, IOperation? key)
     {
-        key = ConstantValues.Unwrap(key);
+        key = OperationMethods.Unwrap(key);
         if (key is ILocalReferenceOperation reference)
         {
-            key = InitializerOf(reference);
+            key = LocalValues.InitializerOf(reference);
         }
 
         return key is IInvocationOperation or IObjectCreationOperation ? OfCreation(algorithm, key) : new AlgorithmUse(algorithm);
@@ -42,35 +41,18 @@ internal static class KeyParameters
     // Only RSA and DSA take a size in bits; an int on an EC constructor is a different quantity.
     private static bool IsSizedByInt(string algorithm) => algorithm is "RSA" or "DSA";
 
-    private static int? FirstIntArgument(IOperation operation) =>
-        ArgumentsOf(operation)
-            .Where(a => a.Parameter?.Type.SpecialType == SpecialType.System_Int32)
-            .Select(a => ConstantValues.IntOf(a.Value))
-            .FirstOrDefault(bits => bits is not null);
-
     private static string? FirstCurveArgument(IOperation operation) =>
-        ArgumentsOf(operation).Select(a => ConstantValues.CurveNameOf(a.Value)).FirstOrDefault(curve => curve is not null);
-
-    private static ImmutableArray<IArgumentOperation> ArgumentsOf(IOperation operation) => operation switch
-    {
-        IInvocationOperation invocation => invocation.Arguments,
-        IObjectCreationOperation creation => creation.Arguments,
-        _ => ImmutableArray<IArgumentOperation>.Empty,
-    };
+        OperationMethods.ArgumentsOf(operation).Select(a => ConstantValues.CurveNameOf(a.Value)).FirstOrDefault(curve => curve is not null);
 
     private static int? AssignedKeySize(IOperation creation)
     {
-        var local = LocalInitializedBy(creation);
-        if (local is null)
+        if (LocalValues.LocalHolding(creation) is not { } local)
         {
             return null;
         }
 
-        var sizes = Root(creation).DescendantsAndSelf().OfType<IAssignmentOperation>()
-            .Select(a => KeySizeAssignment.Read(a) is { } read && a.Target is IPropertyReferenceOperation { Instance: ILocalReferenceOperation target }
-                && SymbolEqualityComparer.Default.Equals(target.Local, local)
-                    ? read.Bits
-                    : (int?)null)
+        var sizes = LocalValues.MemberAssignments(local, creation, "KeySize")
+            .Select(OperationMethods.IntOf)
             .Where(bits => bits is not null)
             .Distinct()
             .ToList();
@@ -93,7 +75,7 @@ internal static class KeyParameters
         }
 
         // Only a key held in a local is followed; a field, argument or return value may be resized or imported elsewhere.
-        var local = LocalInitializedBy(creation);
+        var local = LocalValues.LocalHolding(creation);
         return local is not null && !IsResizedOrImported(creation, local) ? bits : null;
     }
 
@@ -103,56 +85,9 @@ internal static class KeyParameters
 
     // Any KeySize write, constant or not, or an import replaces the default key.
     private static bool IsResizedOrImported(IOperation creation, ILocalSymbol local) =>
-        Root(creation).DescendantsAndSelf().Any(operation => operation switch
-        {
-            IAssignmentOperation { Target: IPropertyReferenceOperation { Property.Name: "KeySize", Instance: ILocalReferenceOperation target } } =>
-                SymbolEqualityComparer.Default.Equals(target.Local, local),
-            IInvocationOperation { Instance: ILocalReferenceOperation receiver, TargetMethod.Name: var name } =>
-                SymbolEqualityComparer.Default.Equals(receiver.Local, local)
-                && (name.StartsWith("Import", StringComparison.Ordinal) || name == "FromXmlString"),
-            _ => false,
-        });
-
-    private static ILocalSymbol? LocalInitializedBy(IOperation creation)
-    {
-        var parent = creation.Parent;
-        while (parent is IConversionOperation)
-        {
-            parent = parent.Parent;
-        }
-
-        return parent switch
-        {
-            IVariableInitializerOperation { Parent: IVariableDeclaratorOperation declarator } => declarator.Symbol,
-            ISimpleAssignmentOperation { Target: ILocalReferenceOperation target } => target.Local,
-            _ => null,
-        };
-    }
-
-    private static IOperation? InitializerOf(ILocalReferenceOperation reference)
-    {
-        var root = Root(reference);
-
-        // A reassigned local may hold a different key at the use.
-        var reassigned = root.DescendantsAndSelf().OfType<ISimpleAssignmentOperation>()
-            .Any(a => a.Target is ILocalReferenceOperation target && SymbolEqualityComparer.Default.Equals(target.Local, reference.Local));
-        if (reassigned)
-        {
-            return null;
-        }
-
-        var initializer = root.DescendantsAndSelf().OfType<IVariableDeclaratorOperation>()
-            .FirstOrDefault(d => SymbolEqualityComparer.Default.Equals(d.Symbol, reference.Local))?.Initializer?.Value;
-        return ConstantValues.Unwrap(initializer);
-    }
-
-    private static IOperation Root(IOperation operation)
-    {
-        while (operation.Parent is not null)
-        {
-            operation = operation.Parent;
-        }
-
-        return operation;
-    }
+        LocalValues.MemberAssignments(local, creation, "KeySize").Any()
+        || LocalValues.ScopeOf(local, creation).DescendantsAndSelf().Any(operation =>
+            operation is IInvocationOperation { Instance: ILocalReferenceOperation receiver, TargetMethod.Name: var name }
+            && SymbolEqualityComparer.Default.Equals(receiver.Local, local)
+            && (name.StartsWith("Import", StringComparison.Ordinal) || name == "FromXmlString"));
 }

@@ -134,6 +134,9 @@ public class DiagnosticPropertiesTests
     [Theory]
     [InlineData("var rsa = RSA.Create(); rsa.ImportFromPem(\"x\");")]
     [InlineData("var rsa = RSA.Create(2048); rsa = RSA.Create(4096);")]
+    [InlineData("RSA rsa = RSA.Create(2048); rsa ??= RSA.Create(4096);")]
+    [InlineData("var rsa = RSA.Create(2048); Replace(out rsa); static void Replace(out RSA r) => r = RSA.Create(4096);")]
+    [InlineData("var rsa = RSA.Create(2048); (rsa, var other) = (RSA.Create(4096), 1);")]
     public async Task Pqc002_with_an_unknown_key_size_has_no_key_size_property(string declaration)
     {
         var properties = await PropertiesOf<QuantumVulnerableCertificateKeyAnalyzer>(

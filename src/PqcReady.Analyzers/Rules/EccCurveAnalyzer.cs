@@ -44,16 +44,11 @@ public sealed class EccCurveAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeCall(OperationAnalysisContext context)
     {
         var target = OperationMethods.TargetOf(context.Operation);
-        var arguments = context.Operation switch
-        {
-            IInvocationOperation invocation => invocation.Arguments,
-            IObjectCreationOperation creation => creation.Arguments,
-            _ => default,
-        };
+        var arguments = OperationMethods.ArgumentsOf(context.Operation);
 
         // An instance call such as GenerateKey(ECCurve) is declared on ECAlgorithm; the receiver says ECDSA or ECDH.
         var receiverType = context.Operation is IInvocationOperation { Instance.Type: { } instanceType } ? instanceType : target?.ContainingType;
-        if (target is null || receiverType is not INamedTypeSymbol type || arguments.IsDefaultOrEmpty)
+        if (target is null || receiverType is not INamedTypeSymbol type || arguments.IsEmpty)
         {
             return;
         }
@@ -91,7 +86,7 @@ public sealed class EccCurveAnalyzer : DiagnosticAnalyzer
 
     // A string argument is a Bouncy Castle curve name; anything else is an ECCurve expression.
     private static string? CurveOf(IOperation value) =>
-        ConstantValues.StringOf(value) is { } name ? ConstantValues.CurveNameOfString(name) : ConstantValues.CurveNameOf(value);
+        OperationMethods.StringOf(value) is { } name ? ConstantValues.CurveNameOfString(name) : ConstantValues.CurveNameOf(value);
 
     private static void Report(OperationAnalysisContext context, string algorithm, string curve, SyntaxNode location)
     {
