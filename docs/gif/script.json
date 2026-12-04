@@ -71,6 +71,8 @@
     "Key files",
     "  None found.",
     "",
+    "Coverage: 1 projects analyzed, 0 failed, 0 skipped, 0 unresolved references",
+    "",
     "Wrote scan/pqc-ready.cbom.json",
     "Wrote scan/pqc-ready.md"
    ],
