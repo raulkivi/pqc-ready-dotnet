@@ -11,6 +11,9 @@ public static class SarifWriter
     public const string InformationUri = "https://github.com/raulkivi/pqc-ready-dotnet";
     private const string RuleHelpBase = "https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/";
 
+    /// <summary>The base every result URI is relative to: the root of the git work tree.</summary>
+    public const string SourceRoot = "%SRCROOT%";
+
     private static readonly JsonSerializerOptions Json = new()
     {
         WriteIndented = true,
@@ -18,12 +21,16 @@ public static class SarifWriter
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public static SarifLog Build(IReadOnlyList<LocatedFinding> findings, string toolName, string toolVersion)
+    /// <summary><paramref name="ruleTitles"/> maps rule ids to descriptor titles; a rule without one is described by its classification.</summary>
+    public static SarifLog Build(IReadOnlyList<LocatedFinding> findings, string toolName, string toolVersion, IReadOnlyDictionary<string, string> ruleTitles)
     {
         var rules = findings
             .DistinctBy(f => f.RuleId)
             .OrderBy(f => f.RuleId, StringComparer.Ordinal)
-            .Select(f => new SarifRule(f.RuleId, new SarifMessage(ClassificationNames.Title(f.Classification)), $"{RuleHelpBase}{f.RuleId}.md"))
+            .Select(f => new SarifRule(
+                f.RuleId,
+                new SarifMessage(ruleTitles.GetValueOrDefault(f.RuleId) ?? ClassificationNames.Title(f.Classification)),
+                $"{RuleHelpBase}{f.RuleId}.md"))
             .ToList();
         var results = findings
             .OrderBy(f => f.Location.Path, StringComparer.Ordinal)
@@ -32,7 +39,11 @@ public static class SarifWriter
             .ThenBy(f => f.RuleId, StringComparer.Ordinal)
             .Select(Result)
             .ToList();
-        return new SarifLog(SchemaUri, "2.1.0", [new SarifRun(new SarifTool(new SarifDriver(toolName, toolVersion, InformationUri, rules)), results)]);
+        var bases = new Dictionary<string, SarifUriBase>(StringComparer.Ordinal)
+        {
+            [SourceRoot] = new(new SarifMessage("The root of the git work tree that contains the scanned project.")),
+        };
+        return new SarifLog(SchemaUri, "2.1.0", [new SarifRun(new SarifTool(new SarifDriver(toolName, toolVersion, InformationUri, rules)), results, bases)]);
     }
 
     public static string Serialize(SarifLog log) => JsonSerializer.Serialize(log, Json);
@@ -58,7 +69,7 @@ public static class SarifWriter
                 :
                 [
                     new SarifLocation(new SarifPhysicalLocation(
-                        new SarifArtifactLocation(finding.Location.Path),
+                        new SarifArtifactLocation(finding.Location.Path, SourceRoot),
                         finding.Location.Line is { } line ? new SarifRegion(line, finding.Location.Column) : null)),
                 ]);
 }
