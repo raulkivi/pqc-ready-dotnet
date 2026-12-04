@@ -30,7 +30,7 @@ Reader: a .NET developer or AppSec engineer who installs the package, sees the d
 | 1 | `PqcReady.Core` | library | Algorithm catalog and classification (quantum-vulnerable; CNSA 2.0 approved; CNSA 1.0 interim), rule engine shared by 2 and 3. Data-driven: one table maps .NET API → algorithm → parameters → classification. |
 | 2 | `PqcReady.Analyzers` | NuGet analyzer package | Roslyn diagnostics `PQC001`–`PQC0xx` in IDE and `dotnet build`; SARIF via the compiler (`-p:ErrorLog=pqc.sarif`) for GitHub code scanning. Two profiles via shipped `.globalconfig` files: `quantum-vulnerable` (default) and `cnsa2-strict`. |
 | 3 | `PqcReady.Tool` | `dotnet tool` (`pqc-ready`) | `pqc-ready scan <sln>`: runs the same rules over a solution with `MSBuildWorkspace`, scans certificate and key files in the repo (PEM, DER, PFX, CER: algorithm, key size, curve, validity), writes a CycloneDX 1.7 CBOM (`--cbom-version 1.6` for cbomkit), a Markdown summary and optional SARIF. Exit code for CI gates (`--fail-on quantum-vulnerable`). `pqc-ready catalog` prints the catalog row, policy citation and findings for an algorithm and parameter, as text or JSON. |
-| 4 | Samples | two projects | `samples/Legacy` (every rule fires once) and `samples/Cnsa2` (clean). Used by the integration tests and the README GIF. |
+| 4 | Samples | two projects | `samples/Legacy` (every rule fires once) and `samples/Cnsa2` (CNSA 1.0 interim and CNSA 2.0 only: PQC001 on RSA-3072 and P-384, nothing else). Used by the integration tests and the README GIF. |
 | 5 | CI | GitHub Actions | build, tests, pack, CodeQL, gitleaks, Scorecard, SBOM, attestation; NuGet publish on tag. |
 
 ### Rules (initial set, C#, `System.Security.Cryptography` plus Bouncy Castle and NSec where cheap)
@@ -55,9 +55,9 @@ Reader: a .NET developer or AppSec engineer who installs the package, sees the d
 
 ### CBOM
 - CycloneDX 1.7 JSON (ECMA-424 2nd edition, 2025-12), `components[].type = "cryptographic-asset"`, `cryptoProperties.assetType` = `algorithm`, `certificate` or `related-crypto-material` (key files), `algorithmProperties` (`primitive`, `algorithmFamily` and `ellipticCurve` from the 1.7 registry enums, `parameterSetIdentifier`, `curve`, `nistQuantumSecurityLevel`), `certificateProperties` (`subjectName`, `issuerName`, `notValidBefore`, `notValidAfter`, `fingerprint`, `signatureAlgorithmRef`, `subjectPublicKeyRef`), `evidence.occurrences[]` with `location` and `line`.
-- `--cbom-version 1.6` drops the 1.7-only fields for cbomkit, which still emits and reads 1.6. Dependency-Track ingests 1.7 since 4.14.4 (2026-09-14).
+- `--cbom-version 1.6` drops the 1.7-only fields for cbomkit, which still emits and reads 1.6. Dependency-Track 4.14.4 (2026-09-14) parses 1.7 but has no `cryptographic-asset` classifier, so it rejects any CBOM (checked 2026-12-04, `docs/t8-cbom-import.md`).
 - Writer takes a profile so the CISA/NIST minimum CBOM elements (EO 14412 §5(d), due about 2027-03-19) can be added as one more profile.
-- Validated against the CycloneDX 1.7 and 1.6 schemas in tests. Import checked in Dependency-Track 4.14.4 and cbomkit.
+- Validated against the CycloneDX 1.7 and 1.6 schemas in tests. Import checked 2026-12-04: cbomkit 2.3.0 stores both versions; Dependency-Track 4.14.4 rejects them.
 - T0b result (2026-12-03, `spikes/cbom/FINDINGS.md`): `CycloneDX.Core` 12.1.2 serializes spec 1.7 but its `AlgorithmProperties` lacks `algorithmFamily` and `ellipticCurve`, and its security-level ints cannot be omitted. The writer uses `System.Text.Json` records and validates against the vendored 1.7 and 1.6 schemas (`spikes/cbom/schema/`, specification commit `5fee6af`). Registry values are `<registry>/<name>` (`nist/P-256`); RSA has no bare family, use `RSASSA-PKCS1` or `RSASSA-PSS` by padding; `curve` is deprecated in 1.7; `fingerprint` on certificates is 1.7-only.
 
 ### README
@@ -89,8 +89,8 @@ Other languages, runtime or network scanning, binary scanning, automatic code re
 | T5 | Rules PQC020–PQC021 with tests | Low | 9 Dec | Done 2026-12-03 |
 | T6 | Profiles: two shipped `.globalconfig` files, package layout, `AnalyzerReleases` files, help links | Low | 10 Dec | Done 2026-12-03 |
 | T7 | `PqcReady.Tool`: `MSBuildWorkspace` scan, certificate and key file scan, CBOM writer, Markdown summary, SARIF, exit codes | High | 12 Dec | Done 2026-12-03; analyzers do not yet attach structured properties, so CBOM refs lack parameters until T7b |
-| T8 | Samples `Legacy` and `Cnsa2`, integration tests, CBOM schema validation (1.7 and 1.6), Dependency-Track 4.14.4 import check | Medium | 13 Dec | Done 2026-12-03; import check documented, not run |
-| T9 | CI complete: build and test, pack, CodeQL, gitleaks, Scorecard, SBOM, attestation, NuGet publish on tag (dry run) | Medium | 14 Dec | Authored 2026-12-03; first run after the remote exists |
+| T8 | Samples `Legacy` and `Cnsa2`, integration tests, CBOM schema validation (1.7 and 1.6), Dependency-Track 4.14.4 import check | Medium | 13 Dec | Done 2026-12-04; import run: cbomkit 2.3.0 stores both versions, Dependency-Track 4.14.4 rejects `cryptographic-asset` |
+| T9 | CI complete: build and test, pack, CodeQL, gitleaks, Scorecard, SBOM, attestation, NuGet publish on tag (dry run) | Medium | 14 Dec | Done 2026-12-04; Build, Spelling and Gitleaks run green; CodeQL and Scorecard wait for the public repository |
 | T10 | README with rule reference, two draw.io diagrams, GIF | Medium | 15 Dec | Done 2026-12-03 except the GIF |
 | T11 | Review: rules and classifications against the NSA appendix, README claims, package metadata. Review 2026-12-03 in docs/t11-review.md: 4 blockers and 19 of 20 should-fix items fixed; left: catalog row check against the NSA CSA and CNSA 2.0 FAQ PDFs, and the Later list | – | 17–19 Dec |
 | T7b | Analyzers attach structured diagnostic properties (algorithm, parameters, citation); tool drops the message fallback | Low | 5 Dec | Done 2026-12-03 |
