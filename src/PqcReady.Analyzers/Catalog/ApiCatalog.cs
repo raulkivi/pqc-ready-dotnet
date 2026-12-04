@@ -79,7 +79,10 @@ internal static class ApiCatalog
         // Curves. Bouncy Castle lookups are reported as ECDSA: the algorithm is unknown there, and ECDSA and ECDH share the allowed curves.
         new(Bcl + "ECDsa", ApiAccess.InstanceMethod, "GenerateKey", ApiRole.CurveConsumer, "ECDSA"),
         new(Bcl + "ECDiffieHellman", ApiAccess.InstanceMethod, "GenerateKey", ApiRole.CurveConsumer, "ECDH"),
-        new(Bcl + "ECParameters", ApiAccess.Field, "Curve", ApiRole.CurveConsumer, "ECDSA"),
+        new(Bcl + "ECDsa", ApiAccess.InstanceMethod, "ImportParameters", ApiRole.CurveConsumer, "ECDSA"),
+        new(Bcl + "ECDiffieHellman", ApiAccess.InstanceMethod, "ImportParameters", ApiRole.CurveConsumer, "ECDH"),
+        // ECParameters says nothing about the algorithm; its curve is reported where a factory or import consumes it.
+        new(Bcl + "ECParameters", ApiAccess.Type, "Curve", ApiRole.CurveCarrier),
         new("Org.BouncyCastle.Asn1.X9.ECNamedCurveTable", ApiAccess.StaticMethod, "GetByName", ApiRole.CurveConsumer, "ECDSA", parameter: "name"),
         new("Org.BouncyCastle.Asn1.Sec.SecNamedCurves", ApiAccess.StaticMethod, "GetByName", ApiRole.CurveConsumer, "ECDSA", parameter: "name"),
         new("Org.BouncyCastle.Crypto.EC.CustomNamedCurves", ApiAccess.StaticMethod, "GetByName", ApiRole.CurveConsumer, "ECDSA", parameter: "name"),

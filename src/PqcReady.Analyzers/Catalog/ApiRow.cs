@@ -48,6 +48,9 @@ internal enum ApiRole
     /// <summary>Takes a curve: an <c>ECCurve</c> argument, or the curve name in the <see cref="ApiRow.Parameter"/> argument.</summary>
     CurveConsumer,
 
+    /// <summary>A value that holds a curve in its <see cref="ApiRow.Member"/>, such as <c>ECParameters.Curve</c>.</summary>
+    CurveCarrier,
+
     /// <summary>Names a curve: by the member's own name, or by the <see cref="ApiRow.Parameter"/> argument (name or OID).</summary>
     CurveName,
 

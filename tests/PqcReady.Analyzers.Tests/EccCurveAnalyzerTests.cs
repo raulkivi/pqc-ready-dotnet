@@ -32,8 +32,12 @@ public class EccCurveAnalyzerTests
         { "var r = ECDsa.Create({|#0:ECCurve.CreateFromValue(\"1.2.840.10045.3.1.7\")|});", "ECDSA", "P-256" },
         { "var r = ECDsa.Create({|#0:ECCurve.CreateFromValue(\"1.3.132.0.10\")|});", "ECDSA", "secp256k1" },
         { "var r = ECDsa.Create({|#0:ECCurve.CreateFromValue(\"1.3.36.3.3.2.8.1.1.7\")|});", "ECDSA", "brainpoolP256r1" },
-        { "var p = new ECParameters { Curve = {|#0:ECCurve.NamedCurves.nistP256|} };", "ECDSA", "P-256" },
-        { "ECParameters p = default; p.Curve = {|#0:ECCurve.NamedCurves.nistP256|};", "ECDSA", "P-256" },
+        { "var r = ECDsa.Create({|#0:new ECParameters { Curve = ECCurve.NamedCurves.nistP256 }|});", "ECDSA", "P-256" },
+        { "var r = ECDiffieHellman.Create({|#0:new ECParameters { Curve = ECCurve.NamedCurves.nistP256 }|});", "ECDH", "P-256" },
+        { "var p = new ECParameters { Curve = ECCurve.NamedCurves.nistP256 }; var r = ECDiffieHellman.Create({|#0:p|});", "ECDH", "P-256" },
+        { "ECParameters p = default; p.Curve = ECCurve.NamedCurves.brainpoolP256r1; var r = ECDiffieHellman.Create({|#0:p|});", "ECDH", "brainpoolP256r1" },
+        { "var e = ECDiffieHellman.Create(); e.ImportParameters({|#0:new ECParameters { Curve = ECCurve.NamedCurves.nistP256 }|});", "ECDH", "P-256" },
+        { "var e = ECDsa.Create(); e.ImportParameters({|#0:new ECParameters { Curve = ECCurve.NamedCurves.nistP256 }|});", "ECDSA", "P-256" },
     };
 
     [Theory, MemberData(nameof(BclCurves))]
@@ -75,6 +79,10 @@ public class EccCurveAnalyzerTests
     [InlineData("var r = ECDsa.Create(ECCurve.CreateFromFriendlyName(\"unknownCurve\"));")]
     [InlineData("var c = ECCurve.NamedCurves.nistP256;")]
     [InlineData("var p = new ECParameters { Curve = ECCurve.NamedCurves.nistP384 };")]
+    [InlineData("var p = new ECParameters { Curve = ECCurve.NamedCurves.nistP256 };")]
+    [InlineData("ECParameters p = default; p.Curve = ECCurve.NamedCurves.nistP256;")]
+    [InlineData("var r = ECDiffieHellman.Create(new ECParameters { Curve = ECCurve.NamedCurves.nistP384 });")]
+    [InlineData("ECParameters p = default; p.Curve = ECCurve.NamedCurves.nistP256; p.Curve = Curve; var r = ECDsa.Create(p);")]
     [InlineData("Other.Use(ECCurve.NamedCurves.nistP256);")]
     public Task AllowedUnknownOrUnrelated_ReportsNothing(string statement) =>
         VerifyAsync<EccCurveAnalyzer>(
