@@ -14,7 +14,7 @@ internal static class KeySizeAssignment
             return null;
         }
 
-        return ConstantValues.IntOf(assignment.Value) is { } bits ? (receiver, bits) : null;
+        return OperationMethods.IntOf(assignment.Value) is { } bits ? (receiver, bits) : null;
     }
 
     /// <summary>True when <paramref name="type"/> is, or derives from, the named type.</summary>

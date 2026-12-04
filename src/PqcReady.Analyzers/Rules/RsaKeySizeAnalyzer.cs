@@ -45,21 +45,10 @@ public sealed class RsaKeySizeAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var arguments = context.Operation switch
+        if (OperationMethods.KeySizeArgument(context.Operation) is var (argument, bits))
         {
-            IInvocationOperation invocation => invocation.Arguments,
-            IObjectCreationOperation creation => creation.Arguments,
-            _ => ImmutableArray<IArgumentOperation>.Empty,
-        };
-
-        // Key-size parameters are the only int arguments of these APIs (RSA.Create, RSACng, RsaKeyGenerationParameters.strength).
-        foreach (var argument in arguments)
-        {
-            if (argument.Parameter?.Type.SpecialType == SpecialType.System_Int32 && ConstantValues.IntOf(argument.Value) is { } bits)
-            {
-                Report(context, new AlgorithmUse(algorithm, KeySizeBits: bits), argument.Value.Syntax);
-                return;
-            }
+            Report(context, new AlgorithmUse(algorithm, KeySizeBits: bits), argument.Value.Syntax);
+            return;
         }
 
         // No size in the call: the type's documented default applies unless the method resizes or imports the key.

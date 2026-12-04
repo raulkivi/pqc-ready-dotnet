@@ -49,16 +49,6 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static IOperation? Unwrap(IOperation? operation)
-    {
-        while (operation is IConversionOperation conversion)
-        {
-            operation = conversion.Operand;
-        }
-
-        return operation;
-    }
-
     private static (Finding Finding, AlgorithmUse Use)? KeyFindingOf(Compilation compilation, IObjectCreationOperation creation)
     {
         var requestType = compilation.GetTypeByMetadataName(RequestType);
@@ -69,7 +59,7 @@ public sealed class QuantumVulnerableCertificateKeyAnalyzer : DiagnosticAnalyzer
 
         foreach (var argument in creation.Arguments)
         {
-            for (var type = Unwrap(argument.Value)?.Type ?? argument.Parameter?.Type; type is not null; type = type.BaseType)
+            for (var type = OperationMethods.Unwrap(argument.Value)?.Type ?? argument.Parameter?.Type; type is not null; type = type.BaseType)
             {
                 foreach (var (metadataName, algorithm) in KeyTypes)
                 {

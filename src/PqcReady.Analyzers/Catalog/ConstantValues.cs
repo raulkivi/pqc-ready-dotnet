@@ -24,30 +24,17 @@ internal static class ConstantValues
         ["SHA3_512"] = ("SHA-3", 512),
     };
 
-    internal static IOperation? Unwrap(IOperation? operation)
-    {
-        while (operation is IConversionOperation conversion)
-        {
-            operation = conversion.Operand;
-        }
-
-        return operation;
-    }
-
-    internal static int? IntOf(IOperation? operation) =>
-        Unwrap(operation) is { ConstantValue: { HasValue: true, Value: int value } } ? value : null;
-
     /// <summary>Catalog curve name for an <c>ECCurve</c> expression; null when the curve is not a readable constant.</summary>
     internal static string? CurveNameOf(IOperation? operation)
     {
-        switch (Unwrap(operation))
+        switch (OperationMethods.Unwrap(operation))
         {
             case IPropertyReferenceOperation { Property: { IsStatic: true, ContainingType: { Name: "NamedCurves", ContainingType: { Name: "ECCurve" } } } property }:
                 return CurveNameOfString(property.Name);
 
             case IInvocationOperation { TargetMethod: { ContainingType.Name: "ECCurve", Name: var method }, Arguments.Length: 1 } call
                 when IsBcl(call.TargetMethod.ContainingType):
-                var text = StringOf(call.Arguments[0].Value);
+                var text = OperationMethods.StringOf(call.Arguments[0].Value);
                 return method switch
                 {
                     "CreateFromFriendlyName" when text is not null => CurveNameOfString(text),
@@ -63,15 +50,12 @@ internal static class ConstantValues
     /// <summary>Maps a curve name or OID as Bouncy Castle and the BCL spell it to the catalog name; null for unknown names.</summary>
     internal static string? CurveNameOfString(string nameOrOid) => Curves.Find(nameOrOid)?.Name;
 
-    internal static string? StringOf(IOperation? operation) =>
-        Unwrap(operation) is { ConstantValue: { HasValue: true, Value: string value } } ? value : null;
-
     /// <summary>Output bits of a <c>HashAlgorithmName.X</c> reference; null for anything else.</summary>
     internal static int? HashBitsOf(IOperation? operation) => HashOf(operation)?.Bits;
 
     /// <summary>Catalog algorithm and output bits of a <c>HashAlgorithmName.X</c> reference.</summary>
     internal static (string Algorithm, int Bits)? HashOf(IOperation? operation) =>
-        Unwrap(operation) is IPropertyReferenceOperation { Property: { IsStatic: true, ContainingType: var type } property }
+        OperationMethods.Unwrap(operation) is IPropertyReferenceOperation { Property: { IsStatic: true, ContainingType: var type } property }
             && type.ToDisplayString() == Bcl + "HashAlgorithmName"
             && Hashes.TryGetValue(property.Name, out var hash)
                 ? hash
@@ -102,44 +86,23 @@ internal static class ConstantValues
     /// <summary>Length in bytes of an array expression of constant length: <c>new byte[16]</c>, a literal, <c>GetBytes(16)</c> or a never-reassigned local holding one.</summary>
     internal static int? ByteLengthOf(IOperation? operation)
     {
-        switch (Unwrap(operation))
+        switch (OperationMethods.Unwrap(operation))
         {
             case IArrayCreationOperation { Initializer: { } initializer }:
                 return initializer.ElementValues.Length;
 
             case IArrayCreationOperation { DimensionSizes.Length: 1 } array:
-                return IntOf(array.DimensionSizes[0]);
+                return OperationMethods.IntOf(array.DimensionSizes[0]);
 
             case IInvocationOperation { TargetMethod: { Name: "GetBytes", IsStatic: true, ContainingType.Name: "RandomNumberGenerator" }, Arguments.Length: 1 } call:
-                return IntOf(call.Arguments[0].Value);
+                return OperationMethods.IntOf(call.Arguments[0].Value);
 
             case ILocalReferenceOperation reference:
-                return ByteLengthOfLocal(reference);
+                return ByteLengthOf(LocalValues.InitializerOf(reference));
 
             default:
                 return null;
         }
-    }
-
-    private static int? ByteLengthOfLocal(ILocalReferenceOperation reference)
-    {
-        IOperation top = reference;
-        while (top.Parent is not null)
-        {
-            top = top.Parent;
-        }
-
-        // Any later write makes the initializer's length unreliable.
-        var reassigned = top.DescendantsAndSelf().OfType<IAssignmentOperation>()
-            .Any(a => a.Target is ILocalReferenceOperation target && SymbolEqualityComparer.Default.Equals(target.Local, reference.Local));
-        if (reassigned)
-        {
-            return null;
-        }
-
-        var initializer = top.DescendantsAndSelf().OfType<IVariableDeclaratorOperation>()
-            .FirstOrDefault(d => SymbolEqualityComparer.Default.Equals(d.Symbol, reference.Local))?.Initializer?.Value;
-        return initializer is null ? null : ByteLengthOf(initializer);
     }
 
     private static bool IsBcl(INamedTypeSymbol type) =>

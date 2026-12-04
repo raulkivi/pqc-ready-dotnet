@@ -1,9 +1,10 @@
+using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace PqcReady.Analyzers.Catalog;
 
-/// <summary>Shared by the API-based rules so each registers for the same operation kinds.</summary>
+/// <summary>Operation helpers shared by the rules, so each reads calls, arguments and constants the same way.</summary>
 internal static class OperationMethods
 {
     internal static readonly OperationKind[] ApiUseKinds =
@@ -21,4 +22,58 @@ internal static class OperationMethods
         IPropertyReferenceOperation reference => reference.Property,
         _ => null,
     };
+
+    /// <summary>The arguments of a call or construction; empty for other operations.</summary>
+    internal static ImmutableArray<IArgumentOperation> ArgumentsOf(IOperation operation) => operation switch
+    {
+        IInvocationOperation invocation => invocation.Arguments,
+        IObjectCreationOperation creation => creation.Arguments,
+        _ => ImmutableArray<IArgumentOperation>.Empty,
+    };
+
+    /// <summary>The argument bound to <paramref name="parameter"/>, whatever its position in source.</summary>
+    internal static IArgumentOperation? ArgumentNamed(IOperation operation, string parameter) =>
+        ArgumentsOf(operation).FirstOrDefault(argument => argument.Parameter?.Name == parameter);
+
+    /// <summary>
+    /// The key size argument: the one bound to <paramref name="parameter"/>, or the first <c>int</c> argument with a constant value.
+    /// In the mapped APIs that first <c>int</c> is always the size (<c>RSA.Create(int)</c>, <c>new RSACng(int)</c>).
+    /// </summary>
+    internal static (IArgumentOperation Argument, int Bits)? KeySizeArgument(IOperation operation, string? parameter = null)
+    {
+        foreach (var argument in ArgumentsOf(operation))
+        {
+            var candidate = parameter is null
+                ? argument.Parameter?.Type.SpecialType == SpecialType.System_Int32
+                : argument.Parameter?.Name == parameter;
+            if (candidate && IntOf(argument.Value) is { } bits)
+            {
+                return (argument, bits);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The operation without the implicit and explicit conversions and parentheses around it.</summary>
+    internal static IOperation? Unwrap(IOperation? operation)
+    {
+        while (operation is IConversionOperation or IParenthesizedOperation)
+        {
+            operation = operation switch
+            {
+                IConversionOperation conversion => conversion.Operand,
+                IParenthesizedOperation parenthesized => parenthesized.Operand,
+                _ => operation,
+            };
+        }
+
+        return operation;
+    }
+
+    internal static int? IntOf(IOperation? operation) =>
+        Unwrap(operation) is { ConstantValue: { HasValue: true, Value: int value } } ? value : null;
+
+    internal static string? StringOf(IOperation? operation) =>
+        Unwrap(operation) is { ConstantValue: { HasValue: true, Value: string value } } ? value : null;
 }

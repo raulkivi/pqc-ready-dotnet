@@ -47,13 +47,7 @@ public sealed class PqcAlgorithmInventoryAnalyzer : DiagnosticAnalyzer
     // The set is only structured data for the CBOM; the message and the finding stay about the algorithm.
     private static AlgorithmUse WithParameterSet(AlgorithmUse use, IOperation operation)
     {
-        var arguments = operation switch
-        {
-            IInvocationOperation invocation => invocation.Arguments,
-            IObjectCreationOperation creation => creation.Arguments,
-            _ => ImmutableArray<IArgumentOperation>.Empty,
-        };
-        foreach (var argument in arguments)
+        foreach (var argument in OperationMethods.ArgumentsOf(operation))
         {
             if (argument.Value is IPropertyReferenceOperation reference
                 && PqcParameterSets.Of(reference.Property) is var (algorithm, set)
