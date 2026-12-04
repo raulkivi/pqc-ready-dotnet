@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
+using PqcReady.Core;
 
 namespace PqcReady.Analyzers.Catalog;
 
@@ -10,30 +11,6 @@ namespace PqcReady.Analyzers.Catalog;
 internal static class ConstantValues
 {
     private const string Bcl = "System.Security.Cryptography.";
-
-    private static readonly Dictionary<string, string> CurveByName = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["nistP256"] = "P-256", ["P-256"] = "P-256", ["secp256r1"] = "P-256", ["prime256v1"] = "P-256", ["ECDSA_P256"] = "P-256",
-        ["nistP384"] = "P-384", ["P-384"] = "P-384", ["secp384r1"] = "P-384", ["ECDSA_P384"] = "P-384",
-        ["nistP521"] = "P-521", ["P-521"] = "P-521", ["secp521r1"] = "P-521", ["ECDSA_P521"] = "P-521",
-        ["secp256k1"] = "secp256k1",
-    };
-
-    private static readonly Dictionary<string, string> CurveByOid = new()
-    {
-        ["1.2.840.10045.3.1.7"] = "P-256",
-        ["1.3.132.0.34"] = "P-384",
-        ["1.3.132.0.35"] = "P-521",
-        ["1.3.132.0.10"] = "secp256k1",
-    };
-
-    // RFC 5639 brainpool OIDs end in 1.1.N; N is odd for the "r1" (random) curves.
-    private static readonly Dictionary<string, int> BrainpoolR1Sizes = new()
-    {
-        ["1.3.36.3.3.2.8.1.1.1"] = 160, ["1.3.36.3.3.2.8.1.1.3"] = 192, ["1.3.36.3.3.2.8.1.1.5"] = 224,
-        ["1.3.36.3.3.2.8.1.1.7"] = 256, ["1.3.36.3.3.2.8.1.1.9"] = 320, ["1.3.36.3.3.2.8.1.1.11"] = 384,
-        ["1.3.36.3.3.2.8.1.1.13"] = 512,
-    };
 
     private static readonly Dictionary<string, (string Algorithm, int Bits)> Hashes = new()
     {
@@ -66,9 +43,7 @@ internal static class ConstantValues
         switch (Unwrap(operation))
         {
             case IPropertyReferenceOperation { Property: { IsStatic: true, ContainingType: { Name: "NamedCurves", ContainingType: { Name: "ECCurve" } } } property }:
-                return CurveByName.TryGetValue(property.Name, out var named)
-                    ? named
-                    : property.Name.StartsWith("brainpoolP", StringComparison.Ordinal) ? property.Name : null;
+                return CurveNameOfString(property.Name);
 
             case IInvocationOperation { TargetMethod: { ContainingType.Name: "ECCurve", Name: var method }, Arguments.Length: 1 } call
                 when IsBcl(call.TargetMethod.ContainingType):
@@ -76,7 +51,7 @@ internal static class ConstantValues
                 return method switch
                 {
                     "CreateFromFriendlyName" when text is not null => CurveNameOfString(text),
-                    "CreateFromValue" when text is not null => CurveNameOfOid(text),
+                    "CreateFromValue" when text is not null => CurveNameOfString(text),
                     _ => null,
                 };
 
@@ -85,28 +60,8 @@ internal static class ConstantValues
         }
     }
 
-    /// <summary>Maps a curve name as Bouncy Castle and the BCL spell it to the catalog name; null for unknown names.</summary>
-    internal static string? CurveNameOfString(string name)
-    {
-        if (CurveByName.TryGetValue(name, out var curve))
-        {
-            return curve;
-        }
-
-        return name.StartsWith("brainpoolP", StringComparison.OrdinalIgnoreCase) && name.Length > 10
-            ? "brainpoolP" + name.Substring(10).ToLowerInvariant()
-            : null;
-    }
-
-    private static string? CurveNameOfOid(string oid)
-    {
-        if (CurveByOid.TryGetValue(oid, out var curve))
-        {
-            return curve;
-        }
-
-        return BrainpoolR1Sizes.TryGetValue(oid, out var size) ? $"brainpoolP{size}r1" : null;
-    }
+    /// <summary>Maps a curve name or OID as Bouncy Castle and the BCL spell it to the catalog name; null for unknown names.</summary>
+    internal static string? CurveNameOfString(string nameOrOid) => Curves.Find(nameOrOid)?.Name;
 
     internal static string? StringOf(IOperation? operation) =>
         Unwrap(operation) is { ConstantValue: { HasValue: true, Value: string value } } ? value : null;
