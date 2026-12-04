@@ -40,24 +40,30 @@ public sealed class AesKeySizeAnalyzer : DiagnosticAnalyzer
         {
             DiagnosticFactory.ReportIfClassified(context, Rule, use, assignment.Syntax);
         }
+        else if (map.Find(assignment.Target, ApiRole.KeyBytes) is { Algorithm: { } algorithm })
+        {
+            ReportKeyBytes(context, algorithm, ConstantValues.ByteLengthOf(assignment.Value, map), assignment.Syntax);
+        }
     }
 
     private static void AnalyzeCreation(OperationAnalysisContext context, AlgorithmApiMap map)
     {
         var creation = (IObjectCreationOperation)context.Operation;
+
         // By parameter name: a named argument may come after the tag size in source order.
-        if (map.Find(creation, ApiRole.KeyBytes) is not { Algorithm: { } algorithm, Parameter: { } parameter }
-            || OperationMethods.ArgumentNamed(creation, parameter) is not { } key)
+        if (map.Find(creation, ApiRole.KeyBytes) is { Algorithm: { } algorithm, Parameter: { } parameter }
+            && OperationMethods.ArgumentNamed(creation, parameter) is { } key)
         {
-            return;
+            ReportKeyBytes(context, algorithm, ConstantValues.ByteLengthOf(key.Value, map), key.Value.Syntax);
         }
+    }
 
-        var bytes = ConstantValues.ByteLengthOf(key.Value, map);
-
-        // Only real AES sizes: any other length throws at runtime and says nothing about strength.
+    // Only real AES sizes: any other length throws at runtime and says nothing about strength.
+    private static void ReportKeyBytes(OperationAnalysisContext context, string algorithm, int? bytes, SyntaxNode location)
+    {
         if (bytes is 16 or 24 or 32)
         {
-            DiagnosticFactory.ReportIfClassified(context, Rule, new AlgorithmUse(algorithm, KeySizeBits: bytes.Value * 8), key.Value.Syntax);
+            DiagnosticFactory.ReportIfClassified(context, Rule, new AlgorithmUse(algorithm, KeySizeBits: bytes.Value * 8), location);
         }
     }
 }

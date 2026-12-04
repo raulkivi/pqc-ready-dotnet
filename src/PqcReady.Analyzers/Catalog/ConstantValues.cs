@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Core;
 
@@ -50,8 +51,21 @@ internal static class ConstantValues
             case IInvocationOperation call when map.Find(call, ApiRole.SizedBytes) is { Parameter: { } parameter }:
                 return OperationMethods.IntOf(OperationMethods.ArgumentNamed(call, parameter)?.Value);
 
+            case { } other:
+                return StackAllocLength(other);
+
             default:
                 return null;
         }
     }
+
+    // IOperation has no stackalloc node (it is OperationKind.None), so the length comes from the syntax.
+    private static int? StackAllocLength(IOperation operation) => operation.Syntax switch
+    {
+        StackAllocArrayCreationExpressionSyntax { Initializer: { } initializer } => initializer.Expressions.Count,
+        StackAllocArrayCreationExpressionSyntax { Type: ArrayTypeSyntax { RankSpecifiers.Count: 1 } array } when array.RankSpecifiers[0].Sizes.Count == 1 =>
+            operation.SemanticModel?.GetConstantValue(array.RankSpecifiers[0].Sizes[0]) is { HasValue: true, Value: int length } ? length : null,
+        ImplicitStackAllocArrayCreationExpressionSyntax implicitLength => implicitLength.Initializer.Expressions.Count,
+        _ => null,
+    };
 }
