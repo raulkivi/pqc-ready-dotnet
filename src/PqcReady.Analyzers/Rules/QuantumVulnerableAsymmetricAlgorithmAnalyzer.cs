@@ -24,34 +24,6 @@ public sealed class QuantumVulnerableAsymmetricAlgorithmAnalyzer : DiagnosticAna
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterCompilationStartAction(start =>
-        {
-            var map = AlgorithmApiMap.Classical(start.Compilation);
-            start.RegisterOperationAction(operation => Analyze(operation, map), OperationMethods.ApiUseKinds);
-        });
-    }
-
-    private static void Analyze(OperationAnalysisContext context, ResolvedApiMap map)
-    {
-        var target = OperationMethods.TargetOf(context.Operation);
-        if (target is null)
-        {
-            return;
-        }
-
-        var algorithm = map.Match(target);
-        if (algorithm is null)
-        {
-            return;
-        }
-
-        // The classifier decides whether this is a finding; the descriptor only formats the text.
-        // Parameters ride along as properties only; the classifier's PQC001 finding does not depend on them.
-        var use = KeyParameters.OfCreation(algorithm, context.Operation);
-        var finding = Classifier.Classify(use).FirstOrDefault(f => f.RuleId == Rule.Id);
-        if (finding is not null)
-        {
-            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, context.Operation.Syntax.GetLocation(), finding, use, finding.Message));
-        }
+        KeyFactoryUses.Register(context, Rule, OperationMethods.ApiUseKinds);
     }
 }

@@ -1,192 +1,100 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using PqcReady.Core;
 
 namespace PqcReady.Analyzers.Catalog;
 
 /// <summary>
-/// Reads values the analyzer can prove from the code. Roslyn already folds <c>const</c> fields, locals and
-/// expressions into <see cref="IOperation.ConstantValue"/>, so a null result means "unknown" and never reports.
+/// Reads curves and key lengths the analyzer can prove from the code. Roslyn already folds <c>const</c> fields, locals
+/// and expressions into <see cref="IOperation.ConstantValue"/>, so a null result means "unknown" and never reports.
+/// Which APIs name a curve or size a byte array is <see cref="ApiCatalog"/> data.
 /// </summary>
 internal static class ConstantValues
 {
-    private const string Bcl = "System.Security.Cryptography.";
-
-    private static readonly Dictionary<string, string> CurveByName = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>
+    /// Catalog curve name of an <c>ECCurve</c> expression, or of a curve carrier such as <c>ECParameters</c> built in the
+    /// same method; null when the curve is not a readable constant.
+    /// </summary>
+    internal static string? CurveOf(IOperation? value, AlgorithmApiMap map)
     {
-        ["nistP256"] = "P-256", ["P-256"] = "P-256", ["secp256r1"] = "P-256", ["prime256v1"] = "P-256", ["ECDSA_P256"] = "P-256",
-        ["nistP384"] = "P-384", ["P-384"] = "P-384", ["secp384r1"] = "P-384", ["ECDSA_P384"] = "P-384",
-        ["nistP521"] = "P-521", ["P-521"] = "P-521", ["secp521r1"] = "P-521", ["ECDSA_P521"] = "P-521",
-        ["secp256k1"] = "secp256k1",
-    };
-
-    private static readonly Dictionary<string, string> CurveByOid = new()
-    {
-        ["1.2.840.10045.3.1.7"] = "P-256",
-        ["1.3.132.0.34"] = "P-384",
-        ["1.3.132.0.35"] = "P-521",
-        ["1.3.132.0.10"] = "secp256k1",
-    };
-
-    // RFC 5639 brainpool OIDs end in 1.1.N; N is odd for the "r1" (random) curves.
-    private static readonly Dictionary<string, int> BrainpoolR1Sizes = new()
-    {
-        ["1.3.36.3.3.2.8.1.1.1"] = 160, ["1.3.36.3.3.2.8.1.1.3"] = 192, ["1.3.36.3.3.2.8.1.1.5"] = 224,
-        ["1.3.36.3.3.2.8.1.1.7"] = 256, ["1.3.36.3.3.2.8.1.1.9"] = 320, ["1.3.36.3.3.2.8.1.1.11"] = 384,
-        ["1.3.36.3.3.2.8.1.1.13"] = 512,
-    };
-
-    private static readonly Dictionary<string, (string Algorithm, int Bits)> Hashes = new()
-    {
-        ["MD5"] = ("MD5", 128),
-        ["SHA1"] = ("SHA-1", 160),
-        ["SHA256"] = ("SHA-2", 256),
-        ["SHA384"] = ("SHA-2", 384),
-        ["SHA512"] = ("SHA-2", 512),
-        ["SHA3_256"] = ("SHA-3", 256),
-        ["SHA3_384"] = ("SHA-3", 384),
-        ["SHA3_512"] = ("SHA-3", 512),
-    };
-
-    internal static IOperation? Unwrap(IOperation? operation)
-    {
-        while (operation is IConversionOperation conversion)
+        value = OperationMethods.Unwrap(value);
+        if (map.Find(value, ApiRole.CurveName) is { } row)
         {
-            operation = conversion.Operand;
+            // A NamedCurves property is named after its curve; a factory method takes the name or OID as an argument.
+            var name = row.Parameter is null
+                ? (value as IPropertyReferenceOperation)?.Property.Name
+                : OperationMethods.StringOf(OperationMethods.ArgumentNamed(value!, row.Parameter)?.Value);
+            return CurveNamed(name);
         }
 
-        return operation;
+        return map.FindType(value?.Type, ApiRole.CurveCarrier) is { Member: { } member } ? CarriedCurve(value!, member, map) : null;
     }
 
-    internal static int? IntOf(IOperation? operation) =>
-        Unwrap(operation) is { ConstantValue: { HasValue: true, Value: int value } } ? value : null;
-
-    /// <summary>Catalog curve name for an <c>ECCurve</c> expression; null when the curve is not a readable constant.</summary>
-    internal static string? CurveNameOf(IOperation? operation)
+    // The values written to the carrier's member: in its object initializer, or, for a local, in its initializer and later
+    // member assignments. One readable curve is the answer; an unreadable or second curve makes it unknown.
+    private static string? CarriedCurve(IOperation carrier, string member, AlgorithmApiMap map)
     {
-        switch (Unwrap(operation))
+        var written = carrier switch
         {
-            case IPropertyReferenceOperation { Property: { IsStatic: true, ContainingType: { Name: "NamedCurves", ContainingType: { Name: "ECCurve" } } } property }:
-                return CurveByName.TryGetValue(property.Name, out var named)
-                    ? named
-                    : property.Name.StartsWith("brainpoolP", StringComparison.Ordinal) ? property.Name : null;
-
-            case IInvocationOperation { TargetMethod: { ContainingType.Name: "ECCurve", Name: var method }, Arguments.Length: 1 } call
-                when IsBcl(call.TargetMethod.ContainingType):
-                var text = StringOf(call.Arguments[0].Value);
-                return method switch
-                {
-                    "CreateFromFriendlyName" when text is not null => CurveNameOfString(text),
-                    "CreateFromValue" when text is not null => CurveNameOfOid(text),
-                    _ => null,
-                };
-
-            default:
-                return null;
-        }
+            IObjectCreationOperation creation => InitializedMember(creation, member),
+            ILocalReferenceOperation reference when !LocalValues.IsWritten(reference) => InitializedMember(LocalValues.InitializerOf(reference) as IObjectCreationOperation, member)
+                .Concat(LocalValues.MemberAssignments(reference.Local, reference, member)),
+            _ => Enumerable.Empty<IOperation>(),
+        };
+        var curves = written.Select(value => CurveOf(value, map)).Distinct().ToList();
+        return curves.Count == 1 ? curves[0] : null;
     }
 
-    /// <summary>Maps a curve name as Bouncy Castle and the BCL spell it to the catalog name; null for unknown names.</summary>
-    internal static string? CurveNameOfString(string name)
-    {
-        if (CurveByName.TryGetValue(name, out var curve))
-        {
-            return curve;
-        }
-
-        return name.StartsWith("brainpoolP", StringComparison.OrdinalIgnoreCase) && name.Length > 10
-            ? "brainpoolP" + name.Substring(10).ToLowerInvariant()
-            : null;
-    }
-
-    private static string? CurveNameOfOid(string oid)
-    {
-        if (CurveByOid.TryGetValue(oid, out var curve))
-        {
-            return curve;
-        }
-
-        return BrainpoolR1Sizes.TryGetValue(oid, out var size) ? $"brainpoolP{size}r1" : null;
-    }
-
-    internal static string? StringOf(IOperation? operation) =>
-        Unwrap(operation) is { ConstantValue: { HasValue: true, Value: string value } } ? value : null;
-
-    /// <summary>Output bits of a <c>HashAlgorithmName.X</c> reference; null for anything else.</summary>
-    internal static int? HashBitsOf(IOperation? operation) => HashOf(operation)?.Bits;
-
-    /// <summary>Catalog algorithm and output bits of a <c>HashAlgorithmName.X</c> reference.</summary>
-    internal static (string Algorithm, int Bits)? HashOf(IOperation? operation) =>
-        Unwrap(operation) is IPropertyReferenceOperation { Property: { IsStatic: true, ContainingType: var type } property }
-            && type.ToDisplayString() == Bcl + "HashAlgorithmName"
-            && Hashes.TryGetValue(property.Name, out var hash)
-                ? hash
-                : null;
-
-    /// <summary>Catalog algorithm and output bits for a hash class such as <c>SHA256</c>, <c>SHA256Managed</c> or <c>SHA3_256</c>.</summary>
-    internal static (string Algorithm, int Bits)? HashOfType(INamedTypeSymbol type)
-    {
-        if (!IsBcl(type))
-        {
-            return null;
-        }
-
-        // Longest name first: "SHA256Managed" must not be read as a prefix of another entry.
-        foreach (var name in Hashes.Keys.OrderByDescending(k => k.Length))
-        {
-            if (type.Name == name || (type.Name.StartsWith(name, StringComparison.Ordinal) && IsProviderSuffix(type.Name.Substring(name.Length))))
+    private static IEnumerable<IOperation> InitializedMember(IObjectCreationOperation? creation, string member) =>
+        creation?.Initializer?.Initializers.OfType<IAssignmentOperation>()
+            .Where(assignment => assignment.Target switch
             {
-                return Hashes[name];
-            }
-        }
+                IFieldReferenceOperation field => field.Field.Name == member,
+                IPropertyReferenceOperation property => property.Property.Name == member,
+                _ => false,
+            })
+            .Select(assignment => assignment.Value)
+        ?? Enumerable.Empty<IOperation>();
 
-        return null;
-    }
+    /// <summary>Catalog name for a curve name or OID as Bouncy Castle and the BCL spell it; null when unknown.</summary>
+    internal static string? CurveNamed(string? nameOrOid) => nameOrOid is null ? null : Curves.Find(nameOrOid)?.Name;
 
-    private static bool IsProviderSuffix(string suffix) => suffix is "Managed" or "CryptoServiceProvider" or "Cng";
-
-    /// <summary>Length in bytes of an array expression of constant length: <c>new byte[16]</c>, a literal, <c>GetBytes(16)</c> or a never-reassigned local holding one.</summary>
-    internal static int? ByteLengthOf(IOperation? operation)
+    /// <summary>
+    /// Length in bytes of a byte array of constant length: <c>new byte[16]</c>, a literal, a sized factory such as
+    /// <c>RandomNumberGenerator.GetBytes(16)</c>, or a local that is never written again and holds one.
+    /// </summary>
+    internal static int? ByteLengthOf(IOperation? operation, AlgorithmApiMap map)
     {
-        switch (Unwrap(operation))
+        switch (OperationMethods.Unwrap(operation))
         {
             case IArrayCreationOperation { Initializer: { } initializer }:
                 return initializer.ElementValues.Length;
 
             case IArrayCreationOperation { DimensionSizes.Length: 1 } array:
-                return IntOf(array.DimensionSizes[0]);
-
-            case IInvocationOperation { TargetMethod: { Name: "GetBytes", IsStatic: true, ContainingType.Name: "RandomNumberGenerator" }, Arguments.Length: 1 } call:
-                return IntOf(call.Arguments[0].Value);
+                return OperationMethods.IntOf(array.DimensionSizes[0]);
 
             case ILocalReferenceOperation reference:
-                return ByteLengthOfLocal(reference);
+                return ByteLengthOf(LocalValues.InitializerOf(reference), map);
+
+            case IInvocationOperation call when map.Find(call, ApiRole.SizedBytes) is { Parameter: { } parameter }:
+                return OperationMethods.IntOf(OperationMethods.ArgumentNamed(call, parameter)?.Value);
+
+            case { } other:
+                return StackAllocLength(other);
 
             default:
                 return null;
         }
     }
 
-    private static int? ByteLengthOfLocal(ILocalReferenceOperation reference)
+    // IOperation has no stackalloc node (it is OperationKind.None), so the length comes from the syntax.
+    private static int? StackAllocLength(IOperation operation) => operation.Syntax switch
     {
-        IOperation top = reference;
-        while (top.Parent is not null)
-        {
-            top = top.Parent;
-        }
-
-        // Any later write makes the initializer's length unreliable.
-        var reassigned = top.DescendantsAndSelf().OfType<IAssignmentOperation>()
-            .Any(a => a.Target is ILocalReferenceOperation target && SymbolEqualityComparer.Default.Equals(target.Local, reference.Local));
-        if (reassigned)
-        {
-            return null;
-        }
-
-        var initializer = top.DescendantsAndSelf().OfType<IVariableDeclaratorOperation>()
-            .FirstOrDefault(d => SymbolEqualityComparer.Default.Equals(d.Symbol, reference.Local))?.Initializer?.Value;
-        return initializer is null ? null : ByteLengthOf(initializer);
-    }
-
-    private static bool IsBcl(INamedTypeSymbol type) =>
-        type.ContainingNamespace?.ToDisplayString() == "System.Security.Cryptography";
+        StackAllocArrayCreationExpressionSyntax { Initializer: { } initializer } => initializer.Expressions.Count,
+        StackAllocArrayCreationExpressionSyntax { Type: ArrayTypeSyntax { RankSpecifiers.Count: 1 } array } when array.RankSpecifiers[0].Sizes.Count == 1 =>
+            operation.SemanticModel?.GetConstantValue(array.RankSpecifiers[0].Sizes[0]) is { HasValue: true, Value: int length } ? length : null,
+        ImplicitStackAllocArrayCreationExpressionSyntax implicitLength => implicitLength.Initializer.Expressions.Count,
+        _ => null,
+    };
 }

@@ -8,6 +8,11 @@ public class QuantumVulnerableCertificateKeyAnalyzerTests
     private static Task VerifyAsync(string source, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) =>
         VerifyAsync<QuantumVulnerableCertificateKeyAnalyzer>(source, expected);
 
+    private static Microsoft.CodeAnalysis.Testing.DiagnosticResult Certificate(string algorithm) =>
+        Warning(
+            DiagnosticIds.PQC002,
+            $"Certificate request uses a quantum-vulnerable key ({algorithm}; CNSA 2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)");
+
     [Fact]
     public Task RsaKey_Reports() => VerifyAsync(
         """
@@ -18,7 +23,7 @@ public class QuantumVulnerableCertificateKeyAnalyzerTests
             void M(RSA key) { var r = {|#0:new CertificateRequest("CN=x", key, HashAlgorithmName.SHA384, RSASignaturePadding.Pkcs1)|}; }
         }
         """,
-        Warning(DiagnosticIds.PQC002, "RSA").WithLocation(0));
+        Certificate("RSA").WithLocation(0));
 
     [Fact]
     public Task DerivedRsaKey_Reports() => VerifyAsync(
@@ -30,7 +35,7 @@ public class QuantumVulnerableCertificateKeyAnalyzerTests
             void M(RSACng key) { var r = {|#0:new CertificateRequest("CN=x", key, HashAlgorithmName.SHA384, RSASignaturePadding.Pkcs1)|}; }
         }
         """,
-        Warning(DiagnosticIds.PQC002, "RSA").WithLocation(0));
+        Certificate("RSA").WithLocation(0));
 
     [Fact]
     public Task EcdsaKey_Reports() => VerifyAsync(
@@ -42,7 +47,7 @@ public class QuantumVulnerableCertificateKeyAnalyzerTests
             void M(ECDsa key) { var r = {|#0:new CertificateRequest("CN=x", key, HashAlgorithmName.SHA384)|}; }
         }
         """,
-        Warning(DiagnosticIds.PQC002, "ECDSA").WithLocation(0));
+        Certificate("ECDSA").WithLocation(0));
 
     [Fact]
     public Task CreateSelfSigned_OnRequestWithRsaKey_ReportsOnlyTheConstructor() => VerifyAsync(
@@ -59,7 +64,7 @@ public class QuantumVulnerableCertificateKeyAnalyzerTests
             }
         }
         """,
-        Warning(DiagnosticIds.PQC002, "RSA").WithLocation(0));
+        Certificate("RSA").WithLocation(0));
 
     [Fact]
     public Task CreateSelfSigned_OnInlineRequest_ReportsOnlyTheConstructor() => VerifyAsync(
@@ -72,7 +77,7 @@ public class QuantumVulnerableCertificateKeyAnalyzerTests
             void M(RSA key) { var cert = {|#0:new CertificateRequest("CN=x", key, HashAlgorithmName.SHA384, RSASignaturePadding.Pkcs1)|}.CreateSelfSigned(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1)); }
         }
         """,
-        Warning(DiagnosticIds.PQC002, "RSA").WithLocation(0));
+        Certificate("RSA").WithLocation(0));
 
     [Fact]
     public Task CreateSelfSigned_OnFieldRequest_ReportsOnlyTheFieldInitializer() => VerifyAsync(
@@ -87,7 +92,7 @@ public class QuantumVulnerableCertificateKeyAnalyzerTests
             void M() { var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1)); }
         }
         """,
-        Warning(DiagnosticIds.PQC002, "RSA").WithLocation(0));
+        Certificate("RSA").WithLocation(0));
 
     [Fact]
     public Task CreateSelfSigned_OnRequestFromUnknownSource_ReportsNothing() => VerifyAsync(

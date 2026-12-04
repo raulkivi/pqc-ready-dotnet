@@ -24,28 +24,6 @@ public sealed class EdDsaAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterCompilationStartAction(start =>
-        {
-            var map = AlgorithmApiMap.Classical(start.Compilation);
-            start.RegisterOperationAction(operation => Analyze(operation, map), OperationMethods.ApiUseKinds);
-        });
-    }
-
-    private static void Analyze(OperationAnalysisContext context, ResolvedApiMap map)
-    {
-        var target = OperationMethods.TargetOf(context.Operation);
-        var algorithm = target is null ? null : map.Match(target);
-        if (algorithm is null)
-        {
-            return;
-        }
-
-        // The classifier decides which rule owns the algorithm, so PQC001 and PQC003 never both fire.
-        var use = new AlgorithmUse(algorithm);
-        var finding = Classifier.Classify(use).FirstOrDefault(f => f.RuleId == Rule.Id);
-        if (finding is not null)
-        {
-            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, context.Operation.Syntax.GetLocation(), finding, use, finding.Message));
-        }
+        KeyFactoryUses.Register(context, Rule, OperationMethods.ApiUseKinds);
     }
 }

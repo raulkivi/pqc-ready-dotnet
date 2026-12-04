@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Analyzers.Catalog;
 using PqcReady.Core;
 
@@ -28,32 +27,8 @@ public sealed class PqcParameterSetAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(start =>
         {
-            var map = AlgorithmApiMap.PostQuantum(start.Compilation);
-            start.RegisterOperationAction(operation => Analyze(operation, map), OperationKind.PropertyReference);
+            var map = AlgorithmApiMap.For(start.Compilation);
+            start.RegisterOperationAction(operation => ParameterSetUses.Report(operation, map, Rule), OperationKind.PropertyReference);
         });
-    }
-
-    private static void Analyze(OperationAnalysisContext context, ResolvedApiMap map)
-    {
-        var reference = (IPropertyReferenceOperation)context.Operation;
-        if (reference.Parent is not IArgumentOperation { Parent: { } consumer }
-            || PqcParameterSets.Of(reference.Property) is not var (algorithm, set))
-        {
-            return;
-        }
-
-        // Only parameter sets handed to the PQC020 factories; a bare reference says nothing about use.
-        var target = OperationMethods.TargetOf(consumer);
-        if (target is null || map.Match(target) is null)
-        {
-            return;
-        }
-
-        var use = new AlgorithmUse(algorithm, ParameterSet: set);
-        var finding = FindingLookup.For(use, Rule.Id);
-        if (finding is not null)
-        {
-            context.ReportDiagnostic(DiagnosticFactory.Create(Rule, reference.Syntax.GetLocation(), finding, use, finding.Message));
-        }
     }
 }
