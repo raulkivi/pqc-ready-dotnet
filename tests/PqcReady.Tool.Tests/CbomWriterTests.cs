@@ -64,13 +64,13 @@ public class CbomWriterTests
     }
 
     [Fact]
-    public void Rsa_component_has_family_levels_occurrences_and_classification()
+    public void Rsa_component_has_no_family_but_has_levels_and_occurrences()
     {
         var rsa = Component(Json(CbomVersion.V1_7), "algorithm:RSA-2048");
         var algorithm = rsa["cryptoProperties"]!["algorithmProperties"]!;
         Assert.Equal("algorithm", (string?)rsa["cryptoProperties"]!["assetType"]);
         Assert.Equal("signature", (string?)algorithm["primitive"]);
-        Assert.Equal("RSASSA-PKCS1", (string?)algorithm["algorithmFamily"]);
+        Assert.Null(algorithm["algorithmFamily"]);
         Assert.Equal("2048", (string?)algorithm["parameterSetIdentifier"]);
         Assert.Equal(112, (int?)algorithm["classicalSecurityLevel"]);
         Assert.Equal(0, (int?)algorithm["nistQuantumSecurityLevel"]);
@@ -120,6 +120,13 @@ public class CbomWriterTests
             properties);
     }
 
+    [Fact]
+    public void Rsa_certificate_signature_keeps_the_family_its_oid_names()
+    {
+        var signature = Component(Json(CbomVersion.V1_7), "algorithm:SHA256withRSA")["cryptoProperties"]!["algorithmProperties"]!;
+        Assert.Equal("RSASSA-PKCS1", (string?)signature["algorithmFamily"]);
+    }
+
     [Theory]
     [InlineData("algorithm:ECDSA-P-256", "nist/P-256", 128)]
     [InlineData("algorithm:ECDSA-P-384", "nist/P-384", 192)]
@@ -127,6 +134,7 @@ public class CbomWriterTests
     {
         var algorithm = Component(Json(CbomVersion.V1_7), bomRef)["cryptoProperties"]!["algorithmProperties"]!;
         Assert.Equal(registryValue, (string?)algorithm["ellipticCurve"]);
+        Assert.Equal("ECDSA", (string?)algorithm["algorithmFamily"]);
         Assert.Null(algorithm["curve"]);
         Assert.Equal(classicalLevel, (int?)algorithm["classicalSecurityLevel"]);
     }
