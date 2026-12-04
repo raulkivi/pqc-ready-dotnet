@@ -8,13 +8,13 @@ Post-quantum readiness for .NET code. `PqcReady.Analyzers` is a Roslyn analyzer 
 
 ## Quick start
 
-The first release is pending; nothing is on NuGet yet.
+The current release is a prerelease (`0.1.0-alpha.1`), so `--prerelease` is required until 0.1.0.
 
 ```sh
-dotnet add package PqcReady.Analyzers      # 1. analyzer: diagnostics PQC001-PQC021
-dotnet build                               # 2. warnings appear in the build and the IDE
-dotnet tool install -g PqcReady.Tool       # 3. inventory tool
-pqc-ready scan MySolution.sln --sarif   # .slnx and .csproj work too
+dotnet add package PqcReady.Analyzers --prerelease   # 1. analyzer: diagnostics PQC001-PQC021
+dotnet build                                         # 2. warnings appear in the build and the IDE
+dotnet tool install -g PqcReady.Tool --prerelease    # 3. inventory tool
+pqc-ready scan MySolution.sln --sarif                # .slnx and .csproj work too
 ```
 
 Output of `pqc-ready scan samples/Legacy/Legacy.csproj --include-hidden --fail-on none --output scan`:

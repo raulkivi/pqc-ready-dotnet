@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.1] - 2026-12-04
+
+First prerelease: `PqcReady.Analyzers` and `PqcReady.Tool` on NuGet.
+
 ### Changed
 - Composite ML-DSA keys (`CompositeMLDsaAlgorithm`) are inventoried (PQC020) with both parts in the parameter set, for example `ML-DSA-65+RSA4096-PSS`. The ML-DSA part gets PQC021 below ML-DSA-87, and the RSA, ECDSA or EdDSA part gets PQC001, PQC003, PQC010 or PQC012 at the argument.
 - PQC012 reports an `ECParameters` curve at the `Create` or `ImportParameters` call that consumes it, with that call's algorithm. An `ECParameters` that no call in the method consumes is no longer reported.
@@ -55,3 +59,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PQC010 reports the documented default key size of `RSA.Create()`, `RSACng()`, `RSAOpenSsl()` (2048) and `RSACryptoServiceProvider()` (1024).
 - PQC002 reports a certificate request once, at its constructor.
 - The NSA advisory keeps its PDF date (2026-12-01); the sources list gives the press release date (2026-12-02).
+
+[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.1...HEAD
+[0.1.0-alpha.1]: https://github.com/raulkivi/pqc-ready-dotnet/releases/tag/v0.1.0-alpha.1
