@@ -102,6 +102,14 @@ public class DiagnosticPropertiesTests
             (P.Curve, "P-384"));
 
     [Fact]
+    public async Task Pqc001_carries_the_curve_of_ec_parameters_for_the_creating_algorithm() =>
+        AssertProperties(
+            await PropertiesOf<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(
+                RuleIds.PQC001, "var e = ECDiffieHellman.Create(new ECParameters { Curve = ECCurve.NamedCurves.nistP256 });", Net80),
+            (P.Algorithm, "ECDH"),
+            (P.Curve, "P-256"));
+
+    [Fact]
     public async Task Pqc001_without_a_curve_has_no_curve_property()
     {
         var properties = await PropertiesOf<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(RuleIds.PQC001, "var e = ECDsa.Create();", Net80);
@@ -134,6 +142,9 @@ public class DiagnosticPropertiesTests
     [Theory]
     [InlineData("var rsa = RSA.Create(); rsa.ImportFromPem(\"x\");")]
     [InlineData("var rsa = RSA.Create(2048); rsa = RSA.Create(4096);")]
+    [InlineData("RSA rsa = RSA.Create(2048); rsa ??= RSA.Create(4096);")]
+    [InlineData("var rsa = RSA.Create(2048); Replace(out rsa); static void Replace(out RSA r) => r = RSA.Create(4096);")]
+    [InlineData("var rsa = RSA.Create(2048); (rsa, var other) = (RSA.Create(4096), 1);")]
     public async Task Pqc002_with_an_unknown_key_size_has_no_key_size_property(string declaration)
     {
         var properties = await PropertiesOf<QuantumVulnerableCertificateKeyAnalyzer>(

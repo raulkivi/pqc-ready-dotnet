@@ -136,5 +136,5 @@ public class ClassifierTests
 
     [Fact]
     public void NeverApproved_IsViolatedByAnyUse() =>
-        Assert.True(new NeverApproved("x", Classification.NotCnsa2, new Citation("d", "t", "r")).IsViolatedBy(new AlgorithmUse("SLH-DSA")));
+        Assert.True(new NeverApproved("PQC021", "x", Classification.NotCnsa2, new Citation("d", "t", "r")).IsViolatedBy(new AlgorithmUse("SLH-DSA")));
 }
