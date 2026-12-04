@@ -116,9 +116,60 @@ public sealed class CertificateFileScannerTests : IDisposable
 
         var findings = factory.ForCertificate(record);
 
-        Assert.Equal([RuleIds.PQC002, RuleIds.PQC010], findings.Select(f => f.RuleId));
+        Assert.Equal([RuleIds.PQC002, RuleIds.PQC010, RuleIds.PQC011], findings.Select(f => f.RuleId));
         Assert.All(findings, f => Assert.Equal(FindingOrigin.Certificate, f.Origin));
         Assert.Equal(FindingSeverity.Warning, findings[0].Severity);
         Assert.Equal(FindingSeverity.Info, findings[1].Severity);
+    }
+
+    [Fact]
+    public void Sha256_signature_on_an_ec_certificate_gives_pqc011_for_sha2()
+    {
+        using var certificate = Ecdsa(ECCurve.NamedCurves.nistP256, HashAlgorithmName.SHA256);
+        var record = ScanSingle("ec.crt", certificate.Export(X509ContentType.Cert));
+        var factory = new FileFindingFactory(new Dictionary<string, FindingSeverity> { [RuleIds.PQC011] = FindingSeverity.Hidden });
+
+        var findings = factory.ForCertificate(record);
+
+        Assert.Equal([RuleIds.PQC002, RuleIds.PQC012, RuleIds.PQC011], findings.Select(f => f.RuleId));
+        var hash = findings[2];
+        Assert.Equal(new AlgorithmUse("SHA-2", HashOutputBits: 256), hash.Use);
+        Assert.Equal(Classification.NotCnsa1, hash.Classification);
+        Assert.Equal(FindingSeverity.Hidden, hash.Severity);
+        Assert.Equal(new FindingLocation("ec.crt"), hash.Location);
+        Assert.Equal(FindingOrigin.Certificate, hash.Origin);
+    }
+
+    [Fact]
+    public void Sha384_signature_gives_no_hash_finding()
+    {
+        using var certificate = Ecdsa(ECCurve.NamedCurves.nistP384, HashAlgorithmName.SHA384);
+        var record = ScanSingle("ec384.crt", certificate.Export(X509ContentType.Cert));
+
+        var findings = new FileFindingFactory(new Dictionary<string, FindingSeverity>()).ForCertificate(record);
+
+        Assert.DoesNotContain(findings, f => f.RuleId == RuleIds.PQC011);
+    }
+
+    [Fact]
+    public void Sha1_signature_is_classified_as_sha1()
+    {
+        var record = new CertificateRecord(
+            new FindingLocation("old.crt"), "DER", PublicKey: new AlgorithmUse("RSA", KeySizeBits: 3072),
+            Signature: AlgorithmOids.Signature("1.2.840.113549.1.1.5"));
+
+        var hash = Assert.Single(new FileFindingFactory(new Dictionary<string, FindingSeverity>()).ForCertificate(record), f => f.RuleId == RuleIds.PQC011);
+
+        Assert.Equal(new AlgorithmUse("SHA-1", HashOutputBits: 160), hash.Use);
+    }
+
+    [Fact]
+    public void Pss_signature_without_a_fixed_hash_gives_no_hash_finding()
+    {
+        var record = new CertificateRecord(
+            new FindingLocation("pss.crt"), "DER", PublicKey: new AlgorithmUse("RSA", KeySizeBits: 3072),
+            Signature: AlgorithmOids.Signature("1.2.840.113549.1.1.10"));
+
+        Assert.DoesNotContain(new FileFindingFactory(new Dictionary<string, FindingSeverity>()).ForCertificate(record), f => f.RuleId == RuleIds.PQC011);
     }
 }

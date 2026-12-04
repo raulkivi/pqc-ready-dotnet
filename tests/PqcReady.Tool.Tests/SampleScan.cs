@@ -47,8 +47,9 @@ internal static class SampleScan
         var mlDsaKey = new KeyRecord(new FindingLocation("keys/signer.pub"), KeyKind.PublicKey, "PEM", MlDsa87);
         var encrypted = new KeyRecord(new FindingLocation("keys/encrypted.pem"), KeyKind.PrivateKey, "PEM", null, "password-protected");
 
-        findings.AddRange(File(serverCert.Location, Rsa2048, FindingOrigin.Certificate));
-        findings.AddRange(File(bundle.Location, EcdsaP384, FindingOrigin.Certificate));
+        var certificateFindings = new FileFindingFactory(new Dictionary<string, FindingSeverity>());
+        findings.AddRange(certificateFindings.ForCertificate(serverCert));
+        findings.AddRange(certificateFindings.ForCertificate(bundle));
         findings.AddRange(File(rsaKey.Location, Rsa2048, FindingOrigin.Key));
         findings.AddRange(File(mlDsaKey.Location, MlDsa87, FindingOrigin.Key));
 
