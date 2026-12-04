@@ -10,7 +10,7 @@ Run on 2026-12-04 by the maintainer, on Linux with Docker 29, from the tool at t
 
 | Consumer | 1.7 | 1.6 | Note |
 |---|---|---|---|
-| Dependency-Track 4.14.4 | rejected | rejected | Parses the document, then fails on the first `cryptographic-asset` component: `No enum constant org.dependencytrack.model.Classifier.CRYPTOGRAPHIC_ASSET`. The upload returns 200 and a token, `processing` turns `false`, and the project has no components and no `lastBomImport`. The error is the same for both spec versions. |
+| Dependency-Track 4.14.4 | rejected | rejected | Parses the document, then fails on the first `cryptographic-asset` component: `No enum constant org.dependencytrack.model.Classifier.CRYPTOGRAPHIC_ASSET`. The upload returns 200 and a token, `processing` turns `false`, and the project has no components and no `lastBomImport`. The error is the same for both spec versions. CBOM import is tracked for the 5.x milestone (dependency-track issues 3145 and 6191). |
 | cbomkit 2.3.0 | stored | stored | `POST /api/v1/cbom/{projectIdentifier}` returns 200; `GET` returns the document unchanged (7 components, `cryptoProperties` intact, including `algorithmFamily` in the 1.7 copy). The viewer at port 8001 lists both projects under "Explore previously scanned CBOMs". |
 
 The seven components in each file: `AES-128`, `ECDSA-P-256`, `ML-DSA-87`, `ML-KEM-512`, `RSA-2048`, `SHA-256`, `TLS-1.2`.
