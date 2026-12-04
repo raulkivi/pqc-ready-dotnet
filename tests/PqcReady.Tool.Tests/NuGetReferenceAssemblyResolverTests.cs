@@ -7,8 +7,9 @@ namespace PqcReady.Tool.Tests;
 
 public sealed class NuGetReferenceAssemblyResolverTests : IDisposable
 {
-    private const string PackageFolder = "microsoft.netframework.referenceassemblies.net48/1.0.3";
-    private const string AssemblyFolder = "build/.NETFramework/v4.8";
+    private const string ZipAssemblyFolder = "build/.NETFramework/v4.8";
+    private static readonly string PackageFolder = Path.Combine("microsoft.netframework.referenceassemblies.net48", "1.0.3");
+    private static readonly string AssemblyFolder = Path.Combine("build", ".NETFramework", "v4.8");
 
     private readonly TempDirectory temp = new();
     private readonly RecordingHandler handler = new();
@@ -23,7 +24,17 @@ public sealed class NuGetReferenceAssemblyResolverTests : IDisposable
 
     private string Cache => Path.Combine(temp.Path, "cache");
 
-    private NuGetReferenceAssemblyResolver Resolver(HttpClient http) => new(GlobalPackages, Cache, http);
+    private string ProgramFiles => Path.Combine(temp.Path, "programfiles");
+
+    private NuGetReferenceAssemblyResolver Resolver(HttpClient http, string? programFiles = null) => new(GlobalPackages, programFiles ?? ProgramFiles, Cache, http);
+
+    private static string TargetingPack(string root)
+    {
+        var folder = Path.Combine(root, "Reference Assemblies", "Microsoft", "Framework", ".NETFramework", "v4.8");
+        Directory.CreateDirectory(Path.Combine(folder, "Facades"));
+        File.WriteAllText(Path.Combine(folder, "mscorlib.dll"), string.Empty);
+        return folder;
+    }
 
     private string Pack(string root)
     {
@@ -67,6 +78,38 @@ public sealed class NuGetReferenceAssemblyResolverTests : IDisposable
     }
 
     [Fact]
+    public async Task Resolves_from_the_installed_targeting_pack_before_the_tool_cache()
+    {
+        var installed = TargetingPack(ProgramFiles);
+        Pack(Cache);
+        using var http = new HttpClient(handler);
+
+        var folder = await Resolver(http).ResolveAsync(NetFrameworkTarget.Default, TestContext.Current.CancellationToken);
+
+        Assert.Equal(installed, folder);
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task The_global_packages_folder_wins_over_the_installed_targeting_pack()
+    {
+        var global = Pack(GlobalPackages);
+        TargetingPack(ProgramFiles);
+        using var http = new HttpClient(handler);
+
+        Assert.Equal(global, await Resolver(http).ResolveAsync(NetFrameworkTarget.Default, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task An_empty_program_files_folder_skips_the_targeting_pack_step()
+    {
+        var cached = Pack(Cache);
+        using var http = new HttpClient(handler);
+
+        Assert.Equal(cached, await Resolver(http, programFiles: string.Empty).ResolveAsync(NetFrameworkTarget.Default, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Resolves_from_the_tool_cache_when_the_global_packages_folder_has_no_package()
     {
         var cached = Pack(Cache);
@@ -81,7 +124,7 @@ public sealed class NuGetReferenceAssemblyResolverTests : IDisposable
     [Fact]
     public async Task Downloads_the_package_into_the_tool_cache_when_neither_folder_has_it()
     {
-        handler.Content = Nupkg($"{AssemblyFolder}/mscorlib.dll", $"{AssemblyFolder}/Facades/netstandard.dll");
+        handler.Content = Nupkg($"{ZipAssemblyFolder}/mscorlib.dll", $"{ZipAssemblyFolder}/Facades/netstandard.dll");
         using var http = new HttpClient(handler);
 
         var folder = await Resolver(http).ResolveAsync(NetFrameworkTarget.Default, TestContext.Current.CancellationToken);

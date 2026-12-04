@@ -5,21 +5,27 @@ namespace PqcReady.Tool.Analysis;
 
 /// <summary>
 /// Takes the <c>Microsoft.NETFramework.ReferenceAssemblies.&lt;tfm&gt;</c> package from the NuGet global packages folder,
-/// else from the tool's cache, else downloads it from nuget.org into that cache. Both folders use NuGet's
-/// <c>&lt;id-lowercase&gt;/&lt;version&gt;/</c> layout.
+/// else the installed .NET Framework targeting pack (Windows only), else the tool's cache, else downloads the package
+/// from nuget.org into that cache. The two package folders use NuGet's <c>&lt;id-lowercase&gt;/&lt;version&gt;/</c> layout.
+/// The targeting pack comes second because on Windows the SDK uses it instead of restoring the package, so the global
+/// packages folder is often empty there.
 /// </summary>
-public sealed class NuGetReferenceAssemblyResolver(string globalPackagesFolder, string cacheFolder, HttpClient http) : IReferenceAssemblyResolver
+public sealed class NuGetReferenceAssemblyResolver(string globalPackagesFolder, string programFilesX86Folder, string cacheFolder, HttpClient http) : IReferenceAssemblyResolver
 {
     public const string FeedUrl = "https://api.nuget.org/v3-flatcontainer/";
 
     private static readonly HttpClient SharedHttp = new();
 
-    public static NuGetReferenceAssemblyResolver CreateDefault() => new(DefaultGlobalPackagesFolder(), DefaultCacheFolder(), SharedHttp);
+    public static NuGetReferenceAssemblyResolver CreateDefault() => new(DefaultGlobalPackagesFolder(), DefaultProgramFilesX86Folder(), DefaultCacheFolder(), SharedHttp);
 
     public static string DefaultGlobalPackagesFolder() =>
         Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } folder
             ? folder
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify), ".nuget", "packages");
+
+    // Empty on Linux and macOS, which skips the targeting-pack step there.
+    public static string DefaultProgramFilesX86Folder() =>
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
 
     // GetFolderPath returns "" for a folder that does not exist yet, which would put the cache in the working directory.
     public static string DefaultCacheFolder() =>
@@ -30,21 +36,34 @@ public sealed class NuGetReferenceAssemblyResolver(string globalPackagesFolder, 
             "pqc-ready",
             "reference-assemblies");
 
+    /// <summary>The reference assemblies already on this machine, or null when a download is needed.</summary>
+    public string? FindInstalled(NetFrameworkTarget target)
+    {
+        string[] candidates =
+        [
+            AssemblyFolder(PackageFolder(globalPackagesFolder, target), target),
+            TargetingPackFolder(target),
+            AssemblyFolder(PackageFolder(cacheFolder, target), target),
+        ];
+        return candidates.FirstOrDefault(folder => folder.Length > 0 && Directory.Exists(folder));
+    }
+
     public async Task<string> ResolveAsync(NetFrameworkTarget target, CancellationToken cancellationToken)
     {
-        foreach (var root in new[] { globalPackagesFolder, cacheFolder })
+        if (FindInstalled(target) is { } installed)
         {
-            var folder = AssemblyFolder(PackageFolder(root, target), target);
-            if (Directory.Exists(folder))
-            {
-                return folder;
-            }
+            return installed;
         }
 
         var destination = PackageFolder(cacheFolder, target);
         await DownloadAsync(target, destination, cancellationToken);
         return AssemblyFolder(destination, target);
     }
+
+    private string TargetingPackFolder(NetFrameworkTarget target) =>
+        programFilesX86Folder.Length == 0
+            ? string.Empty
+            : Path.Combine(programFilesX86Folder, "Reference Assemblies", "Microsoft", "Framework", ".NETFramework", target.FolderName);
 
     private static string PackageFolder(string root, NetFrameworkTarget target) =>
         Path.Combine(root, target.PackageId.ToLowerInvariant(), NetFrameworkTarget.PackageVersion);

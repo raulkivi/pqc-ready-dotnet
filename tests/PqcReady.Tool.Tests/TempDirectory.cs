@@ -12,7 +12,8 @@ internal sealed class TempDirectory : IDisposable
 
     public string File(string relativePath)
     {
-        var full = System.IO.Path.Combine(Path, relativePath);
+        // Callers write "/" in relative paths; normalizing keeps expected and discovered paths identical on Windows.
+        var full = System.IO.Path.Combine(Path, relativePath.Replace('/', System.IO.Path.DirectorySeparatorChar));
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full)!);
         return full;
     }

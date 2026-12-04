@@ -4,23 +4,19 @@ using PqcReady.Tool.Model;
 namespace PqcReady.Tool.Tests;
 
 /// <summary>
-/// The net48 reference assemblies that <c>dotnet restore</c> of samples/NetFramework put in the global packages folder,
-/// so no test downloads anything.
+/// The net48 reference assemblies already on the machine: the global packages folder after <c>dotnet restore</c>,
+/// the installed targeting pack on Windows, or the tool cache.
 /// </summary>
 internal sealed class ReferencePack : IReferenceAssemblyResolver
 {
     public static ReferencePack Net48 { get; } = new();
 
-    public static string Folder => Path.Combine(
-        NuGetReferenceAssemblyResolver.DefaultGlobalPackagesFolder(),
-        NetFrameworkTarget.Default.PackageId.ToLowerInvariant(),
-        NetFrameworkTarget.PackageVersion,
-        "build",
-        ".NETFramework",
-        NetFrameworkTarget.Default.FolderName);
+    public static string Folder => Find()
+        ?? throw new InvalidOperationException(
+            "Run dotnet restore PqcReady.sln first: the net48 reference assemblies are in neither the NuGet global packages folder, the installed targeting pack nor the tool cache.");
 
-    public Task<string> ResolveAsync(NetFrameworkTarget target, CancellationToken cancellationToken) =>
-        Directory.Exists(Folder)
-            ? Task.FromResult(Folder)
-            : throw new InvalidOperationException($"Run dotnet restore PqcReady.sln first: {Folder} is missing.");
+    public Task<string> ResolveAsync(NetFrameworkTarget target, CancellationToken cancellationToken) => Task.FromResult(Folder);
+
+    // The real resolver's lookup chain without its download step, so no test needs the network.
+    private static string? Find() => NuGetReferenceAssemblyResolver.CreateDefault().FindInstalled(NetFrameworkTarget.Default);
 }
