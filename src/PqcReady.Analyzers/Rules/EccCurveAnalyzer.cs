@@ -28,6 +28,7 @@ public sealed class EccCurveAnalyzer : DiagnosticAnalyzer
         {
             var map = AlgorithmApiMap.For(start.Compilation);
             start.RegisterOperationAction(operation => AnalyzeCall(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
+            start.RegisterOperationAction(operation => ParameterSetUses.Report(operation, map, Rule), OperationKind.PropertyReference);
         });
     }
 

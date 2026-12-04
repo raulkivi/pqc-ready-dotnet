@@ -4,8 +4,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace PqcReady.Analyzers.Catalog;
 
 /// <summary>
-/// Shared by PQC001, PQC003 and PQC020: each reports the <see cref="ApiRole.KeyFactory"/> calls whose algorithm the
-/// classifier gives its rule, so the three never overlap.
+/// Shared by PQC001, PQC003 and PQC020: each reports the <see cref="ApiRole.KeyFactory"/> calls, and the parameter-set
+/// components, whose algorithm the classifier gives its rule, so the three never overlap.
 /// </summary>
 internal static class KeyFactoryUses
 {
@@ -23,6 +23,11 @@ internal static class KeyFactoryUses
         {
             var use = KeyParameters.OfCreation(factory, context.Operation, map);
             DiagnosticFactory.ReportIfClassified(context, rule, use, context.Operation.Syntax);
+        }
+        else
+        {
+            // A composite parameter set embeds a classical key, reported at the set.
+            ParameterSetUses.Report(context, map, rule);
         }
     }
 }
