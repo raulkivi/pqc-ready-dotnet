@@ -32,6 +32,14 @@ public class AesKeySizeAnalyzerTests
         "var g = new AesGcm({|#0:new byte[Bytes]|}, 16);",
         "var g = new AesGcm(tagSizeInBytes: 16, key: {|#0:new byte[16]|});",
         "var g = new AesCcm(key: {|#0:new byte[16]|});",
+        "var a = Aes.Create(); {|#0:a.Key = new byte[16]|};",
+        "var a = new AesManaged { {|#0:Key = new byte[16]|} };",
+        "var a = Aes.Create(); {|#0:a.Key = RandomNumberGenerator.GetBytes(16)|};",
+        "var key = new byte[Bytes]; var a = Aes.Create(); {|#0:a.Key = key|};",
+        "var g = new AesGcm({|#0:stackalloc byte[16]|}, 16);",
+        "var g = new AesCcm({|#0:stackalloc byte[Bytes]|});",
+        "System.Span<byte> key = stackalloc byte[16]; var g = new AesGcm({|#0:key|}, 16);",
+        "System.Span<byte> key = stackalloc byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 }; var g = new AesGcm({|#0:key|}, 16);",
     };
 
     [Theory, MemberData(nameof(ReportedStatements))]
@@ -56,6 +64,12 @@ public class AesKeySizeAnalyzerTests
     [InlineData("var g = new AesGcm(Key, 16);")]
     [InlineData("var key = new byte[16]; key = new byte[32]; var g = new AesGcm(key, 16);")]
     [InlineData("var g = new AesGcm(new byte[10], 16);")]
+    [InlineData("var a = Aes.Create(); a.Key = new byte[32];")]
+    [InlineData("var a = Aes.Create(); a.Key = Key;")]
+    [InlineData("var a = Aes.Create(); a.Key = new byte[10];")]
+    [InlineData("var g = new AesGcm(stackalloc byte[32], 16);")]
+    [InlineData("var g = new AesGcm(stackalloc byte[Runtime], 16);")]
+    [InlineData("System.Span<byte> key = stackalloc byte[16]; key = stackalloc byte[32]; var g = new AesGcm(key, 16);")]
     public Task Aes256OrUnknown_ReportsNothing(string statement) =>
         Verify("static int Runtime = 16; static byte[] Key = new byte[16];", statement);
 
