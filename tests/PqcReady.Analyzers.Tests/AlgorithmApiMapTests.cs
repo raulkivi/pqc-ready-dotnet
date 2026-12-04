@@ -46,7 +46,8 @@ public class AlgorithmApiMapTests
     [Fact]
     public void RolesThatReadAnArgument_NameTheParameter() =>
         Assert.All(
-            ApiCatalog.Rows.Where(row => row.Role is ApiRole.SizedBytes || (row.Role == ApiRole.CurveName && row.Access == ApiAccess.StaticMethod)),
+            ApiCatalog.Rows.Where(row => row.Role is ApiRole.SizedBytes
+                || (row.Role is ApiRole.CurveName or ApiRole.KeyBytes && row.Access is ApiAccess.StaticMethod or ApiAccess.Constructor)),
             row => Assert.NotNull(row.Parameter));
 
     [Fact]

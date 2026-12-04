@@ -30,6 +30,8 @@ public class AesKeySizeAnalyzerTests
         "var g = new AesGcm({|#0:RandomNumberGenerator.GetBytes(16)|}, 16);",
         "var key = new byte[16]; var g = new AesGcm({|#0:key|}, 16);",
         "var g = new AesGcm({|#0:new byte[Bytes]|}, 16);",
+        "var g = new AesGcm(tagSizeInBytes: 16, key: {|#0:new byte[16]|});",
+        "var g = new AesCcm(key: {|#0:new byte[16]|});",
     };
 
     [Theory, MemberData(nameof(ReportedStatements))]

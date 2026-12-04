@@ -71,8 +71,8 @@ internal static class ApiCatalog
         new("Org.BouncyCastle.Crypto.Parameters.RsaKeyGenerationParameters", ApiAccess.Constructor, null, ApiRole.KeyBits, "RSA", parameter: "strength"),
         new(Bcl + "RSA", ApiAccess.InstanceProperty, "KeySize", ApiRole.KeyBits, "RSA"),
         new(Bcl + "Aes", ApiAccess.InstanceProperty, "KeySize", ApiRole.KeyBits, "AES"),
-        new(Bcl + "AesGcm", ApiAccess.Constructor, null, ApiRole.KeyBytes, "AES"),
-        new(Bcl + "AesCcm", ApiAccess.Constructor, null, ApiRole.KeyBytes, "AES"),
+        new(Bcl + "AesGcm", ApiAccess.Constructor, null, ApiRole.KeyBytes, "AES", parameter: "key"),
+        new(Bcl + "AesCcm", ApiAccess.Constructor, null, ApiRole.KeyBytes, "AES", parameter: "key"),
         new(Bcl + "RandomNumberGenerator", ApiAccess.StaticMethod, "GetBytes", ApiRole.SizedBytes, parameter: "count"),
 
         // Curves. Bouncy Castle lookups are reported as ECDSA: the algorithm is unknown there, and ECDSA and ECDH share the allowed curves.
