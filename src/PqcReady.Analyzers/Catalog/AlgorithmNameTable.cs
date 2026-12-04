@@ -1,0 +1,45 @@
+using PqcReady.Core;
+
+namespace PqcReady.Analyzers.Catalog;
+
+/// <summary>
+/// The algorithm a constant name selects, as <c>CryptoConfig.CreateFromName</c> and the other name-taking factories resolve it.
+/// Source: the default name map in dotnet/runtime <c>CryptoConfig.cs</c> (<c>DefaultNameHT</c>, <c>DefaultOidHT</c>), which holds the
+/// short names, the type full names and the OIDs. Only names of classified algorithms (asymmetric and hash) appear: a symmetric name
+/// such as "AES" or "Rijndael" yields no use because AES is not classified and its key size is unknown from a name.
+/// A name carries no key size, so PQC010 never fires for it. Matching ignores case, as <c>CryptoConfig</c> does.
+/// </summary>
+internal static class AlgorithmNameTable
+{
+    private const string Bcl = "System.Security.Cryptography.";
+
+    private static readonly Dictionary<string, AlgorithmUse> ByName = new(StringComparer.OrdinalIgnoreCase);
+
+    static AlgorithmNameTable()
+    {
+        Add(new AlgorithmUse("RSA"), "RSA", Bcl + "RSA", Bcl + "AsymmetricAlgorithm", "1.2.840.113549.1.1.1");
+        Add(new AlgorithmUse("DSA"), "DSA", Bcl + "DSA");
+        Add(new AlgorithmUse("ECDSA"), "ECDsa", "ECDsaCng", Bcl + "ECDsaCng");
+        Add(new AlgorithmUse("ECDH"), "ECDH", "ECDiffieHellman", "ECDiffieHellmanCng", Bcl + "ECDiffieHellmanCng");
+
+        // HashAlgorithm maps to SHA1 by default.
+        Add(Hash("SHA-1", 160), "SHA", "SHA1", Bcl + "SHA1", Bcl + "HashAlgorithm", "1.3.14.3.2.26");
+        Add(Hash("MD5", 128), "MD5", Bcl + "MD5", "1.2.840.113549.2.5");
+        Add(Hash("SHA-2", 256), "SHA256", "SHA-256", Bcl + "SHA256", "2.16.840.1.101.3.4.2.1");
+        Add(Hash("SHA-2", 384), "SHA384", "SHA-384", Bcl + "SHA384", "2.16.840.1.101.3.4.2.2");
+        Add(Hash("SHA-2", 512), "SHA512", "SHA-512", Bcl + "SHA512", "2.16.840.1.101.3.4.2.3");
+    }
+
+    /// <summary>The use for a name or OID; null when the name is not a classified algorithm.</summary>
+    internal static AlgorithmUse? Find(string name) => ByName.TryGetValue(name, out var use) ? use : null;
+
+    private static AlgorithmUse Hash(string algorithm, int bits) => new(algorithm, HashOutputBits: bits);
+
+    private static void Add(AlgorithmUse use, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            ByName.Add(name, use);
+        }
+    }
+}

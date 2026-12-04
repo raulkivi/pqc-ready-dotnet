@@ -52,4 +52,17 @@ public class DiagnosticFindingFactoryTests
     [Fact]
     public void Ignores_other_diagnostics() =>
         Assert.Null(new DiagnosticFindingFactory(Root).Create(Create("CS0168", "'x' is declared but never used", DiagnosticSeverity.Warning)));
+
+    [Fact]
+    public void Accepts_an_unclassified_diagnostic_that_carries_only_the_unknown_classification()
+    {
+        var properties = ImmutableDictionary<string, string?>.Empty.Add(DiagnosticProperties.Classification, nameof(Classification.Unknown));
+
+        var located = new DiagnosticFindingFactory(Root).Create(Create(RuleIds.PQC005, "Algorithm name is not a compile-time constant", DiagnosticSeverity.Info, properties))!;
+
+        Assert.Equal(RuleIds.PQC005, located.RuleId);
+        Assert.Equal(Classification.Unknown, located.Classification);
+        Assert.Equal(FindingSeverity.Info, located.Severity);
+        Assert.Equal(new FindingLocation("src/App/Program.cs", 12, 25), located.Location);
+    }
 }

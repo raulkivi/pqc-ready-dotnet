@@ -126,6 +126,12 @@ internal static class ApiCatalog
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "VerifyHash", ApiRole.HashConsumer),
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.HashConsumer),
 
+        // Algorithms chosen by name (PQC001 and PQC011 for a constant name, PQC005 otherwise).
+        new(Bcl + "CryptoConfig", ApiAccess.StaticMethod, "CreateFromName", ApiRole.AlgorithmNameFactory, parameter: "name"),
+        new(Bcl + "AsymmetricAlgorithm", ApiAccess.StaticMethod, "Create", ApiRole.AlgorithmNameFactory, parameter: "algName"),
+        new(Bcl + "HashAlgorithm", ApiAccess.StaticMethod, "Create", ApiRole.AlgorithmNameFactory, parameter: "hashName"),
+        new(Bcl + "HashAlgorithmName", ApiAccess.Constructor, null, ApiRole.HashNameConstructor, parameter: "name"),
+
         // Certificates (PQC002). Derived key types (RSACng) match through their base type.
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.CertificateRequest),
         new(Bcl + "RSA", ApiAccess.Type, null, ApiRole.CertificateKey, "RSA"),

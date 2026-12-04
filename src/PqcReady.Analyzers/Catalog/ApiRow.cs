@@ -69,6 +69,18 @@ internal enum ApiRole
     /// <summary>A post-quantum parameter set; <see cref="ApiRow.Uses"/> holds one use per component, <see cref="ApiRow.Label"/> the set's name.</summary>
     ParameterSet,
 
+    /// <summary>
+    /// Creates an algorithm instance from the name in the <see cref="ApiRow.Parameter"/> argument, such as
+    /// <c>CryptoConfig.CreateFromName</c>; <see cref="AlgorithmNameTable"/> resolves a constant name to a use.
+    /// </summary>
+    AlgorithmNameFactory,
+
+    /// <summary>
+    /// Wraps the hash name in the <see cref="ApiRow.Parameter"/> argument: <c>new HashAlgorithmName(string)</c>. It counts only
+    /// where a <see cref="HashConsumer"/> takes it, like the <see cref="HashName"/> properties.
+    /// </summary>
+    HashNameConstructor,
+
     /// <summary>Builds a certificate request from a key argument.</summary>
     CertificateRequest,
 

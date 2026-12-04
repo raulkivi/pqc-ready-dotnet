@@ -14,7 +14,8 @@ public static class MarkdownSummary
         text.Append(CultureInfo.InvariantCulture, $"Last changed: {date:yyyy-MM-dd}\n");
 
         var classifications = SummaryTables.Classifications(result.Findings);
-        if (classifications.Count == 0)
+        var runtimeNames = SummaryTables.RuntimeNames(result.Findings);
+        if (classifications.Count == 0 && runtimeNames.Rows.Count == 0)
         {
             text.Append("\n## Findings\n\nNone.\n");
         }
@@ -26,6 +27,11 @@ public static class MarkdownSummary
 
         AppendTable(text, SummaryTables.Certificates(result.Certificates, result.Findings));
         AppendTable(text, SummaryTables.Keys(result.Keys, result.Findings));
+
+        if (runtimeNames.Rows.Count > 0)
+        {
+            AppendTable(text, runtimeNames);
+        }
 
         if (result.LoadFailures.Count > 0)
         {

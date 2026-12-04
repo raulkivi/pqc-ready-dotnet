@@ -246,4 +246,16 @@ public class CbomWriterTests
         var result = SchemaValidator.Validate("bom-1.7.schema.json", json);
         Assert.True(result.IsValid, SchemaValidator.Errors(result));
     }
+
+    [Fact]
+    public void A_run_time_algorithm_name_is_not_a_component()
+    {
+        var scan = SampleScan.Create();
+        var withRuntime = scan with { Findings = [.. scan.Findings, SampleScan.RuntimeName("src/App/Program.cs", 30)] };
+
+        var json = CbomWriter.Serialize(CbomWriter.Build(withRuntime, SampleScan.Run, CbomVersion.V1_7));
+
+        Assert.Equal(Json(CbomVersion.V1_7), json);
+        Assert.DoesNotContain("unknown", json, StringComparison.Ordinal);
+    }
 }
