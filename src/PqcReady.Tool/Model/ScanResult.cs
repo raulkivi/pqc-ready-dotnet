@@ -5,4 +5,5 @@ public sealed record ScanResult(
     IReadOnlyList<LocatedFinding> Findings,
     IReadOnlyList<CertificateRecord> Certificates,
     IReadOnlyList<KeyRecord> Keys,
-    IReadOnlyList<string> LoadFailures);
+    IReadOnlyList<string> LoadFailures,
+    ScanCoverage Coverage);

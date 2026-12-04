@@ -13,7 +13,7 @@ public class AlgorithmComponentSetTests
             .Select(f => new LocatedFinding(f, use, FindingSeverity.Warning, new FindingLocation(path, line, 9)));
 
     private static IReadOnlyList<CbomComponent> Build(params IEnumerable<LocatedFinding>[] findings) =>
-        AlgorithmComponentSet.From(new ScanResult("App", findings.SelectMany(f => f).ToList(), [], [], []));
+        AlgorithmComponentSet.From(new ScanResult("App", findings.SelectMany(f => f).ToList(), [], [], [], ScanCoverage.Empty));
 
     [Fact]
     public void Parameterless_occurrence_merges_into_the_sized_component_at_the_same_location()

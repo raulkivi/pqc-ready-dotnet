@@ -2,9 +2,8 @@ using Microsoft.CodeAnalysis;
 
 namespace PqcReady.Tool.Analysis;
 
-/// <summary>The Roslyn languages the analyzers register for; the one place to extend when another is covered.</summary>
-internal static class SupportedLanguages
+/// <summary>The one place that names the languages the analyzers cover.</summary>
+public static class SupportedLanguages
 {
-    internal static bool Includes(string language) =>
-        language is LanguageNames.CSharp or LanguageNames.VisualBasic;
+    public static bool IsSupported(string language) => language is LanguageNames.CSharp or LanguageNames.VisualBasic;
 }

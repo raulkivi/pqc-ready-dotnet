@@ -23,7 +23,8 @@ public class MarkdownSummaryTests
             [.. Code("src/App/Program.cs", 12), .. Code("src/App/Other.cs", 4), .. certificateFindings],
             [certificate],
             [],
-            []);
+            [],
+            ScanCoverage.Empty);
     }
 
     [Fact]
@@ -57,6 +58,10 @@ public class MarkdownSummaryTests
 
             None found.
 
+            ## Coverage
+
+            None found.
+
             ## Limits
 
             Static analysis sees the algorithms the code constructs and the certificate and key files in the repository. It does not see runtime configuration, protocol negotiation, native libraries, or certificates deployed outside the repository.
@@ -69,10 +74,55 @@ public class MarkdownSummaryTests
     [Fact]
     public void Lists_projects_that_failed_to_load()
     {
-        var result = new ScanResult("App", [], [], [], ["Broken.csproj: SDK not found"]);
+        var result = new ScanResult("App", [], [], [], ["Broken.csproj: SDK not found"], ScanCoverage.Empty);
         var markdown = MarkdownSummary.Render(result, new DateOnly(2026, 12, 3));
         Assert.Contains("## Findings\n\nNone.", markdown, StringComparison.Ordinal);
         Assert.Contains("- Broken.csproj: SDK not found", markdown, StringComparison.Ordinal);
+    }
+
+    internal static ScanCoverage PartialCoverage() => new(
+    [
+        new ProjectCoverage("App", "src/App/App.csproj", "C#", CoverageStatus.Analyzed, 4, 2, null),
+        new ProjectCoverage("Legacy", "src/Legacy/Legacy.fsproj", "F#", CoverageStatus.Skipped, 0, 0, "language not supported: F#"),
+    ]);
+
+    [Fact]
+    public void Renders_the_coverage_table_before_the_limits()
+    {
+        var markdown = MarkdownSummary.Render(SmallScan() with { Coverage = PartialCoverage() }, new DateOnly(2026, 12, 3));
+
+        const string expected = """
+            ## Coverage
+
+            | Project | Status | Source files | Unresolved references | Note |
+            |---|---|---|---|---|
+            | src/App/App.csproj | analyzed | 4 | 2 |  |
+            | src/Legacy/Legacy.fsproj | skipped | 0 | 0 | language not supported: F# |
+
+            ## Limits
+            """;
+        Assert.Contains(expected.ReplaceLineEndings("\n"), markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Console_prints_the_coverage_line_and_flags_a_partial_scan()
+    {
+        using var output = new StringWriter();
+        ConsoleSummary.Write(SmallScan() with { Coverage = PartialCoverage() }, output);
+        var text = output.ToString();
+        Assert.Contains("Coverage: 1 projects analyzed, 0 failed, 1 skipped, 2 unresolved references", text, StringComparison.Ordinal);
+        Assert.Contains("Scan is partial", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Console_does_not_flag_a_complete_scan()
+    {
+        var complete = new ScanCoverage([new ProjectCoverage("App", "App.csproj", "C#", CoverageStatus.Analyzed, 3, 0, null)]);
+        using var output = new StringWriter();
+        ConsoleSummary.Write(SmallScan() with { Coverage = complete }, output);
+        var text = output.ToString();
+        Assert.Contains("Coverage: 1 projects analyzed, 0 failed, 0 skipped, 0 unresolved references", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Scan is partial", text, StringComparison.Ordinal);
     }
 
     [Fact]

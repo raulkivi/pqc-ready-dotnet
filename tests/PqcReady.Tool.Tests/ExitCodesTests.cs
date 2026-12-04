@@ -18,7 +18,7 @@ public class ExitCodesTests
     [InlineData(Classification.PqcInventory, FailOn.NotCnsa2, 0)]
     [InlineData(Classification.QuantumVulnerable, FailOn.None, 0)]
     public void Fails_at_or_above_the_threshold(Classification found, FailOn failOn, int expected) =>
-        Assert.Equal(expected, ExitCodes.For([found], failOn, loadFailed: false));
+        Assert.Equal(expected, ExitCodes.For([found], failOn, incomplete: false));
 
     [Fact]
     public void Ordering_is_quantum_vulnerable_then_legacy_tls_then_cnsa1_then_cnsa2()
@@ -30,9 +30,42 @@ public class ExitCodesTests
     }
 
     [Fact]
-    public void No_findings_succeed() => Assert.Equal(ExitCodes.Success, ExitCodes.For([], FailOn.NotCnsa2, loadFailed: false));
+    public void No_findings_succeed() => Assert.Equal(ExitCodes.Success, ExitCodes.For([], FailOn.NotCnsa2, incomplete: false));
 
     [Fact]
     public void Load_failure_wins_over_findings_and_none() =>
-        Assert.Equal(ExitCodes.ProjectLoadFailed, ExitCodes.For([Classification.QuantumVulnerable], FailOn.None, loadFailed: true));
+        Assert.Equal(ExitCodes.IncompleteScan, ExitCodes.For([Classification.QuantumVulnerable], FailOn.None, incomplete: true));
+
+    private static ScanCoverage Coverage(CoverageStatus status, int unresolved = 0) =>
+        new([new ProjectCoverage("App", "App.csproj", "C#", status, 1, unresolved, null)]);
+
+    [Fact]
+    public void Partial_coverage_is_incomplete_only_with_fail_on_partial()
+    {
+        var partial = Coverage(CoverageStatus.Analyzed, unresolved: 1);
+        Assert.True(ExitCodes.IsIncomplete(loadFailed: false, partial, failOnPartial: true));
+        Assert.False(ExitCodes.IsIncomplete(loadFailed: false, partial, failOnPartial: false));
+    }
+
+    [Fact]
+    public void Complete_coverage_is_not_incomplete_with_fail_on_partial() =>
+        Assert.False(ExitCodes.IsIncomplete(loadFailed: false, Coverage(CoverageStatus.Analyzed), failOnPartial: true));
+
+    [Fact]
+    public void A_load_failure_is_incomplete_without_fail_on_partial() =>
+        Assert.True(ExitCodes.IsIncomplete(loadFailed: true, ScanCoverage.Empty, failOnPartial: false));
+
+    [Fact]
+    public void Coverage_counts_and_partial_flag()
+    {
+        var coverage = new ScanCoverage(
+        [
+            new ProjectCoverage("A", "A.csproj", "C#", CoverageStatus.Analyzed, 3, 2, null),
+            new ProjectCoverage("B", "B.fsproj", "F#", CoverageStatus.Skipped, 0, 0, "language not supported: F#"),
+            new ProjectCoverage("C", "C.csproj", "C#", CoverageStatus.Failed, 0, 0, "boom"),
+        ]);
+        Assert.Equal((1, 1, 1, 3, 2), (coverage.Analyzed, coverage.Failed, coverage.Skipped, coverage.SourceFiles, coverage.UnresolvedReferences));
+        Assert.True(coverage.IsPartial);
+        Assert.False(ScanCoverage.Empty.IsPartial);
+    }
 }

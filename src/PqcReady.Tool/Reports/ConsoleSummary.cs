@@ -22,5 +22,12 @@ public static class ConsoleSummary
 
         ConsoleTable.Write(SummaryTables.Certificates(result.Certificates, result.Findings), output);
         ConsoleTable.Write(SummaryTables.Keys(result.Keys, result.Findings), output);
+
+        output.WriteLine();
+        output.WriteLine(SummaryTables.CoverageLine(result.Coverage));
+        if (result.Coverage.IsPartial)
+        {
+            output.WriteLine("Scan is partial: projects that failed, were skipped or have unresolved references may hide findings.");
+        }
     }
 }

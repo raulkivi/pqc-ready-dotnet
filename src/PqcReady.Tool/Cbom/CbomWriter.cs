@@ -33,7 +33,8 @@ public static class CbomWriter
             new CbomMetadata(
                 run.Timestamp.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
                 new CbomTools([new CbomComponent("application", BomRef: null, run.ToolName, run.ToolVersion)]),
-                new CbomComponent("application", $"application:{result.TargetName}", result.TargetName)),
+                new CbomComponent("application", $"application:{result.TargetName}", result.TargetName),
+                CoverageProperties.From(result.Coverage)),
             components);
         return CbomVersionFilter.Apply(document, version);
     }

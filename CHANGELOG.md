@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - VB.NET support: every rule analyzes Visual Basic, `pqc-ready scan` accepts `.vbproj` and analyzes Visual Basic projects in a solution, and the analyzer package ships under `analyzers/dotnet` so Visual Basic projects load it.
+- Scan coverage in every output: a `## Coverage` table in `pqc-ready.md`, a `Coverage:` line and a `Scan is partial` notice on the console, and `pqc-ready:coverage:*` entries in the CBOM `metadata.properties`. Projects in an unsupported language are listed as skipped instead of silently dropped, and projects with unresolved references (CS0246, CS0234, CS0012, CS0400, CS0103, or a missing metadata reference file) are counted. stderr warns about each skipped project and each project with unresolved references.
+- `--fail-on-partial` exits with 2 when coverage is partial. Exit code 2 now reads "the scan is incomplete".
 
 ## [0.1.0-alpha.1] - 2026-12-04
 

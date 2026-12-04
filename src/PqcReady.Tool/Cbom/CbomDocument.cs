@@ -12,7 +12,7 @@ public sealed record CbomDocument(
     CbomMetadata Metadata,
     IReadOnlyList<CbomComponent> Components);
 
-public sealed record CbomMetadata(string Timestamp, CbomTools Tools, CbomComponent Component);
+public sealed record CbomMetadata(string Timestamp, CbomTools Tools, CbomComponent Component, IReadOnlyList<CbomProperty>? Properties = null);
 
 public sealed record CbomTools(IReadOnlyList<CbomComponent> Components);
 

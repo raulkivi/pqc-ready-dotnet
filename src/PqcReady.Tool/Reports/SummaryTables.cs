@@ -22,6 +22,26 @@ public static class SummaryTables
                 table.rows))
             .ToList();
 
+    public static Table Coverage(ScanCoverage coverage) =>
+        new(
+            "Coverage",
+            ["Project", "Status", "Source files", "Unresolved references", "Note"],
+            coverage.Projects
+                .Select(p => (IReadOnlyList<string>)
+                [
+                    p.Path,
+                    p.Status.ToString().ToLowerInvariant(),
+                    p.SourceFiles.ToString(CultureInfo.InvariantCulture),
+                    p.UnresolvedReferences.ToString(CultureInfo.InvariantCulture),
+                    p.Note ?? string.Empty,
+                ])
+                .ToList());
+
+    /// <summary>The one-line console form of <see cref="Coverage"/>.</summary>
+    public static string CoverageLine(ScanCoverage coverage) =>
+        $"Coverage: {coverage.Analyzed} projects analyzed, {coverage.Failed} failed, {coverage.Skipped} skipped, " +
+        $"{coverage.UnresolvedReferences} unresolved references";
+
     public static Table Certificates(IReadOnlyList<CertificateRecord> certificates, IReadOnlyList<LocatedFinding> findings) =>
         new(
             "Certificates",

@@ -42,6 +42,18 @@ public sealed class ScanCommandTests : IDisposable
     }
 
     [Fact]
+    public void Fail_on_partial_is_off_by_default_and_binds_when_given()
+    {
+        var (defaultCommand, defaultResult) = Parse(project);
+        Assert.False(defaultCommand.Bind(defaultResult).FailOnPartial);
+
+        var (command, result) = Parse(project, "--fail-on-partial");
+
+        Assert.Empty(result.Errors);
+        Assert.True(command.Bind(result).FailOnPartial);
+    }
+
+    [Fact]
     public void Files_root_overrides_the_project_directory()
     {
         var root = Path.Combine(temp.Path, "repo");

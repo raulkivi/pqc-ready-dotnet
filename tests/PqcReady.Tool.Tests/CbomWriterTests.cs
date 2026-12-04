@@ -241,9 +241,42 @@ public class CbomWriterTests
     [Fact]
     public void Empty_scan_is_still_a_valid_cbom()
     {
-        var empty = new ScanResult("Empty", [], [], [], []);
+        var empty = new ScanResult("Empty", [], [], [], [], ScanCoverage.Empty);
         var json = CbomWriter.Serialize(CbomWriter.Build(empty, SampleScan.Run, CbomVersion.V1_7));
         var result = SchemaValidator.Validate("bom-1.7.schema.json", json);
         Assert.True(result.IsValid, SchemaValidator.Errors(result));
+    }
+
+    [Theory]
+    [InlineData(CbomVersion.V1_7, "bom-1.7.schema.json")]
+    [InlineData(CbomVersion.V1_6, "bom-1.6.schema.json")]
+    public void Coverage_is_written_as_metadata_properties_and_stays_schema_valid(CbomVersion version, string schema)
+    {
+        var scan = SampleScan.Create() with { Coverage = MarkdownSummaryTests.PartialCoverage() };
+        var json = CbomWriter.Serialize(CbomWriter.Build(scan, SampleScan.Run, version));
+
+        var properties = JsonNode.Parse(json)!["metadata"]!["properties"]!.AsArray()
+            .ToDictionary(p => (string)p!["name"]!, p => (string)p!["value"]!);
+        Assert.Equal(
+            new Dictionary<string, string>
+            {
+                ["pqc-ready:coverage:projectsAnalyzed"] = "1",
+                ["pqc-ready:coverage:projectsFailed"] = "0",
+                ["pqc-ready:coverage:projectsSkipped"] = "1",
+                ["pqc-ready:coverage:sourceFiles"] = "4",
+                ["pqc-ready:coverage:unresolvedReferences"] = "2",
+                ["pqc-ready:coverage:partial"] = "true",
+            },
+            properties);
+        var result = SchemaValidator.Validate(schema, json);
+        Assert.True(result.IsValid, SchemaValidator.Errors(result));
+    }
+
+    [Fact]
+    public void A_complete_scan_writes_partial_false()
+    {
+        var json = CbomWriter.Serialize(CbomWriter.Build(SampleScan.Create(), SampleScan.Run, CbomVersion.V1_7));
+        var partial = JsonNode.Parse(json)!["metadata"]!["properties"]!.AsArray().Single(p => (string?)p!["name"] == "pqc-ready:coverage:partial");
+        Assert.Equal("false", (string?)partial!["value"]);
     }
 }
