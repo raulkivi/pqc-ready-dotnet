@@ -1,6 +1,6 @@
 # Changelog
 
-Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-06 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
@@ -30,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Diagnostics carry structured properties (algorithm, parameters, classification, citation, dates) that the tool and SARIF consumers can read.
 
 ### Changed
+- Docs: `docs/rules/PQC012.md` and the README describe Chrome's planned block of TLS certificate chains with ECDSA P-256 CA keys from 2027-03-15. The catalog and severities are unchanged.
 - Composite ML-DSA keys (`CompositeMLDsaAlgorithm`) are inventoried (PQC020) with both parts in the parameter set, for example `ML-DSA-65+RSA4096-PSS`. The ML-DSA part gets PQC021 below ML-DSA-87, and the RSA, ECDSA or EdDSA part gets PQC001, PQC003, PQC010 or PQC012 at the argument.
 - PQC012 reports an `ECParameters` curve at the `Create` or `ImportParameters` call that consumes it, with that call's algorithm. An `ECParameters` that no call in the method consumes is no longer reported.
 - CBOM: `nistQuantumSecurityLevel` for AES, SHA-1, SHA-2 and SHA-3, and `classicalSecurityLevel` for the ML-KEM, ML-DSA and SLH-DSA parameter sets (NIST IR 8547 Tables 3, 5, 6 and 8) and for DH and DSA moduli.
