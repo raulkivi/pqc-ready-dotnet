@@ -1,6 +1,6 @@
 # pqc-ready-dotnet
 
-Last changed: 2026-12-06 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-07 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 [![Build](https://github.com/raulkivi/pqc-ready-dotnet/actions/workflows/build.yml/badge.svg)](https://github.com/raulkivi/pqc-ready-dotnet/actions/workflows/build.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/raulkivi/pqc-ready-dotnet/badge)](https://scorecard.dev/viewer/?uri=github.com/raulkivi/pqc-ready-dotnet)
 
@@ -148,7 +148,9 @@ Exit code 0 means the lookup found the algorithm; 3 means an unknown algorithm o
 
 Ed25519 and P-256 are not CNSA-approved, and the advisory's inventory list names EdDSA and curves other than P-384 and P-521. PQC003 and PQC012 therefore warn by default. The interim is P-384 and RSA-3072, both still deprecated after 2030.
 
-Anthropic published lattice papers on 2026-11-30 describing a quantum algorithm against module-lattice problems. The [CIRG assessment](https://cirg.org/statements/1/) and [Cloudflare](https://blog.cloudflare.com/pq-is-still-safe/) find deployed post-quantum cryptography unaffected and recommend the highest parameter set an application supports, which is the CNSA 2.0 set (PQC021).
+Anthropic published [lattice papers](https://github.com/anthropics/formal-math/tree/main/lattices) on 2026-11-30 describing a quasi-polynomial-time quantum algorithm for certain module-lattice problems. The [CIRG assessment](https://cirg.org/statements/1/) of 2026-11-30 and [Cloudflare](https://blog.cloudflare.com/pq-is-still-safe/) find that the attack does not compromise ML-KEM or ML-DSA. CIRG recommends "the highest security level each application can support", which is the CNSA 2.0 set (PQC021).
+
+The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-statement-cryptography) of 2026-12-05 says both companies found weaknesses in some widely used cryptography, reported them to the US government and are not publishing the methods. It names no algorithm, says the findings do not affect NIST's post-quantum standards and says they are unrelated to the lattice papers. No catalog row changes on that basis: classifications here come from CNSS Policy 15 and NIST IR 8547 only.
 
 ## Rules
 
