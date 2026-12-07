@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.2] - 2026-12-07
+
 ### Fixed
 - A config file over 8 MiB, the cap certificate and key files already have, is not parsed: it is a `config file larger than 8 MiB, skipped` warning on stderr and gives no findings.
 - The coverage line on the console and in stderr warnings says `1 project analyzed` and `1 unresolved reference` for a count of one, not `1 projects` or `1 references`.
@@ -105,5 +107,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PQC002 reports a certificate request once, at its constructor.
 - The NSA advisory keeps its PDF date (2026-12-01); the sources list gives the press release date (2026-12-02).
 
-[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.1...HEAD
+[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.2...HEAD
+[0.1.0-alpha.2]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/raulkivi/pqc-ready-dotnet/releases/tag/v0.1.0-alpha.1

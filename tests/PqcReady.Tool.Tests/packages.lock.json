@@ -346,7 +346,7 @@
           "Microsoft.CodeAnalysis.CSharp.Workspaces": "[5.12.0, )",
           "Microsoft.CodeAnalysis.VisualBasic.Workspaces": "[5.12.0, )",
           "Microsoft.CodeAnalysis.Workspaces.MSBuild": "[5.12.0, )",
-          "PqcReady.Analyzers": "[0.1.0-alpha.1, )",
+          "PqcReady.Analyzers": "[0.1.0-alpha.2, )",
           "PqcReady.Core": "[1.0.0, )",
           "System.CommandLine": "[3.0.0, )",
           "System.Security.Cryptography.Pkcs": "[10.0.*, )"
