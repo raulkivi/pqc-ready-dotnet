@@ -6,13 +6,13 @@
 - `codeql.yml`: push to main, pull request, weekly. CodeQL for C#, manual build mode.
 - `gitleaks.yml`: push, pull request. Secret scan over the full history.
 - `scorecard.yml`: push to main, weekly, manual. OpenSSF Scorecard, SARIF to code scanning.
-- `release.yml`: tag `v*`, manual. Builds, tests, packs with the tag version, attests provenance, creates a GitHub release, pushes to NuGet. A manual run takes a `dry-run` input (default true) that skips the push and lists the packages; a manual run on a branch is always a dry run, so only a tag publishes.
+- `release.yml`: tag `v*`, manual. Builds, tests, packs with the tag version, attests provenance, creates a GitHub release, pushes to NuGet. A manual run takes a `dry-run` input (default true); a dry run skips the GitHub release and the push and lists the packages. A manual run on a branch is always a dry run, so only a tag publishes.
 - `spelling.yml`: push to main, pull request. codespell over added lines and the last commit message.
 
 ## Release setup
 
 - nuget.org Trusted Publishing, no stored API key: a policy on the `raulkivi` account allows `PqcReady.*` pushes from this repo's `release.yml` in the `nuget` environment. `NuGet/login` exchanges the job's OIDC token for a key that expires after an hour.
-- Environment `nuget`: `raulkivi` is a required reviewer, so a push waits for approval.
+- Environment `nuget`: `raulkivi` is a required reviewer and only `v*` tags may deploy to it, so a push waits for approval. Dry runs run outside it and need no approval.
 - A tag containing a hyphen (`v1.0.0-beta.1`) yields a prerelease package and a prerelease GitHub release.
 
 ## Pinned dependencies

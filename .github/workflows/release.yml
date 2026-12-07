@@ -41,6 +41,9 @@ jobs:
       contents: read
       id-token: write
       attestations: write
+    outputs:
+      # Only a tag publishes: a branch run packs 0.0.0-dryrun, which must never reach nuget.org.
+      publish: ${{ github.ref_type == 'tag' && !(github.event_name == 'workflow_dispatch' && inputs.dry-run) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,9 +66,25 @@ jobs:
           path: artifacts/*.nupkg
           if-no-files-found: error
 
+  dry-run:
+    needs: pack
+    if: ${{ needs.pack.outputs.publish != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: artifacts
+      - name: List packages
+        run: |
+          echo "Dry run: would push these packages to https://api.nuget.org/v3/index.json"
+          ls -l artifacts/*.nupkg
+
   github-release:
     needs: pack
-    if: ${{ github.ref_type == 'tag' }}
+    if: ${{ needs.pack.outputs.publish == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -85,8 +104,11 @@ jobs:
           case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg --title "$GITHUB_REF_NAME" --generate-notes "${flags[@]}"
 
+  # The nuget environment needs Raul's approval and accepts only v* tags;
+  # a dry run never enters it.
   publish-nuget:
     needs: pack
+    if: ${{ needs.pack.outputs.publish == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: nuget
@@ -94,9 +116,6 @@ jobs:
       contents: read
       # Trusted Publishing: the OIDC token is exchanged for a short-lived NuGet key.
       id-token: write
-    env:
-      # Only a tag publishes: a branch run packs 0.0.0-dryrun, which must never reach nuget.org.
-      DRY_RUN: ${{ github.ref_type != 'tag' || (github.event_name == 'workflow_dispatch' && inputs.dry-run) }}
     steps:
       # setup-dotnet reads global.json, so the job needs the checkout.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,20 +128,13 @@ jobs:
         with:
           name: packages
           path: artifacts
-      - name: Dry run
-        if: ${{ env.DRY_RUN == 'true' }}
-        run: |
-          echo "Dry run: would push these packages to https://api.nuget.org/v3/index.json"
-          ls -l artifacts/*.nupkg
       # The nuget.org policy matches this repo, release.yml and the nuget environment.
       - name: NuGet login
         id: login
-        if: ${{ env.DRY_RUN != 'true' }}
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: raulkivi
       - name: Push to NuGet
-        if: ${{ env.DRY_RUN != 'true' }}
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: dotnet nuget push artifacts/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
