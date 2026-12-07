@@ -24,5 +24,7 @@
     <PackageVersion Include="Microsoft.NET.StringTools" Version="18.7.1" />
     <PackageVersion Include="System.CommandLine" Version="3.0.0" />
     <PackageVersion Include="JsonSchema.Net" Version="9.7.1" />
+    <!-- samples/NetFramework only. -->
+    <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
   </ItemGroup>
 </Project>

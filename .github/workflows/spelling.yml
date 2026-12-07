@@ -22,7 +22,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: pip install codespell
+      - run: pip install --require-hashes -r .github/requirements/codespell.txt
       - name: Check added lines
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

@@ -28,6 +28,37 @@ public class MarkdownSummaryTests
     }
 
     [Fact]
+    public void Each_certificate_row_lists_only_the_rules_of_its_own_key_and_signature_hash()
+    {
+        var location = new FindingLocation("bundle/chain.pem");
+        var sha256 = new SignatureAlgorithm("SHA256withRSA", new AlgorithmUse("RSA", HashOutputBits: 256));
+        CertificateRecord Certificate(string name, AlgorithmUse key, string fingerprint) =>
+            new(location, "PEM", $"CN={name}", $"CN={name}", null, null, fingerprint, key, sha256);
+        var certificates = new[]
+        {
+            Certificate("rsa2048", SampleScan.Rsa2048, new string('1', 64)),
+            Certificate("p256", new AlgorithmUse("ECDSA", Curve: "P-256"), new string('2', 64)),
+            Certificate("rsa3072", new AlgorithmUse("RSA", KeySizeBits: 3072), new string('3', 64)),
+        };
+        var findings = certificates
+            .SelectMany(c => Classifier.Classify(c.PublicKey!).Select(f => (c, f)))
+            .Select(p => new LocatedFinding(p.f, p.c.PublicKey!, FindingSeverity.Warning, location, FindingOrigin.Certificate))
+            .ToList();
+        var result = new ScanResult("App", findings, certificates, [], [], ScanCoverage.Empty);
+
+        var rows = MarkdownSummary.Render(result, new DateOnly(2026, 12, 3))
+            .Split('\n')
+            .Where(l => l.StartsWith("| bundle/chain.pem | CN=", StringComparison.Ordinal))
+            .ToDictionary(l => l.Split('|')[2].Trim(), l => l.Split('|')[^2].Trim());
+
+        Assert.Equal(3, rows.Count);
+        Assert.Contains("PQC010", rows["CN=rsa2048"], StringComparison.Ordinal);
+        Assert.DoesNotContain("PQC010", rows["CN=p256"], StringComparison.Ordinal);
+        Assert.DoesNotContain("PQC010", rows["CN=rsa3072"], StringComparison.Ordinal);
+        Assert.NotEqual(rows["CN=rsa2048"], rows["CN=p256"]);
+    }
+
+    [Fact]
     public void Renders_the_golden_summary()
     {
         const string expected = """

@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `--signatures [<path>]` on `scan` reads Authenticode signatures of `.dll` and `.exe` files and the signatures of `.nupkg` files. The signer and chain certificates get PQC002, PQC010, PQC012 and PQC011 as certificate files do, and the signature digest gets PQC011. Without a path it reads each project's own assembly and packages under `bin/`. Nested signatures, timestamp countersignatures, strong-name signatures and restored dependencies are not read.
 - Config file scan: `web.config`, `app.config`, `*.exe.config` and `*.dll.config` are read for `machineKey validation` (PQC011), WCF `algorithmSuite` (PQC001, PQC011, PQC013), `AppContextSwitchOverrides` TLS switches and `httpRuntime targetFramework` below 4.7 (PQC004). Findings carry the file and element line in every output, and a malformed file is a warning on stderr.
 - VB.NET support: every rule analyzes Visual Basic, `pqc-ready scan` accepts `.vbproj` and analyzes Visual Basic projects in a solution, and the analyzer package ships under `analyzers/dotnet` so Visual Basic projects load it.
 - Scan coverage in every output: a `## Coverage` table in `pqc-ready.md`, a `Coverage:` line and a `Scan is partial` notice on the console, and `pqc-ready:coverage:*` entries in the CBOM `metadata.properties`. Projects in an unsupported language are listed as skipped instead of silently dropped, and projects with unresolved references (CS0246, CS0234, CS0012, CS0400 and CS0103 in C#, BC30002, BC30451, BC30456 and BC30652 in Visual Basic, or a missing metadata reference file) are counted. stderr warns about each skipped project and each project with unresolved references.
@@ -46,6 +47,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Test projects run on xunit.v3 with Microsoft.Testing.Platform (`dotnet test --solution PqcReady.sln`); the tool hosts Roslyn 5.12 while the analyzer stays on 4.8.
 
 ### Fixed
+- The certificate, key and config file scan skips a directory deleted while it runs instead of ending with an internal error.
+- The Markdown certificate table lists, per certificate, only the rules of its own key and signature hash; a PEM bundle or signed file with several certificates no longer shows every certificate's rules on each row.
+- CBOM certificate and key components carry only findings of their own origin, so a key or signature digest at the same file and algorithm no longer adds its rules to a certificate component.
 - PQC013 reads the `AesGcm` and `AesCcm` key by parameter name, so `new AesGcm(tagSizeInBytes: 16, key: new byte[16])` is reported.
 - PQC013 reports `aes.Key = new byte[16]` and `stackalloc byte[16]` keys.
 - `ECDiffieHellman.Create(new ECParameters { Curve = ECCurve.NamedCurves.nistP256 })` no longer reports PQC012 'ECDSA' or adds a phantom ECDSA-P-256 asset to the CBOM.

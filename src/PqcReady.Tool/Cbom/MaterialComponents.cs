@@ -14,7 +14,7 @@ public static class MaterialComponents
     {
         var certificate = copies[0];
         var locations = copies.Select(c => c.Location).ToList();
-        var properties = ClassificationProperties.From(FindingsFor(findings, locations, certificate.PublicKey, certificate.Signature?.HashUse), certificate.Problem);
+        var properties = ClassificationProperties.From(FindingsFor(findings, FindingOrigin.Certificate, locations, certificate.PublicKey, certificate.Signature?.HashUse), certificate.Problem);
         var evidence = Evidence.From(locations);
         if (certificate.Sha256Fingerprint is not { } fingerprint)
         {
@@ -70,11 +70,15 @@ public static class MaterialComponents
                     key.Format,
                     algorithmRef is null ? null : [new CbomRelatedAsset("algorithm", algorithmRef)])),
             Evidence: Evidence.From([key.Location]),
-            Properties: ClassificationProperties.From(FindingsFor(findings, [key.Location], key.Use), key.Problem));
+            Properties: ClassificationProperties.From(FindingsFor(findings, FindingOrigin.Key, [key.Location], key.Use), key.Problem));
     }
 
-    private static IEnumerable<LocatedFinding> FindingsFor(IReadOnlyList<LocatedFinding> findings, IReadOnlyList<FindingLocation> locations, params AlgorithmUse?[] uses) =>
-        findings.Where(f => f.Origin != FindingOrigin.Code && locations.Contains(f.Location) && uses.Contains(f.Use));
+    /// <summary>
+    /// Origin is part of the match: a certificate, a key and a signature digest can share a location and an algorithm
+    /// (a PEM bundle, a signed file), and each component owns only its own kind of finding.
+    /// </summary>
+    private static IEnumerable<LocatedFinding> FindingsFor(IReadOnlyList<LocatedFinding> findings, FindingOrigin origin, IReadOnlyList<FindingLocation> locations, params AlgorithmUse?[] uses) =>
+        findings.Where(f => f.Origin == origin && locations.Contains(f.Location) && uses.Contains(f.Use));
 
     private static string? Format(DateTimeOffset? value) =>
         value?.UtcDateTime.ToString(DateFormat, CultureInfo.InvariantCulture);
