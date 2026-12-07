@@ -6,7 +6,9 @@ namespace PqcReady.Analyzers.Catalog;
 /// Every API the analyzers recognize, as rows. <see cref="AlgorithmApiMap"/> is the only lookup over them.
 /// Default key sizes: learn.microsoft.com for <c>RSACng()</c> and <c>RSAOpenSsl()</c> ("a random 2048-bit key pair") and
 /// <c>RSACryptoServiceProvider()</c> ("a 1024-bit ephemeral key"); <c>RSA.Create()</c> returns <c>RSABCrypt</c> on Windows and
-/// <c>RSAOpenSsl</c> on Linux, both 2048 (dotnet/runtime <c>RSA.Create.*.cs</c>). <c>DSA.Create()</c> has no documented default.
+/// <c>RSAOpenSsl</c> on Linux, both 2048 (dotnet/runtime <c>RSA.Create.*.cs</c>). On .NET Framework (<c>RSA</c> defined in
+/// <c>mscorlib</c>) <c>RSA.Create()</c> returns <c>RSACryptoServiceProvider</c> with 1024 bits, probed on 4.8.1 in a CI run.
+/// <c>DSA.Create()</c> has no documented default.
 /// </summary>
 internal static class ApiCatalog
 {
@@ -25,7 +27,7 @@ internal static class ApiCatalog
     internal static readonly ApiRow[] Rows =
     {
         // Quantum-vulnerable key factories (PQC001).
-        Create(Bcl + "RSA", "RSA", defaultBits: 2048),
+        Create(Bcl + "RSA", "RSA", defaultBits: 2048, frameworkDefault: new FrameworkDefault("mscorlib", 1024)),
         Constructor(Bcl + "RSACryptoServiceProvider", "RSA", defaultBits: 1024),
         Constructor(Bcl + "RSACng", "RSA", defaultBits: 2048),
         Constructor(Bcl + "RSAOpenSsl", "RSA", defaultBits: 2048),
@@ -237,8 +239,8 @@ internal static class ApiCatalog
         Composite("MLDsa87WithECDsaP521", "ML-DSA-87", "ECDSA-P521", Ecdsa("P-521")),
     };
 
-    private static ApiRow Create(string type, string algorithm, int? defaultBits = null) =>
-        new(type, ApiAccess.StaticMethod, "Create", ApiRole.KeyFactory, algorithm, defaultKeySizeBits: defaultBits);
+    private static ApiRow Create(string type, string algorithm, int? defaultBits = null, FrameworkDefault? frameworkDefault = null) =>
+        new(type, ApiAccess.StaticMethod, "Create", ApiRole.KeyFactory, algorithm, defaultKeySizeBits: defaultBits, frameworkDefault: frameworkDefault);
 
     private static ApiRow Constructor(string type, string algorithm, int? defaultBits = null) =>
         new(type, ApiAccess.Constructor, null, ApiRole.KeyFactory, algorithm, defaultKeySizeBits: defaultBits);

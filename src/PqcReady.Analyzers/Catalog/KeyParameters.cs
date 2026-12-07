@@ -84,7 +84,7 @@ internal static class KeyParameters
             IObjectCreationOperation { Arguments.Length: 0 } created => !SetsKeySize(created.Initializer),
             _ => false,
         };
-        if (factory.DefaultKeySizeBits is not { } bits || !parameterless)
+        if (factory.DefaultKeySizeIn(DefiningAssembly(creation)) is not { } bits || !parameterless)
         {
             return null;
         }
@@ -93,6 +93,14 @@ internal static class KeyParameters
         var local = LocalValues.LocalHolding(creation);
         return local is not null && !IsResizedOrImported(creation, local) ? bits : null;
     }
+
+    // The framework variant of a default is keyed by the assembly that defines the member the call binds to.
+    private static string? DefiningAssembly(IOperation creation) => creation switch
+    {
+        IInvocationOperation invocation => invocation.TargetMethod.ContainingAssembly?.Name,
+        IObjectCreationOperation { Constructor: { } constructor } => constructor.ContainingAssembly?.Name,
+        _ => null,
+    };
 
     private static bool SetsKeySize(IObjectOrCollectionInitializerOperation? initializer) =>
         initializer is not null
