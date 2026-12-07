@@ -96,7 +96,7 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             }
             else if (project.UnresolvedReferences > 0)
             {
-                error.WriteLine(CellText.Plain($"warning: {project.Path}: {project.UnresolvedReferences} unresolved references; findings may be missing"));
+                error.WriteLine(CellText.Plain($"warning: {project.Path}: {Plural.Count(project.UnresolvedReferences, "unresolved reference")}; findings may be missing"));
             }
         }
 

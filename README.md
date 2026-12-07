@@ -54,7 +54,7 @@ Certificates
 Key files
   None found.
 
-Coverage: 1 projects analyzed, 0 failed, 0 skipped, 0 unresolved references
+Coverage: 1 project analyzed, 0 failed, 0 skipped, 0 unresolved references
 
 Wrote scan/pqc-ready.cbom.json
 Wrote scan/pqc-ready.md
@@ -104,7 +104,7 @@ A project that fails to load, is skipped or compiles with unresolved references 
 
 - `pqc-ready.md` has a `## Coverage` section before `## Limits`, with the table `Project | Status | Source files | Unresolved references | Note`. Status is `analyzed`, `failed` or `skipped`; a skipped project has the note `language not supported: <language>` (C# and Visual Basic are analyzed) or `project type not supported: <extension>` (`.dcproj`, `.sqlproj`, `.vcxproj` and other project types MSBuildWorkspace has no language for), and a failed one carries the load failure.
 - Unresolved references are the distinct compiler errors CS0246, CS0234, CS0012, CS0400 and CS0103 in C#, and BC30002, BC30451, BC30456 and BC30652 in Visual Basic (type, namespace or assembly not found), plus metadata references whose file does not exist. Run `dotnet restore` first when they show up.
-- The console prints `Coverage: N projects analyzed, M failed, K skipped, U unresolved references`, and `Scan is partial` when any project failed or was skipped or any reference is unresolved. stderr gets one warning per skipped project and per project with unresolved references.
+- The console prints `Coverage: N projects analyzed, M failed, K skipped, U unresolved references` (`1 project analyzed` and `1 unresolved reference` for exactly one), and `Scan is partial` when any project failed or was skipped or any reference is unresolved. stderr gets one warning per skipped project and per project with unresolved references.
 - The CBOM has `metadata.properties` entries `pqc-ready:coverage:projectsAnalyzed`, `pqc-ready:coverage:projectsFailed`, `pqc-ready:coverage:projectsSkipped`, `pqc-ready:coverage:sourceFiles`, `pqc-ready:coverage:unresolvedReferences` and `pqc-ready:coverage:partial` (`true` or `false`).
 
 Paths outside the repository root appear as `<external>/<file name>` in every output. The repository root is the nearest directory above the scanned one that holds a `.git` directory or file; without one, paths are relative to the scanned directory and stderr gets a `warning:` line. A source file the scan cannot read is left out of a `--from-sources` scan with the warning `<path>: unreadable source file, skipped`; coverage does not count that as partial.

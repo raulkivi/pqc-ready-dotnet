@@ -44,8 +44,8 @@ public static class SummaryTables
 
     /// <summary>The one-line console form of <see cref="Coverage"/>.</summary>
     public static string CoverageLine(ScanCoverage coverage) =>
-        $"Coverage: {coverage.Analyzed} projects analyzed, {coverage.Failed} failed, {coverage.Skipped} skipped, " +
-        $"{coverage.UnresolvedReferences} unresolved references";
+        $"Coverage: {Plural.Count(coverage.Analyzed, "project")} analyzed, {coverage.Failed} failed, {coverage.Skipped} skipped, " +
+        $"{Plural.Count(coverage.UnresolvedReferences, "unresolved reference")}";
 
     /// <summary>PQC005 names no algorithm, so it is listed by place instead of grouped by algorithm.</summary>
     public static bool IsRuntimeName(LocatedFinding finding) => finding.RuleId == RuleIds.PQC005;

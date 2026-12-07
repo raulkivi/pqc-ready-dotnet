@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - A config file over 8 MiB, the cap certificate and key files already have, is not parsed: it is a `config file larger than 8 MiB, skipped` warning on stderr and gives no findings.
+- The coverage line on the console and in stderr warnings says `1 project analyzed` and `1 unresolved reference` for a count of one, not `1 projects` or `1 references`.
 
 ## [0.1.0-alpha.1] - 2026-12-07
 
