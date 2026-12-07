@@ -15,5 +15,8 @@
     <!-- Every package, not only the analyzer: CI builds map source paths so PDBs and stack traces carry no build-machine paths. -->
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- Lock files pin every direct and transitive package by content hash; CI refuses a restore that would change them. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(GITHUB_ACTIONS)' == 'true'">true</RestoreLockedMode>
   </PropertyGroup>
 </Project>

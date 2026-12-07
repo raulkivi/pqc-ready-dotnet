@@ -8,6 +8,10 @@ updates:
       roslyn:
         patterns:
           - "Microsoft.CodeAnalysis.*"
+  - package-ecosystem: pip
+    directory: /.github/requirements
+    schedule:
+      interval: weekly
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -1,6 +1,6 @@
 # Workflows
 
-**Last changed:** 2026-12-03 · **Source:** https://github.com/raulkivi/pqc-ready-dotnet
+**Last changed:** 2026-12-07 · **Source:** https://github.com/raulkivi/pqc-ready-dotnet
 
 - `build.yml`: push to main, pull request, manual. Builds and tests on Linux, Windows and macOS, packs both NuGet packages, generates the repo's own CycloneDX SBOM, and scans `samples/Legacy` with the tool (SARIF goes to code scanning).
 - `codeql.yml`: push to main, pull request, weekly. CodeQL for C#, manual build mode.
@@ -14,6 +14,11 @@
 - Secret `NUGET_API_KEY`: a nuget.org API key scoped to the `PqcReady.*` and `pqc-ready` package ids. Store it as an environment secret on `nuget`.
 - Environment `nuget`: add required reviewers so a push waits for approval.
 - A tag containing a hyphen (`v1.0.0-beta.1`) yields a prerelease package and a prerelease GitHub release.
+
+## Pinned dependencies
+
+- NuGet: every project has a `packages.lock.json`; CI restores in locked mode and fails when a lock file is out of date. After changing a package version, run `dotnet restore` and commit the lock files.
+- `codespell`: `.github/requirements/codespell.txt` pins the release by hash.
 
 ## Scorecard
 
