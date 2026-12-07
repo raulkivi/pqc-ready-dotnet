@@ -116,6 +116,40 @@ public class AlgorithmNameResolutionTests
     public Task HashAlgorithmNameFromString_OutsideSigning_ReportsNothing() =>
         Verify<HashStrengthAnalyzer>("var r = new HashAlgorithmName(\"SHA1\");");
 
+    private const string Csp = "RSACryptoServiceProvider csp = null; DSACryptoServiceProvider dsaCsp = null; byte[] sig = null; ";
+
+    [Theory]
+    [InlineData("var r = {|#0:csp.SignData(data, \"SHA1\")|};")]
+    [InlineData("var r = {|#0:csp.SignData(data, 0, 1, \"SHA1\")|};")]
+    [InlineData("var r = {|#0:csp.SignData(new System.IO.MemoryStream(), \"SHA1\")|};")]
+    [InlineData("var r = {|#0:csp.VerifyData(data, \"SHA1\", sig)|};")]
+    [InlineData("var r = {|#0:csp.SignHash(data, \"SHA1\")|};")]
+    [InlineData("var r = {|#0:csp.VerifyHash(data, \"1.3.14.3.2.26\", sig)|};")]
+    [InlineData("var r = {|#0:dsaCsp.SignHash(data, \"SHA1\")|};")]
+    [InlineData("var r = {|#0:dsaCsp.VerifyHash(data, \"SHA1\", sig)|};")]
+    [InlineData("const string name = \"SHA1\"; var r = {|#0:csp.SignData(data, name)|};")]
+    [InlineData("var r = csp.SignHash(data, {|#0:CryptoConfig.MapNameToOID(\"SHA1\")|});")]
+    [InlineData("var r = csp.SignData(data, {|#0:CryptoConfig.MapNameToOID(\"SHA1\")|});")]
+    [InlineData("var r = dsaCsp.VerifyHash(data, {|#0:CryptoConfig.MapNameToOID(\"SHA1\")|}, sig);")]
+    public Task HashNameInLegacySigning_Reports(string body) =>
+        Verify<HashStrengthAnalyzer>(Csp + body, Hash("SHA-1", 160));
+
+    [Fact]
+    public Task HashNameInLegacySigning_ReportsTheHashTheNameSelects() =>
+        Verify<HashStrengthAnalyzer>(
+            Csp + "var a = {|#0:csp.SignData(data, \"MD5\")|}; var b = {|#1:csp.SignHash(data, \"2.16.840.1.101.3.4.2.1\")|};",
+            Hash("MD5", 128), Hash("SHA-2", 256, 1));
+
+    [Theory]
+    [InlineData("var r = csp.SignData(data, \"SHA384\");")]
+    [InlineData("var r = csp.SignHash(data, CryptoConfig.MapNameToOID(\"SHA512\"));")]
+    [InlineData("var r = csp.SignData(data, SHA384.Create());")]
+    [InlineData("var r = csp.SignData(data, typeof(SHA384));")]
+    [InlineData("var r = csp.SignHash(data, null);")]
+    [InlineData("var r = CryptoConfig.MapNameToOID(\"SHA1\");")]
+    public Task StrongOrOutOfScopeLegacySigning_ReportsNothing(string body) =>
+        Verify<HashStrengthAnalyzer>(Csp + body);
+
     [Fact]
     public Task NameFactories_AreNotPqc010Findings() =>
         Verify<RsaKeySizeAnalyzer>("var r = CryptoConfig.CreateFromName(\"RSA\"); var s = AsymmetricAlgorithm.Create(\"RSA\");");
