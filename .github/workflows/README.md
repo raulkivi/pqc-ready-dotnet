@@ -11,7 +11,7 @@
 
 ## Release setup
 
-- Secret `NUGET_API_KEY`: a nuget.org API key scoped to the `PqcReady.*` and `pqc-ready` package ids. Store it as an environment secret on `nuget`.
+- nuget.org Trusted Publishing, no stored API key: a policy on the `raulkivi` account allows `PqcReady.*` pushes from this repo's `release.yml` in the `nuget` environment. `NuGet/login` exchanges the job's OIDC token for a key that expires after an hour.
 - Environment `nuget`: add required reviewers so a push waits for approval.
 - A tag containing a hyphen (`v1.0.0-beta.1`) yields a prerelease package and a prerelease GitHub release.
 
