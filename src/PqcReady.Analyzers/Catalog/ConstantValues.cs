@@ -18,17 +18,39 @@ internal static class ConstantValues
     internal static string? CurveOf(IOperation? value, AlgorithmApiMap map)
     {
         value = OperationMethods.Unwrap(value);
-        if (map.Find(value, ApiRole.CurveName) is { } row)
+
+        // A carrier local is read with its later member assignments, so only a curve local is followed to its initializer.
+        if (map.FindType(value?.Type, ApiRole.CurveCarrier) is { Member: { } member })
         {
-            // A NamedCurves property is named after its curve; a factory method takes the name or OID as an argument.
-            var name = row.Parameter is null
-                ? (value as IPropertyReferenceOperation)?.Property.Name
-                : OperationMethods.StringOf(OperationMethods.ArgumentNamed(value!, row.Parameter)?.Value);
-            return CurveNamed(name);
+            return CarriedCurve(value!, member, map);
         }
 
-        return map.FindType(value?.Type, ApiRole.CurveCarrier) is { Member: { } member } ? CarriedCurve(value!, member, map) : null;
+        value = LocalValues.ValueOf(value);
+        if (map.Find(value, ApiRole.CurveName) is not { } row)
+        {
+            return null;
+        }
+
+        // A NamedCurves property is named after its curve; a factory method takes the name or OID as an argument.
+        var name = row.Parameter is null
+            ? (value as IPropertyReferenceOperation)?.Property.Name
+            : OperationMethods.StringOf(OperationMethods.ArgumentNamed(value!, row.Parameter)?.Value);
+        return CurveNamed(name);
     }
+
+    /// <summary>
+    /// Catalog curve name that a creation fixes: an <c>ECCurve</c> or <c>ECParameters</c> argument, or a NIST field size such
+    /// as <c>new ECDsaCng(256)</c>; null when none is readable.
+    /// </summary>
+    internal static string? CurveOfCreation(IOperation creation, AlgorithmApiMap map) =>
+        OperationMethods.ArgumentsOf(creation).Select(argument => CurveOf(argument.Value, map)).FirstOrDefault(curve => curve is not null)
+        ?? (map.Find(creation, ApiRole.CurveKeySize) is { Parameter: { } parameter }
+            ? CurveOfKeySize(OperationMethods.ArgumentNamed(creation, parameter)?.Value)
+            : null);
+
+    /// <summary>Catalog name of the NIST curve whose field size is the constant <paramref name="bits"/>; null otherwise.</summary>
+    internal static string? CurveOfKeySize(IOperation? bits) =>
+        OperationMethods.IntOf(bits) is { } size ? Curves.NistOfFieldSize(size)?.Name : null;
 
     // The values written to the carrier's member: in its object initializer, or, for a local, in its initializer and later
     // member assignments. One readable curve is the answer; an unreadable or second curve makes it unknown.

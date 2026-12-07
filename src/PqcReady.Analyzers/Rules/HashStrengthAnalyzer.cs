@@ -14,7 +14,7 @@ public sealed class HashStrengthAnalyzer : DiagnosticAnalyzer
         RuleIds.PQC011,
         title: "Hash below SHA-384",
         messageFormat: "{0}",
-        category: "PqcReady.NotCnsa2",
+        category: "PqcReady.NotCnsa1",
         defaultSeverity: DiagnosticSeverity.Hidden,
         isEnabledByDefault: true,
         helpLinkUri: "https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC011.md");

@@ -92,6 +92,35 @@ public class CompositeMLDsaTests
         Assert.Equal("4096", Assert.Single(diagnostics).Properties[PqcReady.Core.DiagnosticProperties.KeySizeBits]);
     }
 
+    // A capability query creates no key, so neither the call nor its parameter-set argument is a use.
+    private const string CapabilityQueries =
+        """
+        #pragma warning disable SYSLIB5006
+        using System.Security.Cryptography;
+        class C
+        {
+            bool M() =>
+                CompositeMLDsa.IsAlgorithmSupported(CompositeMLDsaAlgorithm.MLDsa44WithECDsaP256)
+                && CompositeMLDsa.IsAlgorithmSupported(CompositeMLDsaAlgorithm.MLDsa44WithRSA2048Pss)
+                && CompositeMLDsa.IsAlgorithmSupported(CompositeMLDsaAlgorithm.MLDsa44WithEd25519)
+                && CompositeMLDsa.IsSupported && MLDsa.IsSupported && MLKem.IsSupported && SlhDsa.IsSupported;
+        }
+        """;
+
+    [Fact]
+    public Task CapabilityQuery_ReportsNoInventory() => VerifyAsync<PqcAlgorithmInventoryAnalyzer>(CapabilityQueries, Net100);
+
+    [Fact]
+    public Task CapabilityQuery_ReportsNoParameterSet() => VerifyAsync<PqcParameterSetAnalyzer>(CapabilityQueries, Net100);
+
+    [Fact]
+    public Task CapabilityQuery_ReportsNoClassicalComponent() =>
+        Task.WhenAll(
+            VerifyAsync<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(CapabilityQueries, Net100),
+            VerifyAsync<EdDsaAnalyzer>(CapabilityQueries, Net100),
+            VerifyAsync<RsaKeySizeAnalyzer>(CapabilityQueries, Net100),
+            VerifyAsync<EccCurveAnalyzer>(CapabilityQueries, Net100));
+
     [Fact]
     public Task BareCompositeReference_ReportsNothing() =>
         VerifyAsync<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(

@@ -20,6 +20,10 @@ public class VisualBasicLocalsTests
     public Task Pqc013_SelfReferentialLocal_ReportsNothing(string statements) =>
         VisualBasicAnalyzerVerifier.VerifyAsync<AesKeySizeAnalyzer>(Body(statements), Net80);
 
+    [Fact]
+    public Task Pqc012_SelfReferentialCurve_ReportsNothing() =>
+        VisualBasicAnalyzerVerifier.VerifyAsync<EccCurveAnalyzer>(Body("Dim curve As ECCurve = curve\nDim e = ECDsa.Create(curve)"), Net80);
+
     [Theory]
     [InlineData("Dim rsa As {|#0:New RSACryptoServiceProvider()|}")]
     [InlineData("Dim rsa = {|#0:New RSACryptoServiceProvider()|}")]
@@ -68,6 +72,8 @@ public class VisualBasicLocalsTests
     [Theory]
     [InlineData("Dim p As New ECParameters With {.Curve = ECCurve.NamedCurves.nistP256}\nDim e = ECDsa.Create({|#0:p|})")]
     [InlineData("Dim p = New ECParameters With {.Curve = ECCurve.NamedCurves.nistP256}\nDim e = ECDsa.Create({|#0:p|})")]
+    [InlineData("Dim curve = ECCurve.NamedCurves.nistP256\nDim e = ECDsa.Create({|#0:curve|})")]
+    [InlineData("Dim curve As ECCurve = ECCurve.NamedCurves.nistP256\nDim e = ECDsa.Create({|#0:curve|})")]
     public Task Pqc012_CurveInLocalParameters_Reports(string statements) =>
         VisualBasicAnalyzerVerifier.VerifyAsync<EccCurveAnalyzer>(
             Body(statements),

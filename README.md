@@ -168,8 +168,8 @@ The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-
 | Id | Finding | Classification | Default | `cnsa2-strict` |
 |---|---|---|---|---|
 | [PQC001](docs/rules/PQC001.md) | Quantum-vulnerable asymmetric algorithm | quantum-vulnerable | warning | warning |
-| [PQC002](docs/rules/PQC002.md) | Certificate issued with a quantum-vulnerable key | quantum-vulnerable | warning | warning |
-| [PQC003](docs/rules/PQC003.md) | EdDSA signature algorithm | quantum-vulnerable | warning | warning |
+| [PQC002](docs/rules/PQC002.md) | Certificate request uses a quantum-vulnerable key | quantum-vulnerable | warning | warning |
+| [PQC003](docs/rules/PQC003.md) | EdDSA is quantum-vulnerable and not in CNSA 1.0 or 2.0 | quantum-vulnerable | warning | warning |
 | [PQC004](docs/rules/PQC004.md) | Legacy TLS protocol version | legacy TLS | warning | warning |
 | [PQC005](docs/rules/PQC005.md) | Algorithm chosen by name at run time | none (inventory note) | info | warning |
 | [PQC010](docs/rules/PQC010.md) | RSA modulus below 3072 bits | not CNSA 1.0 | info | warning |

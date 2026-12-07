@@ -11,7 +11,7 @@ public class HashStrengthAnalyzerTests
             #pragma warning disable SYSLIB0021
             using System.Security.Cryptography;
             using System.Security.Cryptography.X509Certificates;
-            class C { void M(RSA rsa, ECDsa ecdsa, byte[] data, byte[] hash, byte[] sig) { {{statement}} } }
+            class C { void M(RSA rsa, ECDsa ecdsa, DSA dsa, byte[] data, byte[] hash, byte[] sig) { {{statement}} } }
             """,
             expected);
 
@@ -32,6 +32,11 @@ public class HashStrengthAnalyzerTests
         "var r = rsa.VerifyHash(hash, sig, {|#0:HashAlgorithmName.SHA256|}, RSASignaturePadding.Pkcs1);",
         "var r = ecdsa.SignData(data, {|#0:HashAlgorithmName.SHA256|});",
         "var r = ecdsa.VerifyData(data, sig, {|#0:HashAlgorithmName.SHA256|});",
+        "var r = rsa.TrySignData(data, sig, {|#0:HashAlgorithmName.SHA256|}, RSASignaturePadding.Pkcs1, out var n);",
+        "var r = rsa.TrySignHash(hash, sig, {|#0:HashAlgorithmName.SHA256|}, RSASignaturePadding.Pss, out var n);",
+        "var r = ecdsa.TrySignData(data, sig, {|#0:HashAlgorithmName.SHA256|}, out var n);",
+        "var r = ecdsa.TrySignData(data, sig, {|#0:HashAlgorithmName.SHA256|}, DSASignatureFormat.Rfc3279DerSequence, out var n);",
+        "var r = dsa.TrySignData(data, sig, {|#0:HashAlgorithmName.SHA256|}, out var n);",
     };
 
     [Theory, MemberData(nameof(Sha2Statements))]
@@ -63,6 +68,7 @@ public class HashStrengthAnalyzerTests
     [InlineData("var r = {|#0:new SHA1Managed()|};", "SHA-1", 160)]
     [InlineData("var r = new CertificateRequest(\"CN=x\", rsa, {|#0:HashAlgorithmName.SHA1|}, RSASignaturePadding.Pkcs1);", "SHA-1", 160)]
     [InlineData("var r = rsa.SignData(data, {|#0:HashAlgorithmName.SHA1|}, RSASignaturePadding.Pkcs1);", "SHA-1", 160)]
+    [InlineData("var r = {|#0:SHA1.TryHashData(data, sig, out var n)|};", "SHA-1", 160)]
     [InlineData("var r = {|#0:MD5.HashData(data)|};", "MD5", 128)]
     [InlineData("var r = rsa.SignData(data, {|#0:HashAlgorithmName.MD5|}, RSASignaturePadding.Pkcs1);", "MD5", 128)]
     public Task Sha1AndMd5_Report(string statement, string algorithm, int bits) =>

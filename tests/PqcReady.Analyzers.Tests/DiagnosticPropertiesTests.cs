@@ -109,6 +109,15 @@ public class DiagnosticPropertiesTests
             (P.Algorithm, "ECDH"),
             (P.Curve, "P-256"));
 
+    [Theory]
+    [InlineData("var e = new ECDsaCng(256);", "P-256")]
+    [InlineData("var e = new ECDiffieHellmanOpenSsl(384);", "P-384")]
+    [InlineData("var curve = ECCurve.NamedCurves.nistP521; var e = ECDsa.Create(curve);", "P-521")]
+    public async Task Pqc001_carries_the_curve_of_a_key_size_or_local_curve(string body, string curve) =>
+        AssertProperties(
+            await PropertiesOf<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(RuleIds.PQC001, body, Net80),
+            (P.Curve, curve));
+
     [Fact]
     public async Task Pqc001_without_a_curve_has_no_curve_property()
     {

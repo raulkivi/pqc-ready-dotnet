@@ -14,8 +14,8 @@ PQC003 | PqcReady.QuantumVulnerable | Warning | EdDSA is quantum-vulnerable and 
 PQC004 | PqcReady.LegacyTls | Warning | Legacy TLS protocol version
 PQC005 | PqcReady.Inventory | Info | Algorithm name is not a compile-time constant
 PQC010 | PqcReady.NotCnsa1 | Info | RSA modulus below 3072 bits
-PQC011 | PqcReady.NotCnsa2 | Hidden | Hash below SHA-384
+PQC011 | PqcReady.NotCnsa1 | Hidden | Hash below SHA-384
 PQC012 | PqcReady.NotCnsa1 | Warning | ECC curve other than P-384 or P-521
-PQC013 | PqcReady.NotCnsa2 | Hidden | AES key below 256 bits
+PQC013 | PqcReady.NotCnsa1 | Hidden | AES key below 256 bits
 PQC020 | PqcReady.Inventory | Hidden | Post-quantum algorithm present
 PQC021 | PqcReady.NotCnsa2 | Info | Post-quantum parameter set below CNSA 2.0
