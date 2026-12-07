@@ -82,26 +82,27 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             output.WriteLine($"Wrote {DisplayPath(path)}");
         }
 
+        // These lines carry paths and messages from the scanned repository; a control character must not reach the terminal.
         foreach (var warning in code.Warnings.Concat(files.Warnings))
         {
-            error.WriteLine($"warning: {warning}");
+            error.WriteLine(CellText.Plain($"warning: {warning}"));
         }
 
         foreach (var project in code.Coverage.Projects)
         {
             if (project.Status == CoverageStatus.Skipped)
             {
-                error.WriteLine($"warning: project skipped: {project.Path}: {project.Note}");
+                error.WriteLine(CellText.Plain($"warning: project skipped: {project.Path}: {project.Note}"));
             }
             else if (project.UnresolvedReferences > 0)
             {
-                error.WriteLine($"warning: {project.Path}: {project.UnresolvedReferences} unresolved references; findings may be missing");
+                error.WriteLine(CellText.Plain($"warning: {project.Path}: {project.UnresolvedReferences} unresolved references; findings may be missing"));
             }
         }
 
         foreach (var failure in loadFailures)
         {
-            error.WriteLine($"error: project failed to load: {failure}");
+            error.WriteLine(CellText.Plain($"error: project failed to load: {failure}"));
         }
 
         // A finding suppressed in source is shown on request but is a decision the team already took, so it never fails the scan.

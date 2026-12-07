@@ -57,7 +57,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A `.signature.p7s` entry over 1 MiB in a `.nupkg` read by `--signatures` is reported as unreadable instead of being decompressed into memory.
 - `--from-sources` checks a downloaded reference-assembly package against its pinned nuget.org SHA-512 and stops reading it at 64 MiB; a package that fails either check is not available and the scan exits with 2.
 - `--from-sources` no longer caches downloaded reference assemblies in the shared temp directory when there is no per-user data folder; the download is skipped and the scan exits with 2.
-- Text from the scanned repository (file names, certificate subjects, coverage notes, load failures) no longer breaks a row of `pqc-ready.md` or sends control characters to the terminal: control characters and Unicode line separators become spaces, and Markdown escapes `\`, `|`, backticks, `<`, `[` and `]`.
+- Text from the scanned repository (file names, certificate subjects, coverage notes, load failures) no longer breaks a row of `pqc-ready.md` or sends control characters to the terminal, stderr included: control characters, Unicode line separators and bidirectional controls become spaces, and Markdown escapes `\`, `|`, backticks, `<`, `[` and `]`.
 - `--signatures` discovery reads a project file without processing its DTD, so an entity cannot set the assembly name or expand into a large document.
 - A `.pfx` or `.p12` file that is not PKCS#12, is truncated, or holds a certificate that cannot be decoded is reported as unreadable instead of password-protected.
 - A certificate or key file over 8 MiB is reported as `unreadable: larger than 8 MiB` instead of being read into memory.

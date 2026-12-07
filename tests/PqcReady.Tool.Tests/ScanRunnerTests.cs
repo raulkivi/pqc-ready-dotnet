@@ -225,6 +225,27 @@ public sealed class ScanRunnerTests : IDisposable
         Assert.DoesNotContain("no git repository", error, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Text_from_the_repository_reaches_stderr_without_control_characters_or_extra_lines()
+    {
+        Directory.CreateDirectory(temp.File("repo/.git/x"));
+        Directory.CreateDirectory(temp.File("repo/app/x"));
+        using var error = new StringWriter();
+        var analyzer = new WarningAnalyzer("evil\u001b[2J\nerror: forged line", "bad\u202e.csproj: no\rcompilation");
+
+        await new ScanRunner(new StringWriter(), error, TimeProvider.System, analyzer)
+            .RunAsync(new ScanOptions(temp.File("repo/app/App.csproj"), temp.File("out/x"), FailOn: FailOn.None), CancellationToken.None);
+
+        var lines = error.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(["warning: evil [2J error: forged line", "error: project failed to load: bad .csproj: no compilation"], lines);
+    }
+
+    private sealed class WarningAnalyzer(string warning, string failure) : ICodeAnalyzer
+    {
+        public Task<CodeAnalysisResult> AnalyzeAsync(string path, DiagnosticFindingFactory factory, CancellationToken cancellationToken) =>
+            Task.FromResult(new CodeAnalysisResult([], [failure], [warning], ScanCoverage.Empty));
+    }
+
     private sealed class ThrowingAnalyzer(Exception exception) : ICodeAnalyzer
     {
         public Task<CodeAnalysisResult> AnalyzeAsync(string path, DiagnosticFindingFactory factory, CancellationToken cancellationToken) =>

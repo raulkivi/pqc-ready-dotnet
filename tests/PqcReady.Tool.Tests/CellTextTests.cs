@@ -15,6 +15,9 @@ public sealed class CellTextTests
     [InlineData("a\u007fb", "a b")]
     [InlineData("a\u0085b", "a b")]
     [InlineData("a\u2028b\u2029c", "a b c")]
+    [InlineData("a\u202eb", "a b")]
+    [InlineData("a\u2066b\u2069c", "a b c")]
+    [InlineData("a\u200fb", "a b")]
     public void Plain_replaces_every_control_character_and_line_separator_with_a_space(string text, string expected) =>
         Assert.Equal(expected, CellText.Plain(text));
 
