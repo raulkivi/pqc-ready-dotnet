@@ -9,20 +9,23 @@ using PqcReady.Tool.Reports;
 namespace PqcReady.Tool;
 
 /// <summary>Runs one scan: code, then files, then every output, then the exit code.</summary>
-public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider time)
+public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider time, ICodeAnalyzer? codeAnalyzer = null)
 {
     public const string CbomFile = "pqc-ready.cbom.json";
     public const string MarkdownFile = "pqc-ready.md";
     public const string SarifFile = "pqc-ready.sarif";
 
-    /// <summary>Any unhandled exception becomes exit code 4, so a CI gate can tell a crash from findings.</summary>
+    /// <summary>
+    /// Any unhandled exception becomes exit code 4, so a CI gate can tell a crash from findings. Only a cancellation the caller
+    /// requested passes through: an HTTP timeout also surfaces as a <see cref="TaskCanceledException"/> and is a failure.
+    /// </summary>
     public async Task<int> RunAsync(ScanOptions options, CancellationToken cancellationToken)
     {
         try
         {
             return await ScanAsync(options, cancellationToken);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             error.WriteLine($"pqc-ready: internal error: {exception.Message}");
             if (options.Verbose)
@@ -36,10 +39,16 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
 
     private async Task<int> ScanAsync(ScanOptions options, CancellationToken cancellationToken)
     {
-        var repositoryRoot = RepositoryRootLocator.Locate(options.TargetDirectory);
+        var repositoryRoot = RepositoryRootLocator.Find(options.TargetDirectory);
+        if (repositoryRoot is null)
+        {
+            // Without the git root, SARIF URIs lose their prefix and GitHub cannot map the alerts, so say so.
+            error.WriteLine($"warning: no git repository found above {DisplayPath(options.TargetDirectory)}; paths are relative to that directory");
+            repositoryRoot = options.TargetDirectory;
+        }
 
         var analyzers = AnalyzerDiscovery.FromPqcReadyAnalyzers();
-        var code = await CodeAnalyzerFor(options, analyzers)
+        var code = await (codeAnalyzer ?? CodeAnalyzerFor(options, analyzers))
             .AnalyzeAsync(options.TargetPath, new DiagnosticFindingFactory(repositoryRoot), cancellationToken);
         var fileFindings = new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(analyzers));
         var files = new RepositoryFileScan(fileFindings).Scan(options.FilesDirectory, repositoryRoot);
@@ -95,7 +104,8 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             error.WriteLine($"error: project failed to load: {failure}");
         }
 
-        return ExitCodes.For(findings.Select(f => f.Classification), options.FailOn, ExitCodes.IsIncomplete(code.LoadFailures.Count > 0, code.Coverage, options.FailOnPartial));
+        // A finding suppressed in source is shown on request but is a decision the team already took, so it never fails the scan.
+        return ExitCodes.For(findings.Where(f => !f.IsSuppressed).Select(f => f.Classification), options.FailOn, ExitCodes.IsIncomplete(code.LoadFailures.Count > 0, code.Coverage, options.FailOnPartial));
     }
 
     private static FileScanResult Merge(FileScanResult files, FileScanResult signatures) =>

@@ -20,7 +20,15 @@ public sealed record SarifDriver(string Name, string Version, string Information
 
 public sealed record SarifRule(string Id, SarifMessage ShortDescription, string HelpUri);
 
-public sealed record SarifResult(string RuleId, string Level, SarifMessage Message, IReadOnlyList<SarifLocation> Locations);
+public sealed record SarifResult(
+    string RuleId,
+    string Level,
+    SarifMessage Message,
+    IReadOnlyList<SarifLocation> Locations,
+    IReadOnlyList<SarifSuppression>? Suppressions = null);
+
+/// <summary>SARIF 2.1.0 section 3.27.23. <c>inSource</c> is a suppression in the code, which GitHub code scanning does not alert on.</summary>
+public sealed record SarifSuppression(string Kind);
 
 public sealed record SarifMessage(string Text);
 

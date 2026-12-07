@@ -18,8 +18,15 @@ public sealed class SourcesAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers
         var warnings = new List<string>();
         var coverage = new CoverageBuilder(factory.RepositoryRoot);
 
+        // An unreadable file cannot be compiled. It is named in a warning; coverage has no status for a missing file, so it is not marked partial.
+        var discovered = SourceFileDiscovery.Find(path);
+        warnings.AddRange(discovered
+            .Where(f => f.IsUnreadable)
+            .Select(f => $"{RepositoryPaths.Relative(factory.RepositoryRoot, f.Path)}: unreadable source file, skipped"));
+
         // Generated files are compiled so hand-written code that uses their types binds; the analyzers skip them and they are not counted.
-        var languages = SourceFileDiscovery.Find(path)
+        var languages = discovered
+            .Where(f => !f.IsUnreadable)
             .GroupBy(f => f.Language)
             .Where(g => g.Any(f => !f.IsGenerated))
             .OrderBy(g => g.Key, StringComparer.Ordinal)
@@ -35,7 +42,8 @@ public sealed class SourcesAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers
         {
             assemblyFolder = await referenceAssemblies.ResolveAsync(options.Framework, cancellationToken);
         }
-        catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException
+                                     || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             var message = $"reference assemblies for {options.Framework.Moniker} ({options.Framework.PackageId} {NetFrameworkTarget.PackageVersion}) not available: {exception.Message}";
             failures.Add($"{path}: {message}");

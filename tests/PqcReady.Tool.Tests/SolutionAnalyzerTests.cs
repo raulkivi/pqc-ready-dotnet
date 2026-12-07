@@ -107,6 +107,32 @@ public class SolutionAnalyzerTests
         Assert.True(result.Coverage.IsPartial);
     }
 
+    [Fact]
+    public async Task A_project_type_without_a_language_is_skipped_not_a_load_failure()
+    {
+        using var temp = new TempDirectory();
+        File.WriteAllText(temp.File("App/App.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
+        File.WriteAllText(temp.File("App/Program.cs"), "class Program { static void Main() { } }");
+        File.WriteAllText(temp.File("dock/docker-compose.dcproj"), "<Project Sdk=\"Microsoft.Docker.Sdk\"></Project>");
+        var solution = temp.File("Mixed.sln");
+        File.WriteAllText(solution, SolutionWith(("App", "App/App.csproj", "{9A19103F-16F7-4668-BE54-9A1E7A4F7556}"), ("dock", "dock/docker-compose.dcproj", "{E53339B2-1760-4266-BCC7-CA923CBCF16C}")));
+        var analyzer = new SolutionAnalyzer(AnalyzerDiscovery.FromPqcReadyAnalyzers());
+
+        var result = await analyzer.AnalyzeAsync(solution, new DiagnosticFindingFactory(temp.Path), CancellationToken.None);
+
+        Assert.Empty(result.LoadFailures);
+        var skipped = Assert.Single(result.Coverage.Projects, p => p.Status == CoverageStatus.Skipped);
+        Assert.Equal("dock/docker-compose.dcproj", skipped.Path);
+        Assert.Equal("project type not supported: .dcproj", skipped.Note);
+        Assert.DoesNotContain(result.Coverage.Projects, p => p.Status == CoverageStatus.Failed);
+        Assert.True(result.Coverage.IsPartial);
+    }
+
+    private static string SolutionWith(params (string Name, string Path, string TypeGuid)[] projects) =>
+        "Microsoft Visual Studio Solution File, Format Version 12.00\n"
+        + string.Concat(projects.Select((p, i) =>
+            $"Project(\"{p.TypeGuid}\") = \"{p.Name}\", \"{p.Path}\", \"{{00000000-0000-0000-0000-00000000000{i + 1}}}\"\nEndProject\n"));
+
     // MSBuildWorkspace loads only C# and Visual Basic, both covered, so the skipped status is reachable through the language check alone.
     [Theory]
     [InlineData(LanguageNames.CSharp, true)]

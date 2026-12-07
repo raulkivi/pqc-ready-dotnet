@@ -32,7 +32,7 @@ pqc-ready scan <path.sln|.slnx|.csproj|.vbproj> --output <dir> --sarif --include
 - `--fail-on none` never fails; use it when you only want the inventory. The default fails on `quantum-vulnerable`.
 - `--fail-on` also accepts `legacy-tls`, `not-cnsa1` and `not-cnsa2`.
 - `--signatures [<path>]` (off by default) reads Authenticode and NuGet package signatures: the file or directory at `<path>`, or without a path each project's own assembly and `bin/` packages.
-- `--include-hidden` shows the hidden-severity findings (PQC011, PQC013, PQC020) on the console and in SARIF, and counts them toward `--fail-on`. The CBOM and Markdown always include them.
+- `--include-hidden` shows the hidden-severity findings (PQC011, PQC013, PQC020) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding.
 - `--fail-on-partial` exits 2 when a project was skipped or references did not resolve; `pqc-ready.md` has a `## Coverage` section.
 - Paths outside the repository root appear as `<external>/<file name>`.
 

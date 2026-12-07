@@ -47,6 +47,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Test projects run on xunit.v3 with Microsoft.Testing.Platform (`dotnet test --solution PqcReady.sln`); the tool hosts Roslyn 5.12 while the analyzer stays on 4.8.
 
 ### Fixed
+- A solution with a project type MSBuildWorkspace has no language for (`.dcproj`, `.sqlproj`, `.shproj`, `.vcxproj`, `.esproj`) lists that project as skipped (`project type not supported: <extension>`) instead of failing the scan with exit 2; `--fail-on-partial` still exits 2.
+- A timed-out reference assembly download no longer escapes as an unhandled exception with exit 1: `--from-sources` exits 2 (reference assemblies not available), and any other timeout is an internal error with exit 4. Only a cancellation the caller requested is passed through.
+- A finding suppressed in source (`#pragma warning disable`, `[SuppressMessage]`) never counts toward the exit code with `--include-hidden`, and its SARIF result carries `suppressions: [{ "kind": "inSource" }]` so GitHub code scanning opens no alert.
+- SARIF `artifactLocation.uri` percent-encodes each path segment (`C#`, spaces, `%`, non-ASCII), and a path outside the repository has no `uriBaseId`.
+- The repository root is found by walking up to a `.git` directory or file instead of running `git`, which fails with `dubious ownership` in container CI. Without a repository, `scan` warns on stderr that paths are relative to the scanned directory.
+- An unreadable source file (mode 000, locked) no longer aborts a `--from-sources` scan with exit 4: the file is skipped with a `warning: <path>: unreadable source file, skipped`.
 - `pqc-ready scan` keeps a rule that the project turned off (`severity = none` in `.editorconfig` or a `.globalconfig`, or `NoWarn`) as a hidden finding, so its assets stay in the CBOM and the Markdown summary.
 - The `PqcReady.Tool` package carries its author and the README.
 - The certificate, key and config file scan skips a directory deleted while it runs instead of ending with an internal error.
