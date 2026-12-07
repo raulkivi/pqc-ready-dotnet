@@ -6,8 +6,11 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- The SDK adds the reference assemblies only where no targeting pack is installed, so the lock file would differ between Windows and other systems; the explicit reference below keeps it the same. -->
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
     <ProjectReference Include="../../src/PqcReady.Analyzers/PqcReady.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <!-- Project-referenced analyzers do not bring their dependencies; the pack step does that for NuGet. -->
     <ProjectReference Include="../../src/PqcReady.Core/PqcReady.Core.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />

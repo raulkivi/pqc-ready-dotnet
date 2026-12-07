@@ -17,7 +17,7 @@
 
 ## Pinned dependencies
 
-- NuGet: every project has a `packages.lock.json`; CI restores in locked mode and fails when a lock file is out of date. After changing a package version, run `dotnet restore` and commit the lock files.
+- NuGet: every project has a `packages.lock.json`; CI restores in locked mode and fails when a lock file is out of date. After changing a package version, run `dotnet restore` and commit the lock files. Floating versions (`18.*`) stay at the locked release until `dotnet restore --force-evaluate`.
 - `codespell`: `.github/requirements/codespell.txt` pins the release by hash.
 
 ## Scorecard
