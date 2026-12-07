@@ -53,6 +53,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - SARIF `artifactLocation.uri` percent-encodes each path segment (`C#`, spaces, `%`, non-ASCII), and a path outside the repository has no `uriBaseId`.
 - The repository root is found by walking up to a `.git` directory or file instead of running `git`, which fails with `dubious ownership` in container CI. Without a repository, `scan` warns on stderr that paths are relative to the scanned directory.
 - An unreadable source file (mode 000, locked) no longer aborts a `--from-sources` scan with exit 4: the file is skipped with a `warning: <path>: unreadable source file, skipped`.
+- `pqc-ready scan` replaces an existing `pqc-ready.md`, `pqc-ready.cbom.json` or `pqc-ready.sarif` instead of writing through it, so a symbolic link with that name in the output folder no longer gets its target overwritten.
+- A `.signature.p7s` entry over 1 MiB in a `.nupkg` read by `--signatures` is reported as unreadable instead of being decompressed into memory.
+- `--from-sources` checks a downloaded reference-assembly package against its pinned nuget.org SHA-512 and stops reading it at 64 MiB; a package that fails either check is not available and the scan exits with 2.
+- `--from-sources` no longer caches downloaded reference assemblies in the shared temp directory when there is no per-user data folder; the download is skipped and the scan exits with 2.
+- Text from the scanned repository (file names, certificate subjects, coverage notes, load failures) no longer breaks a row of `pqc-ready.md` or sends control characters to the terminal: control characters and Unicode line separators become spaces, and Markdown escapes `\`, `|`, backticks, `<`, `[` and `]`.
+- `--signatures` discovery reads a project file without processing its DTD, so an entity cannot set the assembly name or expand into a large document.
+- A `.pfx` or `.p12` file that is not PKCS#12, is truncated, or holds a certificate that cannot be decoded is reported as unreadable instead of password-protected.
+- A certificate or key file over 8 MiB is reported as `unreadable: larger than 8 MiB` instead of being read into memory.
 - `pqc-ready scan` keeps a rule that the project turned off (`severity = none` in `.editorconfig` or a `.globalconfig`, or `NoWarn`) as a hidden finding, so its assets stay in the CBOM and the Markdown summary.
 - The `PqcReady.Tool` package carries its author and the README.
 - The certificate, key and config file scan skips a directory deleted while it runs instead of ending with an internal error.

@@ -85,6 +85,95 @@ public sealed class CertificateFileScannerTests : IDisposable
     }
 
     [Fact]
+    public void Reads_a_pfx_with_an_empty_password()
+    {
+        using var certificate = Rsa2048();
+        var record = ScanSingle("empty.pfx", certificate.Export(X509ContentType.Pfx, string.Empty));
+
+        Assert.Equal(new AlgorithmUse("RSA", KeySizeBits: 2048), record.PublicKey);
+        Assert.Null(record.Problem);
+    }
+
+    [Fact]
+    public void A_pfx_that_is_not_pkcs12_is_unreadable_not_password_protected()
+    {
+        var record = ScanSingle("text.pfx", "this is not a PKCS#12 file"u8.ToArray());
+
+        Assert.Equal("PKCS12", record.Format);
+        Assert.Equal(CertificateFileScanner.Unreadable, record.Problem);
+    }
+
+    [Fact]
+    public void An_empty_pfx_is_unreadable() =>
+        Assert.Equal(CertificateFileScanner.Unreadable, ScanSingle("empty.p12", []).Problem);
+
+    [Fact]
+    public void A_truncated_pfx_is_unreadable_not_password_protected()
+    {
+        using var certificate = Rsa2048();
+        var pfx = certificate.Export(X509ContentType.Pfx, "secret");
+
+        Assert.Equal(CertificateFileScanner.Unreadable, ScanSingle("truncated.pfx", pfx[..(pfx.Length / 2)]).Problem);
+    }
+
+    [Fact]
+    public void A_pfx_whose_certificate_cannot_be_described_is_unreadable_not_password_protected()
+    {
+        // An RSA certificate whose public key does not decode: the PFX opens without a password, the key does not.
+        using var signer = RSA.Create(2048);
+        var brokenKey = new PublicKey(new Oid(AlgorithmOids.Rsa), new AsnEncodedData([0x05, 0x00]), new AsnEncodedData([0x01, 0x02, 0x03]));
+        var request = new CertificateRequest(new X500DistinguishedName("CN=broken.test"), brokenKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var broken = request.Create(
+            new X500DistinguishedName("CN=signer.test"),
+            X509SignatureGenerator.CreateForRSA(signer, RSASignaturePadding.Pkcs1),
+            DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddDays(30),
+            [1, 2, 3, 4]);
+        var pfx = new X509Certificate2Collection(broken).Export(X509ContentType.Pfx)!;
+
+        var record = ScanSingle("broken.pfx", pfx);
+
+        Assert.Equal("PKCS12", record.Format);
+        Assert.Equal(CertificateFileScanner.Unreadable, record.Problem);
+    }
+
+    [Fact]
+    public void A_certificate_file_over_the_size_cap_is_not_read()
+    {
+        var path = temp.File("huge.pem");
+        using (var file = File.Create(path))
+        {
+            file.SetLength(CandidateFile.MaxBytes + 1);
+        }
+
+        Assert.Throws<FileTooLargeException>(() => CertificateFileScanner.Scan(path, new FindingLocation("huge.pem")));
+    }
+
+    [Fact]
+    public void A_pfx_over_the_size_cap_is_not_read()
+    {
+        var path = temp.File("huge.pfx");
+        using (var file = File.Create(path))
+        {
+            file.SetLength(1L << 32);
+        }
+
+        Assert.Throws<FileTooLargeException>(() => CertificateFileScanner.Scan(path, new FindingLocation("huge.pfx")));
+    }
+
+    [Fact]
+    public void A_certificate_file_exactly_at_the_size_cap_is_read()
+    {
+        var path = temp.File("big.der");
+        using (var file = File.Create(path))
+        {
+            file.SetLength(CandidateFile.MaxBytes);
+        }
+
+        Assert.Equal(CertificateFileScanner.Unreadable, Assert.Single(CertificateFileScanner.Scan(path, new FindingLocation("big.der"))).Problem);
+    }
+
+    [Fact]
     public void Reads_every_certificate_in_a_pem_bundle()
     {
         using var first = Rsa2048();

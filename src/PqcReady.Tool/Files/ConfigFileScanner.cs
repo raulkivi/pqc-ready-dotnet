@@ -31,10 +31,7 @@ public static class ConfigFileScanner
         XDocument document;
         try
         {
-            // A DOCTYPE is skipped, not expanded: a repository file is not trusted input.
-            using var stream = File.OpenRead(fullPath);
-            using var reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null });
-            document = XDocument.Load(reader, LoadOptions.SetLineInfo);
+            document = SafeXml.Load(fullPath, LoadOptions.SetLineInfo);
         }
         catch (XmlException exception)
         {

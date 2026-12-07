@@ -14,6 +14,9 @@ public static class SignatureBlobReader
 {
     public const string Unreadable = "unreadable";
 
+    /// <summary>Far above any real package signature, which is a few KiB; a larger entry is treated as a deflate bomb.</summary>
+    public const int MaxSignatureBytes = 1024 * 1024;
+
     public static SignatureBlobs FromPortableExecutable(byte[] file)
     {
         using var stream = new MemoryStream(file, writable: false);
@@ -141,10 +144,16 @@ public static class SignatureBlobReader
                 return SignatureBlobs.None;
             }
 
+            if (entry.Length > MaxSignatureBytes)
+            {
+                return UnreadableResult();
+            }
+
+            // The declared length is attacker-controlled, so the read stops at the cap whatever the entry claims.
             using var bytes = entry.Open();
-            using var buffer = new MemoryStream();
-            bytes.CopyTo(buffer);
-            return new SignatureBlobs([buffer.ToArray()]);
+            var buffer = new byte[MaxSignatureBytes + 1];
+            var read = bytes.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
+            return read > MaxSignatureBytes ? UnreadableResult() : new SignatureBlobs([buffer[..read]]);
         }
         catch (InvalidDataException)
         {

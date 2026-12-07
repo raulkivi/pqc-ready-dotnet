@@ -16,11 +16,13 @@ public static class ConsoleTable
             return;
         }
 
+        // Cells can hold text from the scanned repository; a control character there would reach the terminal.
+        var rows = table.Rows.Select(row => row.Select(CellText.Plain).ToList()).ToList();
         var widths = table.Headers
-            .Select((header, column) => table.Rows.Select(row => row[column].Length).Append(header.Length).Max())
+            .Select((header, column) => rows.Select(row => row[column].Length).Append(header.Length).Max())
             .ToList();
         WriteRow(table.Headers, widths, output);
-        foreach (var row in table.Rows)
+        foreach (var row in rows)
         {
             WriteRow(row, widths, output);
         }

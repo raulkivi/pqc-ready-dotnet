@@ -133,12 +133,12 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
         var written = new List<string>();
 
         var cbom = CbomWriter.Build(result, new CbomRun(now, Guid.NewGuid(), ToolInfo.Name, ToolInfo.Version), options.CbomVersion);
-        written.Add(Write(options.OutputDirectory, CbomFile, CbomWriter.Serialize(cbom)));
-        written.Add(Write(options.OutputDirectory, MarkdownFile, MarkdownSummary.Render(result, DateOnly.FromDateTime(now.UtcDateTime))));
+        written.Add(OutputFile.Write(options.OutputDirectory, CbomFile, CbomWriter.Serialize(cbom)));
+        written.Add(OutputFile.Write(options.OutputDirectory, MarkdownFile, MarkdownSummary.Render(result, DateOnly.FromDateTime(now.UtcDateTime))));
         if (options.Sarif)
         {
             var sarif = SarifWriter.Build(visible, ToolInfo.Name, ToolInfo.Version, ruleTitles);
-            written.Add(Write(options.OutputDirectory, SarifFile, SarifWriter.Serialize(sarif)));
+            written.Add(OutputFile.Write(options.OutputDirectory, SarifFile, SarifWriter.Serialize(sarif)));
         }
 
         return written;
@@ -149,12 +149,5 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
     {
         var relative = Path.GetRelativePath(Directory.GetCurrentDirectory(), path);
         return relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative) ? path : relative;
-    }
-
-    private static string Write(string directory, string name, string content)
-    {
-        var path = Path.Combine(directory, name);
-        File.WriteAllText(path, content);
-        return path;
     }
 }
