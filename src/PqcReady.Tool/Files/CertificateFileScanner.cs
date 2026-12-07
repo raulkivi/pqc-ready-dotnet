@@ -93,6 +93,19 @@ public static class CertificateFileScanner
 
     private static Core.AlgorithmUse? PublicKeyOf(X509Certificate2 certificate)
     {
+        try
+        {
+            return DecodePublicKey(certificate);
+        }
+        catch (ArgumentException e)
+        {
+            // macOS reports a key it cannot import as an invalid handle, not as a cryptographic error.
+            throw new CryptographicException("The certificate's public key does not decode.", e);
+        }
+    }
+
+    private static Core.AlgorithmUse? DecodePublicKey(X509Certificate2 certificate)
+    {
         var oid = certificate.PublicKey.Oid.Value;
         switch (oid)
         {
