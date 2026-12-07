@@ -42,6 +42,42 @@ public sealed class ScanCommandTests : IDisposable
     }
 
     [Fact]
+    public void Signatures_is_off_when_absent()
+    {
+        var (command, result) = Parse(project);
+
+        Assert.Null(command.Bind(result).Signatures);
+    }
+
+    [Fact]
+    public void Signatures_without_a_value_means_discovery()
+    {
+        var (command, result) = Parse(project, "--signatures");
+
+        Assert.Empty(result.Errors);
+        var signatures = command.Bind(result).Signatures;
+        Assert.NotNull(signatures);
+        Assert.Null(signatures.Path);
+    }
+
+    [Fact]
+    public void Signatures_with_an_existing_directory_binds_its_full_path()
+    {
+        var (command, result) = Parse(project, "--signatures", temp.Path);
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(temp.Path, command.Bind(result).Signatures?.Path);
+    }
+
+    [Fact]
+    public void Signatures_with_a_missing_path_is_a_usage_error()
+    {
+        var (_, result) = Parse(project, "--signatures", "/no/such/path");
+
+        Assert.NotEmpty(result.Errors);
+    }
+
+    [Fact]
     public void Fail_on_partial_is_off_by_default_and_binds_when_given()
     {
         var (defaultCommand, defaultResult) = Parse(project);

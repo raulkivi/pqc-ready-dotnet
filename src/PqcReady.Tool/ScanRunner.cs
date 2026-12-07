@@ -41,7 +41,13 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
         var analyzers = AnalyzerDiscovery.FromPqcReadyAnalyzers();
         var code = await CodeAnalyzerFor(options, analyzers)
             .AnalyzeAsync(options.TargetPath, new DiagnosticFindingFactory(repositoryRoot), cancellationToken);
-        var files = new RepositoryFileScan(new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(analyzers))).Scan(options.FilesDirectory, repositoryRoot);
+        var fileFindings = new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(analyzers));
+        var files = new RepositoryFileScan(fileFindings).Scan(options.FilesDirectory, repositoryRoot);
+        if (options.Signatures is { } signatureOptions)
+        {
+            var artifacts = SignatureArtifactLocator.Locate(signatureOptions, options.FilesDirectory);
+            files = Merge(files, new SignatureArtifactScan(fileFindings).Scan(artifacts, repositoryRoot));
+        }
 
         // The severity filter shapes the console, SARIF and the exit code; the CBOM and Markdown are the full inventory.
         var loadFailures = code.LoadFailures.Select(f => RepositoryPaths.Redact(repositoryRoot, f)).ToList();
@@ -91,6 +97,13 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
 
         return ExitCodes.For(findings.Select(f => f.Classification), options.FailOn, ExitCodes.IsIncomplete(code.LoadFailures.Count > 0, code.Coverage, options.FailOnPartial));
     }
+
+    private static FileScanResult Merge(FileScanResult files, FileScanResult signatures) =>
+        new(
+            [.. files.Certificates, .. signatures.Certificates],
+            [.. files.Keys, .. signatures.Keys],
+            [.. files.Findings, .. signatures.Findings],
+            [.. files.Warnings, .. signatures.Warnings]);
 
     // A from-sources scan needs no MSBuild, so it works where the SDK's MSBuild cannot be located.
     private static ICodeAnalyzer CodeAnalyzerFor(ScanOptions options, ImmutableArray<DiagnosticAnalyzer> analyzers)

@@ -86,6 +86,13 @@ public sealed class ScanCommand
         Description = "With --from-sources: a .dll, or a directory whose .dll files are referenced, such as a library folder under packages/. Repeatable.",
     };
 
+    private readonly Option<string?> signatures = new("--signatures")
+    {
+        Description = "Also read the Authenticode signatures of .dll and .exe files and the signatures of .nupkg files. "
+            + "With a path, read that file or the files under that directory; without one, read each project's own assemblies and packages under its bin directory.",
+        Arity = ArgumentArity.ZeroOrOne,
+    };
+
     public ScanCommand(Func<ScanOptions, CancellationToken, Task<int>> handler)
     {
         filesRoot.AcceptExistingOnly();
@@ -93,6 +100,7 @@ public sealed class ScanCommand
         failOn.AcceptOnlyFromAmong([.. FailOnValues.Keys]);
         framework.AcceptOnlyFromAmong([.. NetFrameworkTarget.All.Select(t => t.Moniker)]);
         reference.Validators.Add(ValidateReferences);
+        signatures.Validators.Add(ValidateSignaturesPath);
 
         Command = new Command("scan", "Scan a solution or project, and the certificate and key files in its directory (see --files-root). "
             + "With --from-sources, scan a directory of .NET Framework sources instead.\n\n"
@@ -103,7 +111,7 @@ public sealed class ScanCommand
             + "  3  usage error\n"
             + "  4  internal error")
         {
-            target, output, filesRoot, cbomVersion, sarif, failOn, includeHidden, failOnPartial, verbose, fromSources, framework, reference,
+            target, output, filesRoot, cbomVersion, sarif, failOn, includeHidden, failOnPartial, verbose, fromSources, framework, reference, signatures,
         };
         Command.Validators.Add(ValidateTarget);
         Command.SetAction((parseResult, cancellationToken) => handler(Bind(parseResult), cancellationToken));
@@ -127,7 +135,13 @@ public sealed class ScanCommand
                 ? new SourcesOptions(
                     NetFrameworkTarget.Find(parseResult.GetRequiredValue(framework)),
                     [.. (parseResult.GetValue(reference) ?? []).Select(Path.GetFullPath)])
-                : null);
+                : null,
+            BindSignatures(parseResult));
+
+    private SignatureOptions? BindSignatures(ParseResult parseResult) =>
+        parseResult.GetResult(signatures) is null
+            ? null
+            : new SignatureOptions(parseResult.GetValue(signatures) is { Length: > 0 } path ? Path.GetFullPath(path) : null);
 
     // A trailing separator would make the directory's name empty.
     private static string TargetPath(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
@@ -166,6 +180,14 @@ public sealed class ScanCommand
         else if (Path.GetExtension(full) is not (".sln" or ".slnx" or ".csproj" or ".vbproj"))
         {
             result.AddError($"Expected a .sln, .slnx, .csproj or .vbproj file: {full}");
+        }
+    }
+
+    private static void ValidateSignaturesPath(OptionResult result)
+    {
+        if (result.GetValueOrDefault<string?>() is { Length: > 0 } path && !File.Exists(path) && !Directory.Exists(path))
+        {
+            result.AddError($"Signatures path not found: {Path.GetFullPath(path)}");
         }
     }
 

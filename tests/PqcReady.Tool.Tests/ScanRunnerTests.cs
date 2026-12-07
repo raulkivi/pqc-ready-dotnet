@@ -303,4 +303,55 @@ public sealed class ScanRunnerTests : IDisposable
             SarifWriter.Deserialize(sarif).Runs[0].Results,
             r => r.RuleId == "PQC004" && r.Locations[0].PhysicalLocation.ArtifactLocation.Uri == "samples/NetFramework/Legacy48.cs");
     }
+
+    // A from-sources scan needs no MSBuild and no restore, so these tests exercise the signature step alone.
+    private async Task<(int ExitCode, string Sarif, string Cbom, string Markdown)> RunSourcesAsync(SignatureOptions? signatures)
+    {
+        var app = Path.Combine(temp.Path, "app");
+        Directory.CreateDirectory(app);
+        File.WriteAllText(Path.Combine(app, "Empty.cs"), "class Empty { }");
+        var output = Path.Combine(temp.Path, "out" + Guid.NewGuid().ToString("N"));
+        var options = new ScanOptions(
+            app, output, CbomVersion.V1_7, Sarif: true, FailOn.None, IncludeHidden: true,
+            Sources: new SourcesOptions(NetFrameworkTarget.Default, []), Signatures: signatures);
+
+        var (exitCode, _, error) = await RunWithErrorAsync(options);
+
+        Assert.True(exitCode == ExitCodes.Success, error);
+        return (
+            exitCode,
+            File.ReadAllText(Path.Combine(output, ScanRunner.SarifFile)),
+            File.ReadAllText(Path.Combine(output, ScanRunner.CbomFile)),
+            File.ReadAllText(Path.Combine(output, ScanRunner.MarkdownFile)));
+    }
+
+    [Fact]
+    public async Task Without_signatures_the_scan_reads_no_signed_file()
+    {
+        var app = Path.Combine(temp.Path, "app", "sigs");
+        Directory.CreateDirectory(app);
+        using var chain = TestChain.Build(KeySpec.Rsa(2048), KeySpec.Rsa(2048), KeySpec.Rsa(2048));
+        File.WriteAllBytes(Path.Combine(app, "Signed.dll"), SignedFixtures.SignedPe(SignedFixtures.RealPe(), SignedFixtures.TestSignature(chain)));
+
+        var (_, sarif, cbom, _) = await RunSourcesAsync(null);
+
+        Assert.DoesNotContain("PQC011", sarif, StringComparison.Ordinal);
+        Assert.DoesNotContain("Signed.dll", cbom, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task With_signatures_a_signed_dll_gives_a_pqc011_result_at_its_relative_path()
+    {
+        var sigs = Path.Combine(temp.Path, "app", "sigs");
+        Directory.CreateDirectory(sigs);
+        using var chain = TestChain.Build(KeySpec.Rsa(2048), KeySpec.Rsa(2048), KeySpec.Rsa(2048));
+        File.WriteAllBytes(Path.Combine(sigs, "Signed.dll"), SignedFixtures.SignedPe(SignedFixtures.RealPe(), SignedFixtures.TestSignature(chain)));
+
+        var (_, sarif, cbom, _) = await RunSourcesAsync(new SignatureOptions(sigs));
+
+        Assert.Contains(
+            SarifWriter.Deserialize(sarif).Runs[0].Results,
+            r => r.RuleId == "PQC011" && r.Locations[0].PhysicalLocation.ArtifactLocation.Uri == "sigs/Signed.dll");
+        Assert.Contains("sigs/Signed.dll", cbom, StringComparison.Ordinal);
+    }
 }
