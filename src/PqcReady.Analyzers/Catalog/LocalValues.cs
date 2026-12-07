@@ -99,6 +99,35 @@ internal static class LocalValues
             })
             .Select(assignment => assignment.Value);
 
+    /// <summary>
+    /// Expression statements that run after <paramref name="from"/> whenever it runs: later siblings of it and of each
+    /// enclosing statement, in the same method body. Statements nested in a branch, loop or lambda are left out because
+    /// they may not run, or run at another time.
+    /// </summary>
+    internal static IEnumerable<IOperation> UnconditionallyAfter(IOperation from)
+    {
+        var current = from;
+        while (current.Parent is { } parent && parent is not (IAnonymousFunctionOperation or ILocalFunctionOperation))
+        {
+            if (parent is IBlockOperation block)
+            {
+                foreach (var statement in block.Operations.SkipWhile(operation => operation != current).Skip(1))
+                {
+                    if (statement is IExpressionStatementOperation expression)
+                    {
+                        yield return OperationMethods.Unwrap(expression.Operation)!;
+                    }
+                }
+            }
+
+            current = parent;
+        }
+    }
+
+    /// <summary>True when <paramref name="operation"/> is a reference to <paramref name="local"/>.</summary>
+    internal static bool IsLocal(IOperation? operation, ILocalSymbol local) =>
+        OperationMethods.Unwrap(operation) is ILocalReferenceOperation reference && Same(reference.Local, local);
+
     private static bool Declares(IOperation operation, ILocalSymbol local)
     {
         var locals = operation switch

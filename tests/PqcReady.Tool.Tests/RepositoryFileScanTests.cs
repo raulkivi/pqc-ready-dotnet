@@ -60,6 +60,72 @@ public sealed class RepositoryFileScanTests : IDisposable
     }
 
     [Fact]
+    public void A_config_file_one_byte_over_the_cap_is_skipped_with_a_warning_and_no_findings()
+    {
+        WriteConfigOfSize("site/web.config", CandidateFile.MaxBytes + 1);
+
+        var result = ScanTemp();
+
+        Assert.Empty(result.Findings);
+        Assert.Equal(["site/web.config: config file larger than 8 MiB, skipped"], result.Warnings);
+    }
+
+    [Fact]
+    public void A_sparse_config_file_far_over_the_cap_is_skipped_without_being_read()
+    {
+        using (var file = File.Create(temp.File("site/web.config")))
+        {
+            file.SetLength(1L << 30);
+        }
+
+        var result = ScanTemp();
+
+        Assert.Empty(result.Findings);
+        Assert.Equal(["site/web.config: config file larger than 8 MiB, skipped"], result.Warnings);
+    }
+
+    [Fact]
+    public void A_config_file_exactly_at_the_cap_is_read()
+    {
+        WriteConfigOfSize("site/web.config", CandidateFile.MaxBytes);
+
+        var result = ScanTemp();
+
+        Assert.Single(result.Findings);
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public void An_ordinary_small_config_file_is_read()
+    {
+        WriteConfigOfSize("site/web.config", 0);
+
+        var result = ScanTemp();
+
+        Assert.Single(result.Findings);
+        Assert.Empty(result.Warnings);
+    }
+
+    /// <summary>Valid config padded with trailing whitespace to <paramref name="size"/> bytes; 0 means no padding.</summary>
+    private void WriteConfigOfSize(string relativePath, long size)
+    {
+        const string xml = "<configuration><system.web><machineKey validation=\"SHA1\" /></system.web></configuration>";
+        using var file = File.Create(temp.File(relativePath));
+        file.Write(System.Text.Encoding.ASCII.GetBytes(xml));
+        if (size > 0)
+        {
+            file.SetLength(size);
+            file.Position = xml.Length;
+            var padding = new byte[81920];
+            Array.Fill(padding, (byte)' ');
+            for (var left = size - xml.Length; left > 0; left -= padding.Length)
+            {
+                file.Write(padding, 0, (int)Math.Min(padding.Length, left));
+            }
+        }
+    }
+
+    [Fact]
     public void A_candidate_file_over_the_size_cap_is_reported_as_unreadable_and_too_large()
     {
         using (var file = File.Create(temp.File("certs/huge.pem")))

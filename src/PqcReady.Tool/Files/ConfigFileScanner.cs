@@ -26,8 +26,16 @@ public static class ConfigFileScanner
             || name.EndsWith(".dll.config", StringComparison.OrdinalIgnoreCase);
     }
 
+    public const string TooLarge = "config file larger than 8 MiB, skipped";
+
     public static ConfigScan Scan(string fullPath)
     {
+        // Checked before any read: the XML parser would otherwise load a repository's multi-gigabyte file into memory.
+        if (new FileInfo(fullPath).Length > CandidateFile.MaxBytes)
+        {
+            return new ConfigScan([], TooLarge);
+        }
+
         XDocument document;
         try
         {

@@ -82,6 +82,11 @@ public class VisualBasicRulesTests
         Warning(DiagnosticIds.PQC012, "'ECDSA' with curve P-256 is outside P-384 and P-521 (NSA PP-26-4956 action 1 inventory list; CNSA 1.0 names P-384)").WithLocation(0));
 
     [Fact]
+    public Task Pqc012_KeySizeOverriddenByGenerateKey_ReportsNothing() => VisualBasicAnalyzerVerifier.VerifyAsync<EccCurveAnalyzer>(
+        Body(Header, "Dim e = ECDsa.Create()\n        e.KeySize = 256\n        e.GenerateKey(ECCurve.NamedCurves.nistP384)"),
+        Net80);
+
+    [Fact]
     public Task Pqc013_AesKeySizeAssignment_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<AesKeySizeAnalyzer>(
         Body(Header, "Dim a = Aes.Create()\n        {|#0:a.KeySize = 128|}"),
         Net80,

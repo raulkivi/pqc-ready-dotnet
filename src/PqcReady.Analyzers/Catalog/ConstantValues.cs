@@ -50,7 +50,7 @@ internal static class ConstantValues
 
     /// <summary>Catalog name of the NIST curve whose field size is the constant <paramref name="bits"/>; null otherwise.</summary>
     internal static string? CurveOfKeySize(IOperation? bits) =>
-        OperationMethods.IntOf(bits) is { } size ? Curves.NistOfFieldSize(size)?.Name : null;
+        OperationMethods.IntOf(bits) is { } size ? Curves.NistOfKeySize(size)?.Name : null;
 
     // The values written to the carrier's member: in its object initializer, or, for a local, in its initializer and later
     // member assignments. One readable curve is the answer; an unreadable or second curve makes it unknown.
