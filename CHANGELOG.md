@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - PQC013 reports a 16- or 24-byte AES key passed to `CreateEncryptor`, `CreateDecryptor` or `SetKey`, as it does for the `Key` setter.
 - PQC011 reports a hash named by a constant string in the `RSACryptoServiceProvider` and `DSACryptoServiceProvider` overloads `SignData`, `VerifyData`, `SignHash` and `VerifyHash` (`rsa.SignData(data, "SHA1")`), and through `CryptoConfig.MapNameToOID("SHA1")`. A name that is not a constant there is a PQC005 finding.
+- PQC010 reports a size-less `RSA.Create()` on .NET Framework with its real default of 1024 bits instead of 2048, in the message and in `pqc.keySizeBits` of the CBOM; on .NET Core and later it stays 2048.
 - The file and source scans skip only real links (symlinks and junctions), not every reparse point, so a repository in a OneDrive or other cloud-synced folder is scanned. A scan that skipped links prints one line on stderr, `Skipped N linked entries.`; stdout and the reports are unchanged.
 
 ## [0.1.0-alpha.3] - 2026-12-07

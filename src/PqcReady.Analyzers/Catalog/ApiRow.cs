@@ -102,6 +102,20 @@ internal enum ApiRole
     CertificateKey,
 }
 
+/// <summary>A key size default that applies when the bound type is defined in the named assembly (for example <c>mscorlib</c> on .NET Framework).</summary>
+internal readonly struct FrameworkDefault
+{
+    internal FrameworkDefault(string assembly, int bits)
+    {
+        Assembly = assembly;
+        Bits = bits;
+    }
+
+    internal string Assembly { get; }
+
+    internal int Bits { get; }
+}
+
 /// <summary>
 /// One API the analyzers know: the type (metadata name), how the member is reached, what it means, and where its
 /// parameter comes from. Data only: a new API is a new row in <see cref="ApiCatalog"/>.
@@ -116,6 +130,7 @@ internal sealed class ApiRow
         string? algorithm = null,
         string? parameter = null,
         int? defaultKeySizeBits = null,
+        FrameworkDefault? frameworkDefault = null,
         string? label = null,
         string[]? except = null,
         IAlgorithmNameTable? names = null,
@@ -128,6 +143,7 @@ internal sealed class ApiRow
         Algorithm = algorithm;
         Parameter = parameter;
         DefaultKeySizeBits = defaultKeySizeBits;
+        FrameworkDefault = frameworkDefault;
         Label = label;
         Except = except ?? Array.Empty<string>();
         Names = names;
@@ -150,6 +166,13 @@ internal sealed class ApiRow
 
     /// <summary>The key size a parameterless creation gets when the code never sets one.</summary>
     internal int? DefaultKeySizeBits { get; }
+
+    /// <summary>Replaces <see cref="DefaultKeySizeBits"/> when the creation binds to a type from this assembly.</summary>
+    internal FrameworkDefault? FrameworkDefault { get; }
+
+    /// <summary>The default for a creation whose bound member lives in <paramref name="definingAssembly"/>.</summary>
+    internal int? DefaultKeySizeIn(string? definingAssembly) =>
+        FrameworkDefault is { } framework && framework.Assembly == definingAssembly ? framework.Bits : DefaultKeySizeBits;
 
     internal string? Label { get; }
 

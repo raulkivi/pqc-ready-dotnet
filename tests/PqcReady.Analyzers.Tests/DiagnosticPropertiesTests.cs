@@ -63,6 +63,16 @@ public class DiagnosticPropertiesTests
             (P.KeySizeBits, bits));
 
     [Theory]
+    [InlineData(nameof(Net48), "1024")]
+    [InlineData(nameof(Net80), "2048")]
+    public async Task Pqc010_RsaCreateDefault_FollowsTheFramework(string framework, string bits)
+    {
+        var properties = await PropertiesOf<RsaKeySizeAnalyzer>(
+            RuleIds.PQC010, "var k = RSA.Create();", framework == nameof(Net48) ? Net48 : Net80);
+        AssertProperties(properties, (P.KeySizeBits, bits), (P.KeySizeSource, "default"));
+    }
+
+    [Theory]
     [InlineData("var k = RSA.Create(); k.ImportFromPem(\"x\");")]
     [InlineData("var k = RSA.Create(); k.KeySize = 2048; k.KeySize = 3072;")]
     [InlineData("int n = Environment.ProcessorCount; var k = RSA.Create(n);")]

@@ -75,6 +75,24 @@ public class RsaKeySizeAnalyzerTests
             statement,
             Info(DiagnosticIds.PQC010, $"'RSA' with {bits}-bit key (type default) is below the CNSA 1.0 interim (minimum 3072 bits)").WithLocation(0));
 
+    // Probe on .NET Framework 4.8.1: RSA.Create() returns RSACryptoServiceProvider with KeySize 1024.
+    [Theory]
+    [InlineData("var r = {|#0:RSA.Create()|};")]
+    [InlineData("var r = {|#0:new RSACryptoServiceProvider()|};")]
+    public Task NetFramework_TypeDefaultIs1024(string statement) =>
+        VerifyAsync<RsaKeySizeAnalyzer>(
+            $"using System.Security.Cryptography;\nclass C {{ void M() {{ {statement} }} }}",
+            Net48,
+            Info(DiagnosticIds.PQC010, "'RSA' with 1024-bit key (type default) is below the CNSA 1.0 interim (minimum 3072 bits)").WithLocation(0));
+
+    [Theory]
+    [InlineData("var r = RSA.Create(4096);")]
+    [InlineData("var r = RSA.Create(); r.KeySize = 4096;")]
+    public Task NetFramework_ExplicitSize_KeepsItsOwnSize(string statement) =>
+        VerifyAsync<RsaKeySizeAnalyzer>(
+            $"using System.Security.Cryptography;\nclass C {{ void M() {{ {statement} }} }}",
+            Net48);
+
     [Fact]
     public Task DsaTypeDefault_ReportsNothing() => Verify(string.Empty, "var d = DSA.Create();");
 
