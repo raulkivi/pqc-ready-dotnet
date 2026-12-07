@@ -59,6 +59,18 @@ public class CatalogReportBuilderTests
         Assert.Contains("PQC021", RuleIds(Single(Query("ML-KEM", parameterSet: "ML-KEM-768"))));
 
     [Fact]
+    public void X25519IsPqc006WithoutNistDates()
+    {
+        var entry = Single(Query("x25519"));
+
+        Assert.Equal(["PQC006"], RuleIds(entry));
+        Assert.Equal("quantum-vulnerable", entry.Classification);
+        Assert.Null(entry.DeprecatedAfter);
+        Assert.Null(entry.DisallowedAfter);
+        Assert.Null(entry.ParameterRule);
+    }
+
+    [Fact]
     public void AlgorithmLookupIsCaseInsensitive() =>
         Assert.Contains("PQC012", RuleIds(Single(Query("ecdsa", curve: "P-256"))));
 

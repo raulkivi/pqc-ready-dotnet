@@ -168,6 +168,24 @@ public class DiagnosticPropertiesTests
             (P.Algorithm, "EdDSA"),
             (P.Classification, nameof(Classification.QuantumVulnerable)));
 
+    [Fact]
+    public async Task Pqc006_carries_the_algorithm_and_no_nist_dates()
+    {
+        var properties = await PropertiesOf<X25519X448Analyzer>(RuleIds.PQC006, "var r = new Org.BouncyCastle.Crypto.Agreement.X448Agreement();", EdDsaPackages);
+
+        AssertProperties(
+            properties,
+            (P.Algorithm, "X448"),
+            (P.Family, "ECDH"),
+            (P.Primitive, nameof(Primitive.KeyEstablishment)),
+            (P.Classification, nameof(Classification.QuantumVulnerable)),
+            (P.CitationDocument, Sources.CnssPolicy15),
+            (P.CitationTable, "CNSA 1.0"),
+            (P.CitationRow, "ECDH P-384"));
+        Assert.False(properties.ContainsKey(P.DeprecatedAfter));
+        Assert.False(properties.ContainsKey(P.DisallowedAfter));
+    }
+
     [Theory]
     [InlineData("SslProtocols.Tls12", "TLS", "1.2")]
     [InlineData("SslProtocols.Ssl3", "TLS", "SSL 3.0")]

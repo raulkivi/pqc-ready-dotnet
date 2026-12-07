@@ -33,6 +33,12 @@ public class VisualBasicRulesTests
         Warning(DiagnosticIds.PQC003, "'EdDSA' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)").WithLocation(0));
 
     [Fact]
+    public Task Pqc006_BouncyCastleX25519_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<X25519X448Analyzer>(
+        Body("Imports Org.BouncyCastle.Crypto.Agreement\n", "Dim r = {|#0:New X25519Agreement()|}"),
+        EdDsaPackages,
+        Warning(DiagnosticIds.PQC006, X25519X448AnalyzerTests.Text("X25519")).WithLocation(0));
+
+    [Fact]
     public Task Pqc004_ProtocolInObjectInitializer_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<LegacyTlsProtocolAnalyzer>(
         Body("Imports System.Net.Http\nImports System.Security.Authentication\n", "Dim h = New HttpClientHandler With {.SslProtocols = {|#0:SslProtocols.Tls12|}}"),
         Net80,

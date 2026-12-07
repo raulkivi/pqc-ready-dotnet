@@ -4,6 +4,9 @@ internal static class CatalogData
 {
     private static readonly Citation Cnsa1Sha384 = new(Sources.CnssPolicy15, "CNSA 1.0", "SHA-384");
 
+    // No allowed source names X25519 or X448; they fail the CNSA 1.0 ECDH requirement they would have to meet.
+    private static readonly Citation Cnsa1EcdhP384 = new(Sources.CnssPolicy15, "CNSA 1.0", "ECDH P-384");
+
     // The P-521 allowance is the advisory's inventory list; CNSS Policy 15 CNSA 1.0 names P-384 only.
     private static readonly AllowedCurves AdvisoryCurves = new(
         RuleIds.PQC012,
@@ -21,6 +24,10 @@ internal static class CatalogData
         new("DSA", "DSA", Primitive.Signature, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NsaCsaPp264956, "Action 1: Inventory where cryptography is currently used", "DSA"), null, null),
         new("DH", "FFDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NistIr8547, "Table 4", "Finite Field DH and MQV"), 2030, 2035),
         new("ECDH", "ECDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NistIr8547, "Table 4", "Elliptic Curve DH and MQV"), 2030, 2035),
+        // ECDH over Curve25519 and Curve448 (RFC 7748). IR 8547 Table 4 covers SP 800-56A schemes, which exclude these curves,
+        // so the rows carry no NIST dates. Kept apart from ECDH so its dates and curve rule (PQC012) do not apply.
+        new("X25519", "ECDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC006, Cnsa1EcdhP384, null, null),
+        new("X448", "ECDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC006, Cnsa1EcdhP384, null, null),
         new("RSA-KeyTransport", "RSAES-OAEP", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NistIr8547, "Table 4", "RSA [SP80056B]"), 2030, 2035),
         new("AES", "AES", Primitive.BlockCipher, null, null, new(Sources.NistIr8547, "Table 6", "AES"), null, null),
         new("SHA-2", "SHA-2", Primitive.Hash, null, null, new(Sources.NistIr8547, "Table 8", "SHA-2"), null, null),

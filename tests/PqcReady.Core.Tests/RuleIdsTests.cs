@@ -10,6 +10,8 @@ public class RuleIdsTests
     [InlineData("ECDH", "PQC001")]
     [InlineData("RSA-KeyTransport", "PQC001")]
     [InlineData("EdDSA", "PQC003")]
+    [InlineData("X25519", "PQC006")]
+    [InlineData("X448", "PQC006")]
     [InlineData("ML-KEM", "PQC020")]
     [InlineData("ML-DSA", "PQC020")]
     [InlineData("SLH-DSA", "PQC020")]

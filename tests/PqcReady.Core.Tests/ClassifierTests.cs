@@ -10,6 +10,8 @@ public class ClassifierTests
     [Fact] public void EcdsaP256() => Assert.Equal(new[] { "PQC001", "PQC012" }, Ids(new("ECDSA", Curve: "P-256")));
     [Fact] public void EcdsaP384() => Assert.Equal(new[] { "PQC001" }, Ids(new("ECDSA", Curve: "P-384")));
     [Fact] public void EdDsa() => Assert.Equal(new[] { "PQC003" }, Ids(new("EdDSA")));
+    [Fact] public void X25519() => Assert.Equal(new[] { "PQC006" }, Ids(new("X25519")));
+    [Fact] public void X448() => Assert.Equal(new[] { "PQC006" }, Ids(new("X448")));
     [Fact] public void Dsa() => Assert.Equal(new[] { "PQC001" }, Ids(new("DSA")));
     [Fact] public void DsaRowHasNoNistDates() => Assert.Equal((null, null), (Catalog.Find("DSA")!.DeprecatedAfter, Catalog.Find("DSA")!.DisallowedAfter));
     [Fact] public void Dh2048() => Assert.Equal(new[] { "PQC001", "PQC010" }, Ids(new("DH", KeySizeBits: 2048)));
@@ -58,6 +60,22 @@ public class ClassifierTests
         Assert.Equal(
             "'DSA' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; no NIST IR 8547 transition date; listed in NSA PP-26-4956 action 1)",
             Classifier.Classify(new AlgorithmUse("DSA")).Single().Message);
+
+    [Theory]
+    [InlineData("X25519")]
+    [InlineData("X448")]
+    public void X25519X448Rows_CiteTheCnsa1EcdhRowAndHaveNoNistDates(string algorithm)
+    {
+        var row = Catalog.Find(algorithm)!;
+
+        Assert.Equal(new Citation(Sources.CnssPolicy15, "CNSA 1.0", "ECDH P-384"), row.Citation);
+        Assert.Equal((Classification.QuantumVulnerable, Primitive.KeyEstablishment, "ECDH"), (row.Classification!.Value, row.Primitive, row.Family));
+        Assert.Equal((null, null), (row.DeprecatedAfter, row.DisallowedAfter));
+        Assert.False(Catalog.ParameterRules.ContainsKey(algorithm));
+        Assert.Equal(
+            $"'{algorithm}' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; no NIST IR 8547 transition date; listed in NSA PP-26-4956 action 1)",
+            Classifier.Classify(new AlgorithmUse(algorithm)).Single().Message);
+    }
 
     [Theory]
     [InlineData("SHA-1", 160, "'SHA-1' with 160-bit output is below the CNSA 1.0 interim (minimum 384 bits)")]
