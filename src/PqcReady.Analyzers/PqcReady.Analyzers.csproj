@@ -7,7 +7,7 @@
     <DevelopmentDependency>true</DevelopmentDependency>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <PackageId>PqcReady.Analyzers</PackageId>
-    <Version>0.1.0-alpha.2</Version>
+    <Version>0.1.0-alpha.3</Version>
     <Authors>raulkivi</Authors>
     <Description>Roslyn analyzer that flags quantum-vulnerable and non-CNSA-2.0 cryptography in C# and Visual Basic, in the IDE and in CI.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
