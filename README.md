@@ -60,7 +60,7 @@ Wrote scan/pqc-ready.cbom.json
 Wrote scan/pqc-ready.md
 ```
 
-![Add the analyzer package, build with PQC warnings, install the tool, scan the Legacy sample](docs/pqc-ready.gif)
+![Add the analyzer package, build with PQC warnings, install the tool, scan the Legacy sample](https://raw.githubusercontent.com/raulkivi/pqc-ready-dotnet/main/docs/pqc-ready.gif)
 
 `pqc-ready scan <path>` options:
 
@@ -144,15 +144,15 @@ pqc-ready catalog RSA --key-size 3072
 
 Exit code 0 means the lookup found the algorithm; 3 means an unknown algorithm or a usage error, such as a parameter option without an algorithm; 4 means an internal error.
 
-![Components: consumer project, analyzers, core catalog, tool, scanners and outputs](docs/diagrams/components.drawio.svg)
+![Components: consumer project, analyzers, core catalog, tool, scanners and outputs](https://raw.githubusercontent.com/raulkivi/pqc-ready-dotnet/main/docs/diagrams/components.drawio.svg)
 
-![Sequence of a pqc-ready scan](docs/diagrams/scan-sequence.drawio.svg)
+![Sequence of a pqc-ready scan](https://raw.githubusercontent.com/raulkivi/pqc-ready-dotnet/main/docs/diagrams/scan-sequence.drawio.svg)
 
 ## Why now
 
 - NSA advisory "Immediate Actions to Push Toward Post-Quantum" (PP-26-4956, PDF dated 2026-12-01; press release 2026-12-02), action 1: inventory cryptography, including code signing and identity credentials, and record algorithms "not approved in CNSA 2.0 or CNSA 1.0 (e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups, pairing-based cryptography)". Action 2 is TLS 1.3; action 4 is certificates, PKI and code signing.
 - Joint statement of 2026-12-03 by Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle backing the advisory: adopt post-quantum cryptography "as soon as possible".
-- Chrome Root Program [post of 2026-12-04](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o): Chrome plans to block TLS server certificates whose chain contains a CA certificate with an ECDSA P-256 key, from 2027-03-15. Leaf keys are not affected. This is a deployment deadline, not a classification; see [PQC012](docs/rules/PQC012.md).
+- Chrome Root Program [post of 2026-12-04](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o): Chrome plans to block TLS server certificates whose chain contains a CA certificate with an ECDSA P-256 key, from 2027-03-15. Leaf keys are not affected. This is a deployment deadline, not a classification; see [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md).
 - EO 14412 (signed 2026-06-22) and OMB M-26-15 (2026-06-24): new national security systems support quantum-resistant algorithms by 2027; key establishment on high-value systems is post-quantum by 2030-12-31; agencies build toward a central CBOM. EO section 5(d) has CISA and NIST publish minimum CBOM elements within 270 days (about 2027-03-19); none are published yet.
 - NIST IR 8547 final (2026-10-27): every quantum-vulnerable public-key algorithm, including RSA-3072, P-384 and Ed25519, is deprecated after 2030 and disallowed after 2035 (Table 2, signatures; Table 4, key establishment; `docs/sources/nist-ir-8547.txt`).
 - CNSA 2.0 in brief: AES-256, ML-KEM-1024, ML-DSA-87, LMS and XMSS for firmware and software signing, SHA-384 or SHA-512. SHA3-384 and SHA3-512 are allowed only for internal hardware integrity checks such as secure boot. Source: NSA CNSA 2.0 FAQ v2.2 (`docs/sources/CSI_CNSA_2.0_FAQ_v2.2.txt`).
@@ -167,17 +167,17 @@ The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-
 
 | Id | Finding | Classification | Default | `cnsa2-strict` |
 |---|---|---|---|---|
-| [PQC001](docs/rules/PQC001.md) | Quantum-vulnerable asymmetric algorithm | quantum-vulnerable | warning | warning |
-| [PQC002](docs/rules/PQC002.md) | Certificate request uses a quantum-vulnerable key | quantum-vulnerable | warning | warning |
-| [PQC003](docs/rules/PQC003.md) | EdDSA is quantum-vulnerable and not in CNSA 1.0 or 2.0 | quantum-vulnerable | warning | warning |
-| [PQC004](docs/rules/PQC004.md) | Legacy TLS protocol version | legacy TLS | warning | warning |
-| [PQC005](docs/rules/PQC005.md) | Algorithm chosen by name at run time | none (inventory note) | info | warning |
-| [PQC010](docs/rules/PQC010.md) | RSA modulus below 3072 bits | not CNSA 1.0 | info | warning |
-| [PQC011](docs/rules/PQC011.md) | Hash below SHA-384 | not CNSA 1.0 | hidden | warning |
-| [PQC012](docs/rules/PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |
-| [PQC013](docs/rules/PQC013.md) | AES key below 256 bits | not CNSA 1.0 | hidden | warning |
-| [PQC020](docs/rules/PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
-| [PQC021](docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | info | warning |
+| [PQC001](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC001.md) | Quantum-vulnerable asymmetric algorithm | quantum-vulnerable | warning | warning |
+| [PQC002](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC002.md) | Certificate request uses a quantum-vulnerable key | quantum-vulnerable | warning | warning |
+| [PQC003](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC003.md) | EdDSA is quantum-vulnerable and not in CNSA 1.0 or 2.0 | quantum-vulnerable | warning | warning |
+| [PQC004](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC004.md) | Legacy TLS protocol version | legacy TLS | warning | warning |
+| [PQC005](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC005.md) | Algorithm chosen by name at run time | none (inventory note) | info | warning |
+| [PQC010](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC010.md) | RSA modulus below 3072 bits | not CNSA 1.0 | info | warning |
+| [PQC011](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC011.md) | Hash below SHA-384 | not CNSA 1.0 | hidden | warning |
+| [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |
+| [PQC013](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC013.md) | AES key below 256 bits | not CNSA 1.0 | hidden | warning |
+| [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
+| [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | info | warning |
 
 Each rule page gives the classification, why it matters and the fix.
 
@@ -222,7 +222,7 @@ The tool writes the same format with `pqc-ready scan --sarif`. Result URIs are r
 
 - Default output is CycloneDX 1.7 (ECMA-424, 2nd edition) with the `algorithmFamily` and `ellipticCurve` registry enums. RSA keys have no `algorithmFamily`, because the code and key files do not show the padding; certificate signatures name it in their OID.
 - Certificates and keys link their algorithms with `relatedCryptographicAssets`. `--cbom-version 1.6` drops the 1.7-only fields for cbomkit and uses `signatureAlgorithmRef`, `subjectPublicKeyRef` and `algorithmRef` instead, which 1.7 deprecates.
-- cbomkit 2.3.0 stores the 1.6 and the 1.7 output with every component intact. Dependency-Track 4.14.4 parses CycloneDX 1.7 but rejects a BOM with `cryptographic-asset` components (`Classifier.CRYPTOGRAPHIC_ASSET` is missing), so it cannot take a CBOM yet; see [docs/cbom-import-check.md](docs/cbom-import-check.md).
+- cbomkit 2.3.0 stores the 1.6 and the 1.7 output with every component intact. Dependency-Track 4.14.4 parses CycloneDX 1.7 but rejects a BOM with `cryptographic-asset` components (`Classifier.CRYPTOGRAPHIC_ASSET` is missing), so it cannot take a CBOM yet; see [docs/cbom-import-check.md](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/cbom-import-check.md).
 - Every cryptographic asset carries one `properties[]` group per finding, numbered from 1 in rule-id order: `pqc:finding.<n>.ruleId`, `pqc:finding.<n>.classification`, `pqc:finding.<n>.citation`. `pqc:finding.<n>.deprecatedAfter` and `pqc:finding.<n>.disallowedAfter` are present when the catalog row of that finding's algorithm has dates.
 - Findings carry `evidence.occurrences[]` with file and line.
 
@@ -283,11 +283,11 @@ pqc-ready scan src/LegacyApp --from-sources --framework net472 --reference packa
 
 ## How it compares
 
-[`dotnet-cbom`](https://github.com/systemslibrarian/PostQuantum.CryptographicBillOfMaterials) 1.2.0 is the other .NET tool. It mixes classical weaknesses with quantum risk into a 0-100 score, cites NIST IR 8547 as a draft, and emits CycloneDX 1.6 without `algorithmFamily` or curve fields. On `samples/Legacy` it did not report legacy TLS, RSA below 3072, hashes below SHA-384, the P-256 curve or the ML-KEM-512 parameter set; details in [docs/dotnet-cbom-comparison.md](docs/dotnet-cbom-comparison.md).
+[`dotnet-cbom`](https://github.com/systemslibrarian/PostQuantum.CryptographicBillOfMaterials) 1.2.0 is the other .NET tool. It mixes classical weaknesses with quantum risk into a 0-100 score, cites NIST IR 8547 as a draft, and emits CycloneDX 1.6 without `algorithmFamily` or curve fields. On `samples/Legacy` it did not report legacy TLS, RSA below 3072, hashes below SHA-384, the P-256 curve or the ML-KEM-512 parameter set; details in [docs/dotnet-cbom-comparison.md](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/dotnet-cbom-comparison.md).
 
 ## Development
 
 - TDD: write the failing analyzer test first (`Microsoft.CodeAnalysis.CSharp.Analyzer.Testing`). One rule per class; the algorithm catalog is data.
 - Run the tests: `dotnet test --solution PqcReady.sln` (xunit.v3 on Microsoft.Testing.Platform, selected in `global.json`).
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
-- License: MIT ([LICENSE](LICENSE)).
+- Contributing: [CONTRIBUTING.md](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/CONTRIBUTING.md). Security reports: [SECURITY.md](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/SECURITY.md).
+- License: MIT ([LICENSE](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/LICENSE)).

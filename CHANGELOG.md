@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.1] - 2026-12-07
+
 ### Added
 - `--signatures [<path>]` on `scan` reads Authenticode signatures of `.dll` and `.exe` files and the signatures of `.nupkg` files. The signer and chain certificates get PQC002, PQC010, PQC012 and PQC011 as certificate files do, and the signature digest gets PQC011. Without a path it reads each project's own assembly and packages under `bin/`. Nested signatures, timestamp countersignatures, strong-name signatures and restored dependencies are not read.
 - Config file scan: `web.config`, `app.config`, `*.exe.config` and `*.dll.config` are read for `machineKey validation` (PQC011), WCF `algorithmSuite` (PQC001, PQC011, PQC013), `AppContextSwitchOverrides` TLS switches and `httpRuntime targetFramework` below 4.7 (PQC004). Findings carry the file and element line in every output, and a malformed file is a warning on stderr.
@@ -97,4 +99,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PQC002 reports a certificate request once, at its constructor.
 - The NSA advisory keeps its PDF date (2026-12-01); the sources list gives the press release date (2026-12-02).
 
-[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/commits/main
+[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.1...HEAD
+[0.1.0-alpha.1]: https://github.com/raulkivi/pqc-ready-dotnet/releases/tag/v0.1.0-alpha.1
