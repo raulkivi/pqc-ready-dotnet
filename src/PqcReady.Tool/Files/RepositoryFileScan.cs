@@ -9,7 +9,7 @@ public sealed record FileScanResult(
     IReadOnlyList<string> Warnings);
 
 /// <summary>Runs the certificate, key and config scanners under a directory and classifies what they find; paths stay relative to the repository root.</summary>
-public sealed class RepositoryFileScan(FileFindingFactory factory)
+public sealed class RepositoryFileScan(FileFindingFactory factory, SkippedLinks? skipped = null)
 {
     public FileScanResult Scan(string filesRoot, string repositoryRoot)
     {
@@ -17,7 +17,7 @@ public sealed class RepositoryFileScan(FileFindingFactory factory)
         var keys = new List<KeyRecord>();
         var findings = new List<LocatedFinding>();
         var warnings = new List<string>();
-        foreach (var file in RepositoryFileWalker.Enumerate(filesRoot))
+        foreach (var file in RepositoryFileWalker.Enumerate(filesRoot, skipped))
         {
             var location = new FindingLocation(RepositoryPaths.Relative(repositoryRoot, file));
             try

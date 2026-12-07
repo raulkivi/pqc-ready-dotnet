@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
+using PqcReady.Tool.Files;
 using PqcReady.Tool.Model;
 
 namespace PqcReady.Tool.Analysis;
@@ -9,7 +10,7 @@ namespace PqcReady.Tool.Analysis;
 /// Compiles a directory's C# and Visual Basic files against .NET Framework reference assemblies, without MSBuild, so an
 /// old-style project that the SDK's MSBuild cannot load is still analyzed. Each language is one project.
 /// </summary>
-public sealed class SourcesAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers, SourcesOptions options, IReferenceAssemblyResolver referenceAssemblies)
+public sealed class SourcesAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers, SourcesOptions options, IReferenceAssemblyResolver referenceAssemblies, SkippedLinks? skipped = null)
     : ICodeAnalyzer
 {
     public async Task<CodeAnalysisResult> AnalyzeAsync(string path, DiagnosticFindingFactory factory, CancellationToken cancellationToken)
@@ -19,7 +20,7 @@ public sealed class SourcesAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers
         var coverage = new CoverageBuilder(factory.RepositoryRoot);
 
         // An unreadable file cannot be compiled. It is named in a warning; coverage has no status for a missing file, so it is not marked partial.
-        var discovered = SourceFileDiscovery.Find(path);
+        var discovered = SourceFileDiscovery.Find(path, skipped);
         warnings.AddRange(discovered
             .Where(f => f.IsUnreadable)
             .Select(f => $"{RepositoryPaths.Relative(factory.RepositoryRoot, f.Path)}: unreadable source file, skipped"));

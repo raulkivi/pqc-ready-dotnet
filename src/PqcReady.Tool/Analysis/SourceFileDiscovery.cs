@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using PqcReady.Tool.Files;
 
 namespace PqcReady.Tool.Analysis;
 
@@ -20,15 +21,14 @@ public static class SourceFileDiscovery
         [".vb"] = LanguageNames.VisualBasic,
     };
 
-    public static IReadOnlyList<SourceFile> Find(string root)
+    public static IReadOnlyList<SourceFile> Find(string root, SkippedLinks? skipped = null)
     {
-        var options = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
         var files = new List<SourceFile>();
         var pending = new Stack<string>([root]);
         while (pending.Count > 0)
         {
-            var directory = pending.Pop();
-            foreach (var file in Directory.EnumerateFiles(directory, "*", options))
+            var listing = FileLinks.List(pending.Pop(), skipped);
+            foreach (var file in listing.Files)
             {
                 if (Languages.TryGetValue(Path.GetExtension(file), out var language))
                 {
@@ -36,7 +36,7 @@ public static class SourceFileDiscovery
                 }
             }
 
-            foreach (var child in Directory.EnumerateDirectories(directory, "*", options))
+            foreach (var child in listing.Directories)
             {
                 if (!ExcludedDirectories.Contains(Path.GetFileName(child)))
                 {
