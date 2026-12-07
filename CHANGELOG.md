@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.3] - 2026-12-07
+
+### Changed
+- First release published to nuget.org. The packages match 0.1.0-alpha.2; only the release workflow changed: Trusted Publishing instead of an API key, and only a `v*` tag publishes.
+
 ## [0.1.0-alpha.2] - 2026-12-07
 
 ### Fixed
@@ -107,6 +112,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PQC002 reports a certificate request once, at its constructor.
 - The NSA advisory keeps its PDF date (2026-12-01); the sources list gives the press release date (2026-12-02).
 
-[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.2...HEAD
+[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.3...HEAD
+[0.1.0-alpha.3]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.2...v0.1.0-alpha.3
 [0.1.0-alpha.2]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/raulkivi/pqc-ready-dotnet/releases/tag/v0.1.0-alpha.1
