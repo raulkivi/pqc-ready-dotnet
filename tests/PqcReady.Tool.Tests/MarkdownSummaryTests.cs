@@ -155,7 +155,7 @@ public class MarkdownSummaryTests
         using var output = new StringWriter();
         ConsoleSummary.Write(SmallScan() with { Coverage = PartialCoverage() }, output);
         var text = output.ToString();
-        Assert.Contains("Coverage: 1 projects analyzed, 0 failed, 1 skipped, 2 unresolved references", text, StringComparison.Ordinal);
+        Assert.Contains("Coverage: 1 project analyzed, 0 failed, 1 skipped, 2 unresolved references", text, StringComparison.Ordinal);
         Assert.Contains("Scan is partial", text, StringComparison.Ordinal);
     }
 
@@ -166,7 +166,7 @@ public class MarkdownSummaryTests
         using var output = new StringWriter();
         ConsoleSummary.Write(SmallScan() with { Coverage = complete }, output);
         var text = output.ToString();
-        Assert.Contains("Coverage: 1 projects analyzed, 0 failed, 0 skipped, 0 unresolved references", text, StringComparison.Ordinal);
+        Assert.Contains("Coverage: 1 project analyzed, 0 failed, 0 skipped, 0 unresolved references", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Scan is partial", text, StringComparison.Ordinal);
     }
 

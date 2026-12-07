@@ -309,7 +309,7 @@ public sealed class ScanRunnerTests : IDisposable
         var (exitCode, output) = await RunAsync(new ScanOptions(Cnsa2Project, temp.Path, FailOn: FailOn.None, FailOnPartial: true));
 
         Assert.Equal(ExitCodes.Success, exitCode);
-        Assert.Contains("Coverage: 1 projects analyzed, 0 failed, 0 skipped, 0 unresolved references", output, StringComparison.Ordinal);
+        Assert.Contains("Coverage: 1 project analyzed, 0 failed, 0 skipped, 0 unresolved references", output, StringComparison.Ordinal);
         Assert.DoesNotContain("Scan is partial", output, StringComparison.Ordinal);
     }
 
@@ -416,7 +416,7 @@ public sealed class ScanRunnerTests : IDisposable
             new ScanOptions(directory, temp.Path, CbomVersion.V1_7, Sarif: true, FailOn.None, IncludeHidden: true, FailOnPartial: true, Sources: sources));
 
         Assert.True(exitCode == ExitCodes.Success, error);
-        Assert.Contains("Coverage: 1 projects analyzed, 0 failed, 0 skipped, 0 unresolved references", output, StringComparison.Ordinal);
+        Assert.Contains("Coverage: 1 project analyzed, 0 failed, 0 skipped, 0 unresolved references", output, StringComparison.Ordinal);
         var cbom = File.ReadAllText(Path.Combine(temp.Path, ScanRunner.CbomFile));
         var cbomResult = SchemaValidator.Validate("bom-1.7.schema.json", cbom);
         Assert.True(cbomResult.IsValid, SchemaValidator.Errors(cbomResult));
