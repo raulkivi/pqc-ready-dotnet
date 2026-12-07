@@ -86,7 +86,7 @@ public sealed class KeyFileScannerTests : IDisposable
         var pem = key.ExportEncryptedPkcs8PrivateKeyPem("secret", new PbeParameters(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, 1000));
         var record = Assert.Single(Scan("locked.key", pem));
 
-        Assert.Equal(KeyFileScanner.PasswordProtected, record.Problem);
+        Assert.Equal(KeyFileScanner.Encrypted, record.Problem);
         Assert.Null(record.Use);
     }
 

@@ -80,7 +80,7 @@ public sealed class CertificateFileScannerTests : IDisposable
         using var certificate = Rsa2048();
         var record = ScanSingle("locked.p12", certificate.Export(X509ContentType.Pfx, "secret"));
 
-        Assert.Equal(CertificateFileScanner.PasswordProtected, record.Problem);
+        Assert.Equal(CertificateFileScanner.Encrypted, record.Problem);
         Assert.Null(record.PublicKey);
     }
 
