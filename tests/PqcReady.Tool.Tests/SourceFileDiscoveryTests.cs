@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using PqcReady.Tool.Analysis;
+using PqcReady.Tool.Files;
 
 namespace PqcReady.Tool.Tests;
 
@@ -14,6 +15,36 @@ public sealed class SourceFileDiscoveryTests : IDisposable
         var path = temp.File(relativePath);
         File.WriteAllText(path, content);
         return path;
+    }
+
+    [Fact]
+    public void A_symbolic_link_to_a_file_or_directory_is_skipped_and_counted_and_a_cycle_ends()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Symbolic links need a privilege on Windows.");
+        var real = Write("real/A.cs");
+        File.CreateSymbolicLink(temp.File("Link.cs"), real);
+        Directory.CreateSymbolicLink(temp.File("linkdir"), temp.File("real"));
+        Directory.CreateSymbolicLink(temp.File("real/loop"), temp.Path);
+        var skipped = new SkippedLinks();
+
+        var files = SourceFileDiscovery.Find(temp.Path, skipped);
+
+        Assert.Equal([real], files.Select(f => f.Path));
+        Assert.Equal(3, skipped.Count);
+    }
+
+    [Fact]
+    public void A_link_both_walkers_meet_counts_once()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Symbolic links need a privilege on Windows.");
+        Write("real/A.cs");
+        Directory.CreateSymbolicLink(temp.File("linkdir"), temp.File("real"));
+        var skipped = new SkippedLinks();
+
+        SourceFileDiscovery.Find(temp.Path, skipped);
+        _ = RepositoryFileWalker.Enumerate(temp.Path, skipped).ToList();
+
+        Assert.Equal(1, skipped.Count);
     }
 
     [Fact]

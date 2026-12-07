@@ -240,6 +240,43 @@ public sealed class ScanRunnerTests : IDisposable
         Assert.Equal(["warning: evil [2J error: forged line", "error: project failed to load: bad .csproj: no compilation"], lines);
     }
 
+    private async Task<(string Output, string Error)> RunWithLinksAsync(int links)
+    {
+        Directory.CreateDirectory(temp.File("repo/.git/x"));
+        File.WriteAllText(temp.File("repo/app/real/a.txt"), string.Empty);
+        for (var i = 0; i < links; i++)
+        {
+            Directory.CreateSymbolicLink(temp.File($"repo/app/link{i}"), temp.File("repo/app/real"));
+        }
+
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        await new ScanRunner(output, error, TimeProvider.System, new FixedAnalyzer())
+            .RunAsync(new ScanOptions(temp.File("repo/app/App.csproj"), temp.File("out/x"), FailOn: FailOn.None), CancellationToken.None);
+        return (output.ToString(), error.ToString());
+    }
+
+    [Theory]
+    [InlineData(1, "Skipped 1 linked entry.")]
+    [InlineData(3, "Skipped 3 linked entries.")]
+    public async Task Skipped_links_are_summarized_in_one_stderr_line_and_not_on_stdout(int links, string expected)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Symbolic links need a privilege on Windows.");
+
+        var (output, error) = await RunWithLinksAsync(links);
+
+        Assert.Equal([expected], error.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
+        Assert.DoesNotContain("Skipped", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Without_links_the_summary_line_is_absent()
+    {
+        var (_, error) = await RunWithLinksAsync(0);
+
+        Assert.DoesNotContain("linked", error, StringComparison.Ordinal);
+    }
+
     private sealed class WarningAnalyzer(string warning, string failure) : ICodeAnalyzer
     {
         public Task<CodeAnalysisResult> AnalyzeAsync(string path, DiagnosticFindingFactory factory, CancellationToken cancellationToken) =>
