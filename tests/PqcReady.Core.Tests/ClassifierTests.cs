@@ -78,6 +78,23 @@ public class ClassifierTests
     }
 
     [Fact]
+    public void AdvisoryCitations_UseTheNumberedActionHeadings()
+    {
+        const string Action1 = "Action 1: Inventory where cryptography is currently used";
+        const string Action2 = "Action 2: Move TLS services to TLS 1.3 with approved crypto profiles";
+        Assert.Equal(new Citation(Sources.NsaCsaPp264956, Action1, "DSA"), Catalog.Find("DSA")!.Citation);
+        Assert.Equal(new Citation(Sources.NsaCsaPp264956, Action1, "elliptic curves other than P-384 or P-521"), Classifier.Classify(new AlgorithmUse("ECDSA", Curve: "P-256"))[1].Citation);
+        Assert.Equal(new Citation(Sources.NsaCsaPp264956, Action2, "TLS 1.3"), Catalog.Find("TLS")!.Citation);
+        Assert.Equal(new Citation(Sources.NsaCsaPp264956, Action2, "TLS 1.3"), Classifier.Classify(new AlgorithmUse("TLS", ProtocolVersion: "1.2")).Single().Citation);
+    }
+
+    [Fact]
+    public void SlhDsaCitation_IsTheFaqAnswerThatNamesIt() =>
+        Assert.Equal(
+            new Citation(Sources.CnsaFaq22, "Q: Can I use SLH-DSA (aka SPHINCS+) to sign software?", "not part of CNSA and is not approved for any use in NSS"),
+            Classifier.Classify(new AlgorithmUse("SLH-DSA", ParameterSet: "SLH-DSA-SHAKE-256f"))[1].Citation);
+
+    [Fact]
     public void Sha1Row_KeepsNistIr8547Footnote() =>
         Assert.Equal(new Citation(Sources.NistIr8547, "Table 8 footnote 4", "SHA-1"), Catalog.Find("SHA-1")!.Citation);
 

@@ -30,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Diagnostics carry structured properties (algorithm, parameters, classification, citation, dates) that the tool and SARIF consumers can read.
 
 ### Changed
+- Catalog citations name the NSA advisory's numbered action headings ("Action 1: Inventory where cryptography is currently used", "Action 2: Move TLS services to TLS 1.3 with approved crypto profiles") instead of "Action 1 inventory list" and "Immediate actions". The SLH-DSA PQC021 citation is the CNSA 2.0 FAQ answer that names SLH-DSA. `docs/rules/PQC004.md` describes the advisory's TLS 1.2 fallback. Messages and severities are unchanged.
 - Docs: the NSA advisory PP-26-4956 and the CNSA 2.0 FAQ v2.2 are in `docs/sources/` with extracted text, and the catalog rows that cite them are checked against the PDFs. `docs/rules/PQC011.md` and the README say CNSA 2.0 allows SHA3-384 and SHA3-512 only for internal hardware integrity checks, and the advisory's inventory list is quoted in full. The catalog and severities are unchanged.
 - Docs: the README covers the Anthropic and OpenAI joint statement of 2026-12-05, which names no algorithm, and links the Anthropic lattice papers. The CIRG statement is dated 2026-11-30 in the README and `docs/rules/PQC021.md`, and the parameter-set recommendation is attributed to CIRG only.
 - Docs: `docs/rules/PQC012.md` and the README describe Chrome's planned block of TLS certificate chains with ECDSA P-256 CA keys from 2027-03-15. The catalog and severities are unchanged.

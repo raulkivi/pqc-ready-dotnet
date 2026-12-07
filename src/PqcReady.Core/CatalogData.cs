@@ -9,7 +9,7 @@ internal static class CatalogData
         RuleIds.PQC012,
         new[] { "P-384", "P-521" },
         Classification.NotCnsa1,
-        new(Sources.NsaCsaPp264956, "Action 1 inventory list", "elliptic curves other than P-384 or P-521"),
+        new(Sources.NsaCsaPp264956, "Action 1: Inventory where cryptography is currently used", "elliptic curves other than P-384 or P-521"),
         "NSA PP-26-4956 action 1 inventory list; CNSA 1.0 names P-384");
 
     internal static readonly AlgorithmRow[] Algorithms =
@@ -18,7 +18,7 @@ internal static class CatalogData
         new("ECDSA", "ECDSA", Primitive.Signature, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NistIr8547, "Table 2", "ECDSA"), 2030, 2035),
         new("EdDSA", "EdDSA", Primitive.Signature, Classification.QuantumVulnerable, RuleIds.PQC003, new(Sources.NistIr8547, "Table 2", "EdDSA"), 2030, 2035),
         // IR 8547 Table 2 has no DSA row, so DSA carries no NIST dates.
-        new("DSA", "DSA", Primitive.Signature, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NsaCsaPp264956, "Action 1 inventory list", "DSA"), null, null),
+        new("DSA", "DSA", Primitive.Signature, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NsaCsaPp264956, "Action 1: Inventory where cryptography is currently used", "DSA"), null, null),
         new("DH", "FFDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NistIr8547, "Table 4", "Finite Field DH and MQV"), 2030, 2035),
         new("ECDH", "ECDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NistIr8547, "Table 4", "Elliptic Curve DH and MQV"), 2030, 2035),
         new("RSA-KeyTransport", "RSAES-OAEP", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NistIr8547, "Table 4", "RSA [SP80056B]"), 2030, 2035),
@@ -33,7 +33,7 @@ internal static class CatalogData
         new("SLH-DSA", "SLH-DSA", Primitive.Signature, Classification.PqcInventory, RuleIds.PQC020, new(Sources.NistIr8547, "Table 3", "SLH-DSA"), null, null),
         new("LMS", "LMS", Primitive.Signature, Classification.PqcInventory, RuleIds.PQC020, new(Sources.CnsaFaq22, "CNSA 2.0 algorithms", "LMS"), null, null),
         new("XMSS", "XMSS", Primitive.Signature, Classification.PqcInventory, RuleIds.PQC020, new(Sources.CnsaFaq22, "CNSA 2.0 algorithms", "XMSS"), null, null),
-        new("TLS", "TLS", Primitive.Protocol, null, null, new(Sources.NsaCsaPp264956, "Immediate actions", "Action 2: TLS 1.3"), null, null),
+        new("TLS", "TLS", Primitive.Protocol, null, null, new(Sources.NsaCsaPp264956, "Action 2: Move TLS services to TLS 1.3 with approved crypto profiles", "TLS 1.3"), null, null),
     };
 
     internal static readonly Dictionary<string, ParameterRule> ParameterRules = new()
@@ -56,12 +56,12 @@ internal static class CatalogData
             new(Sources.CnsaFaq22, "CNSA 2.0 algorithms", "ML-KEM-1024"),
             "NIST IR 8547 recommends ML-KEM-768 as the general default; CNSA 2.0 requires ML-KEM-1024"),
         ["ML-DSA"] = new AllowedParameterSets(RuleIds.PQC021, new[] { "ML-DSA-87" }, Classification.PqcBelowCnsa2, new(Sources.CnsaFaq22, "CNSA 2.0 algorithms", "ML-DSA-87")),
-        ["SLH-DSA"] = new NeverApproved(RuleIds.PQC021, "ML-DSA-87 is the CNSA 2.0 signature", Classification.NotCnsa2, new(Sources.CnsaFaq22, "CNSA 2.0 algorithms", "ML-DSA-87")),
+        ["SLH-DSA"] = new NeverApproved(RuleIds.PQC021, "ML-DSA-87 is the CNSA 2.0 signature", Classification.NotCnsa2, new(Sources.CnsaFaq22, "Q: Can I use SLH-DSA (aka SPHINCS+) to sign software?", "not part of CNSA and is not approved for any use in NSS")),
         ["TLS"] = new MinimumTlsVersion(
             RuleIds.PQC004,
             "1.3",
             Classification.LegacyTls,
-            new(Sources.NsaCsaPp264956, "Immediate actions", "Action 2"),
+            new(Sources.NsaCsaPp264956, "Action 2: Move TLS services to TLS 1.3 with approved crypto profiles", "TLS 1.3"),
             "NSA action 2; OMB M-26-15: TLS 1.3 by 2030-01-02"),
     };
 }
