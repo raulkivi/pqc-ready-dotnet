@@ -15,6 +15,7 @@ internal static class ApiCatalog
     private const string BcEngines = "Org.BouncyCastle.Crypto.Engines.";
     private const string BcSigners = "Org.BouncyCastle.Crypto.Signers.";
     private const string BcAgreement = "Org.BouncyCastle.Crypto.Agreement.";
+    private const string BcSecurity = "Org.BouncyCastle.Security.";
     private const string SslProtocols = "System.Security.Authentication.SslProtocols";
     private const string SecurityProtocolType = "System.Net.SecurityProtocolType";
 
@@ -49,7 +50,9 @@ internal static class ApiCatalog
         Constructor(BcSigners + "DsaSigner", "DSA"),
         Constructor(BcSigners + "RsaDigestSigner", "RSA"),
         Constructor(BcAgreement + "ECDHBasicAgreement", "ECDH"),
+        // Cofactor ECDH and EC MQV are ECDH to the catalog: NIST IR 8547 Table 4 has one row, "Elliptic Curve DH and MQV [SP80056A]".
         Constructor(BcAgreement + "ECDHCBasicAgreement", "ECDH"),
+        Constructor(BcAgreement + "ECMqvBasicAgreement", "ECDH"),
         Constructor(BcAgreement + "DHBasicAgreement", "DH"),
 
         // EdDSA key factories; the catalog row maps EdDSA to PQC003.
@@ -156,6 +159,16 @@ internal static class ApiCatalog
         new(Bcl + "RSA", ApiAccess.Type, null, ApiRole.CertificateKey, "RSA"),
         new(Bcl + "ECDsa", ApiAccess.Type, null, ApiRole.CertificateKey, "ECDSA"),
 
+        // Bouncy Castle algorithms chosen by name, each factory with its own names. The DerObjectIdentifier overloads name their
+        // parameter differently, so only the string name matches.
+        BcName("SignerUtilities", "GetSigner", BouncyCastleNameTable.Signers),
+        BcName("SignerUtilities", "InitSigner", BouncyCastleNameTable.Signers),
+        BcName("DigestUtilities", "GetDigest", BouncyCastleNameTable.Digests),
+        BcName("DigestUtilities", "CalculateDigest", BouncyCastleNameTable.Digests),
+        BcName("CipherUtilities", "GetCipher", BouncyCastleNameTable.Ciphers),
+        BcName("GeneratorUtilities", "GetKeyPairGenerator", BouncyCastleNameTable.KeyPairGenerators),
+        BcName("AgreementUtilities", "GetBasicAgreement", BouncyCastleNameTable.Agreements),
+
         // Protocol versions below TLS 1.3 (PQC004). The SSL rows compare as "1.0" because the classifier orders versions
         // numerically and "3.0" would rank above TLS 1.3; the label is what the user sees. SslProtocols.Default is
         // Ssl3 | Tls (240); None is the OS default and has no row.
@@ -231,6 +244,9 @@ internal static class ApiCatalog
 
     private static ApiRow HashNameParameter(string type, string method, string parameter) =>
         new(Bcl + type, ApiAccess.InstanceMethod, method, ApiRole.HashNameParameter, parameter: parameter);
+
+    private static ApiRow BcName(string type, string method, IAlgorithmNameTable names) =>
+        new(BcSecurity + type, ApiAccess.StaticMethod, method, ApiRole.AlgorithmNameFactory, parameter: "algorithm", names: names);
 
     private static ApiRow Protocol(string type, string field, string version, string label) =>
         new(type, ApiAccess.Field, field, ApiRole.ProtocolVersion, "TLS", label: label, uses: new AlgorithmUse("TLS", ProtocolVersion: version));

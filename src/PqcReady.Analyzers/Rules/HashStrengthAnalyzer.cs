@@ -39,9 +39,12 @@ public sealed class HashStrengthAnalyzer : DiagnosticAnalyzer
         {
             DiagnosticFactory.ReportIfClassified(context, Rule, hash.Uses[0], context.Operation.Syntax);
         }
-        else if (NamedAlgorithm.Find(context.Operation, map)?.Use is { } named)
+        else if (NamedAlgorithm.Find(context.Operation, map) is { } named)
         {
-            DiagnosticFactory.ReportIfClassified(context, Rule, named, context.Operation.Syntax);
+            foreach (var use in named.Uses)
+            {
+                DiagnosticFactory.ReportIfClassified(context, Rule, use, context.Operation.Syntax);
+            }
         }
     }
 

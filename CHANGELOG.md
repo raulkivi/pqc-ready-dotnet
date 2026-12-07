@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Bouncy Castle algorithms chosen by name are reported: a constant name in `SignerUtilities.GetSigner` or `InitSigner`, `DigestUtilities.GetDigest` or `CalculateDigest`, `CipherUtilities.GetCipher`, `GeneratorUtilities.GetKeyPairGenerator` or `AgreementUtilities.GetBasicAgreement` gets the PQC001, PQC003 or PQC011 the typed API gives, and a signer name such as `"SHA256withRSA"` gets both PQC001 and PQC011; a name that is not a compile-time constant gets PQC005.
+- PQC001 reports Bouncy Castle `ECMqvBasicAgreement` as ECDH, as it does `ECDHBasicAgreement` and `ECDHCBasicAgreement`.
+
 ### Fixed
 - PQC011 reports a hash named by a constant string in the `RSACryptoServiceProvider` and `DSACryptoServiceProvider` overloads `SignData`, `VerifyData`, `SignHash` and `VerifyHash` (`rsa.SignData(data, "SHA1")`), and through `CryptoConfig.MapNameToOID("SHA1")`. A name that is not a constant there is a PQC005 finding.
 

@@ -9,8 +9,10 @@ namespace PqcReady.Analyzers.Catalog;
 /// such as "AES" or "Rijndael" yields no use because AES is not classified and its key size is unknown from a name.
 /// A name carries no key size, so PQC010 never fires for it. Matching ignores case, as <c>CryptoConfig</c> does.
 /// </summary>
-internal static class AlgorithmNameTable
+internal sealed class AlgorithmNameTable : IAlgorithmNameTable
 {
+    internal static readonly AlgorithmNameTable Instance = new();
+
     private const string Bcl = "System.Security.Cryptography.";
 
     private static readonly Dictionary<string, AlgorithmUse> ByName = new(StringComparer.OrdinalIgnoreCase);
@@ -30,8 +32,12 @@ internal static class AlgorithmNameTable
         Add(Hash("SHA-2", 512), "SHA512", "SHA-512", Bcl + "SHA512", "2.16.840.1.101.3.4.2.3");
     }
 
-    /// <summary>The use for a name or OID; null when the name is not a classified algorithm.</summary>
-    internal static AlgorithmUse? Find(string name) => ByName.TryGetValue(name, out var use) ? use : null;
+    private AlgorithmNameTable()
+    {
+    }
+
+    /// <summary>The use for a name or OID; empty when the name is not a classified algorithm.</summary>
+    public IReadOnlyList<AlgorithmUse> Find(string name) => ByName.TryGetValue(name, out var use) ? new[] { use } : Array.Empty<AlgorithmUse>();
 
     private static AlgorithmUse Hash(string algorithm, int bits) => new(algorithm, HashOutputBits: bits);
 

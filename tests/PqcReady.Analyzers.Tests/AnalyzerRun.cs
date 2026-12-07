@@ -12,8 +12,15 @@ namespace PqcReady.Analyzers.Tests;
 /// </summary>
 internal static class AnalyzerRun
 {
-    internal static async Task<ImmutableArray<Diagnostic>> DiagnosticsAsync<TAnalyzer>(string source, Microsoft.CodeAnalysis.Testing.ReferenceAssemblies references)
-        where TAnalyzer : DiagnosticAnalyzer, new()
+    internal static Task<ImmutableArray<Diagnostic>> DiagnosticsAsync<TAnalyzer>(string source, Microsoft.CodeAnalysis.Testing.ReferenceAssemblies references)
+        where TAnalyzer : DiagnosticAnalyzer, new() =>
+        DiagnosticsAsync(source, references, new TAnalyzer());
+
+    /// <summary>Several analyzers over one snippet, for a call that more than one rule reports.</summary>
+    internal static async Task<ImmutableArray<Diagnostic>> DiagnosticsAsync(
+        string source,
+        Microsoft.CodeAnalysis.Testing.ReferenceAssemblies references,
+        params DiagnosticAnalyzer[] analyzers)
     {
         var resolved = await references.ResolveAsync(LanguageNames.CSharp, CancellationToken.None);
         var compilation = CSharpCompilation.Create(
@@ -22,7 +29,7 @@ internal static class AnalyzerRun
             resolved,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
         return await compilation
-            .WithAnalyzers([new TAnalyzer()])
+            .WithAnalyzers([.. analyzers])
             .GetAnalyzerDiagnosticsAsync(CancellationToken.None);
     }
 

@@ -24,10 +24,13 @@ internal static class KeyFactoryUses
             var use = KeyParameters.OfCreation(factory, context.Operation, map);
             DiagnosticFactory.ReportIfClassified(context, rule, use, context.Operation.Syntax);
         }
-        else if (NamedAlgorithm.Find(context.Operation, map)?.Use is { } named)
+        else if (NamedAlgorithm.Find(context.Operation, map) is { Uses.Count: > 0 } named)
         {
-            // The classifier gives a hash name to PQC011, so only an asymmetric name reports here.
-            DiagnosticFactory.ReportIfClassified(context, rule, named, context.Operation.Syntax);
+            // The classifier gives a hash, including the digest of a signer name, to PQC011, so only the asymmetric use reports here.
+            foreach (var use in named.Uses)
+            {
+                DiagnosticFactory.ReportIfClassified(context, rule, use, context.Operation.Syntax);
+            }
         }
         else
         {

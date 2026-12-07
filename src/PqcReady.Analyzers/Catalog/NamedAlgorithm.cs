@@ -5,21 +5,25 @@ using PqcReady.Core;
 namespace PqcReady.Analyzers.Catalog;
 
 /// <summary>
-/// An algorithm picked by a name string, as <c>CryptoConfig.CreateFromName("RSA")</c> does. <see cref="IsConstant"/> is false when
+/// An algorithm picked by a name string, as <c>CryptoConfig.CreateFromName("RSA")</c> and Bouncy Castle's
+/// <c>SignerUtilities.GetSigner("SHA256withRSA")</c> do. <see cref="IsConstant"/> is false when
 /// the name is read at run time, which no rule can classify.
 /// </summary>
 internal sealed class NamedAlgorithm
 {
-    private NamedAlgorithm(bool isConstant, AlgorithmUse? use)
+    private NamedAlgorithm(bool isConstant, IReadOnlyList<AlgorithmUse> uses)
     {
         IsConstant = isConstant;
-        Use = use;
+        Uses = uses;
     }
 
     internal bool IsConstant { get; }
 
-    /// <summary>The classified algorithm the constant name selects; null for a run-time name or an unclassified one.</summary>
-    internal AlgorithmUse? Use { get; }
+    /// <summary>
+    /// The classified algorithms the constant name selects, such as RSA and SHA-256 for "SHA256withRSA"; empty for a run-time
+    /// name or an unclassified one.
+    /// </summary>
+    internal IReadOnlyList<AlgorithmUse> Uses { get; }
 
     /// <summary>The name-taking API an operation calls, or null when it is not one or the name is out of scope.</summary>
     internal static NamedAlgorithm? Find(IOperation operation, AlgorithmApiMap map)
@@ -48,8 +52,8 @@ internal sealed class NamedAlgorithm
         // Roslyn folds const fields and concatenations into the constant value, so no extra resolving is needed here.
         var value = name?.ConstantValue;
         return value is { HasValue: true }
-            ? new NamedAlgorithm(true, value.Value.Value is string text ? AlgorithmNameTable.Find(text) : null)
-            : new NamedAlgorithm(false, null);
+            ? new NamedAlgorithm(true, value.Value.Value is string text ? (row.Names ?? AlgorithmNameTable.Instance).Find(text) : Array.Empty<AlgorithmUse>())
+            : new NamedAlgorithm(false, Array.Empty<AlgorithmUse>());
     }
 
     /// <summary>The call that takes an operation as an argument, through the conversion an <c>object</c> parameter adds.</summary>
