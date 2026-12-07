@@ -8,7 +8,7 @@ Post-quantum readiness for .NET code. `PqcReady.Analyzers` is a Roslyn analyzer 
 
 ## Quick start
 
-The current release is a prerelease (`0.1.0-alpha.1`), so `--prerelease` is required until 0.1.0. The `pqc-ready` tool needs the .NET 10 SDK; the analyzer package works in any SDK-style or .NET Framework project built with MSBuild 15 or later. Run `dotnet restore` on the solution before a scan.
+The current release is a prerelease (`0.1.0-alpha.2`), so `--prerelease` is required until 0.1.0. The `pqc-ready` tool needs the .NET 10 SDK; the analyzer package works in any SDK-style or .NET Framework project built with MSBuild 15 or later. Run `dotnet restore` on the solution before a scan.
 
 ```sh
 dotnet add package PqcReady.Analyzers --prerelease   # 1. analyzer: diagnostics PQC001-PQC021
