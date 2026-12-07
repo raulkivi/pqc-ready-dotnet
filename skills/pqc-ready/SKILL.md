@@ -113,5 +113,5 @@ To tune or suppress a rule, set `dotnet_diagnostic.PQCxxx.severity` in `.editorc
 
 ## Limits
 
-- Static analysis sees what the code constructs. It does not see deployed certificates, runtime configuration, negotiation or native libraries; the tool scans certificate and key files under the project directory, or under `--files-root <dir>`. With `--signatures`, it also reads the Authenticode and NuGet package signatures of the scanned assemblies and packages, but not timestamp countersignatures, strong-name signatures or restored dependencies.
+- Static analysis sees what the code constructs. It does not see deployed certificates, runtime configuration, negotiation or native libraries; the tool scans certificate and key files under the project directory, or under `--files-root <dir>`. With `--signatures`, it also reads the Authenticode and NuGet package signatures of the scanned assemblies and packages, but not nested signatures, timestamp countersignatures, strong-name signatures or restored dependencies.
 - It is a code-level inventory and CI gate that feeds CBOM consumers, not a full inventory.

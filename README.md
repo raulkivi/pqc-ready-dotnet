@@ -68,7 +68,7 @@ Wrote scan/pqc-ready.md
 |---|---|---|
 | `-o, --output <dir>` | current directory | Directory for `pqc-ready.cbom.json`, `pqc-ready.md` and `pqc-ready.sarif`. |
 | `--files-root <dir>` | directory of the scanned file, or the scanned directory | Scan the certificate and key files under this directory. Output paths stay relative to the git root. |
-| `--signatures [<path>]` | off | Read Authenticode and NuGet package signatures: the file at `<path>`, every `.dll`, `.exe` and `.nupkg` under a directory, or without a path each project's own assembly and packages under `bin/`. See [Signatures](#signatures). |
+| `--signatures [<path>]` | off | Read Authenticode and NuGet package signatures: the file at `<path>`, every `.dll`, `.exe` and `.nupkg` under a directory, or without a path the own assembly and packages under `bin/` of each project under the files root. See [Signatures](#signatures). |
 | `--cbom-version <1.6\|1.7>` | `1.7` | CycloneDX version; `1.6` drops the 1.7-only fields. |
 | `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
 | `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. |
@@ -111,13 +111,13 @@ Paths outside the repository root appear as `<external>/<file name>` in every ou
 
 ### Signatures
 
-`--signatures` is opt-in. It reads the Authenticode signature of a `.dll` or `.exe` (PE certificate table) and the `.signature.p7s` of a `.nupkg`. The signer and chain certificates embedded in each signature are reported like certificate files (PQC002, PQC010, PQC012, PQC011), and the signature's own digest gets PQC011 below SHA-384. Unsigned files are ignored; an unreadable signature is a warning on stderr.
+`--signatures` is opt-in. It reads the Authenticode signature of a `.dll` or `.exe` (PE certificate table) and the `.signature.p7s` of a `.nupkg`. The signer and chain certificates embedded in each signature are reported like certificate files (PQC002, PQC010, PQC012, PQC011), and the signature's own digest gets PQC011 unless it is SHA-384 or SHA-512. Unsigned files are ignored; an unreadable signature is a warning on stderr.
 
 ```sh
 pqc-ready scan src/App/App.csproj --signatures artifacts/signed
 ```
 
-Without a path, the scan reads the project's own `<AssemblyName>.dll` or `.exe` and the `.nupkg` files under its `bin/`. Third-party DLLs copied to `bin/` are not read.
+Without a path, the scan finds each `.csproj` and `.vbproj` under the files root (see `--files-root`) and reads its own `<AssemblyName>.dll` or `.exe` and the `.nupkg` files under its `bin/`. Third-party DLLs copied to `bin/` are not read. A bare `--signatures` takes the next non-option argument as its path, so put it after the scan target.
 
 ### Catalog lookup
 
@@ -257,7 +257,7 @@ pqc-ready scan src/LegacyApp --from-sources --framework net472 --reference packa
 
 - Static analysis sees what the code constructs, which is what the team can change. It does not see deployed certificates, runtime configuration or native libraries. The tool's certificate, key and config file scan covers the other common case: files in the repository, and the config constructs listed above.
 - This is a code-level inventory and CI gate that feeds CBOM consumers, not a full inventory.
-- `--signatures` does not read RFC 3161 timestamp countersignatures or their certificates, certificates in a signature that are not on the signer's chain, strong-name signatures, firmware images or restored NuGet dependencies (unless given as an explicit path). It uses no certificate store, network or trust validation.
+- `--signatures` reads the first signer of each signature. It does not read nested (dual) signatures, RFC 3161 timestamp countersignatures or their certificates, certificates in a signature that are not on the signer's chain, strong-name signatures, firmware images or restored NuGet dependencies (unless given as an explicit path). It uses no certificate store, network or trust validation.
 - C# and VB.NET are covered; F# is not.
 - No classical-weakness rules and no score.
 - Out of scope: other languages, runtime or network scanning, binary scanning beyond reading signatures (`--signatures`), automatic code rewriting, F#, Windows CNG and CAPI P/Invoke.

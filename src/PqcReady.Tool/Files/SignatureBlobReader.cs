@@ -14,34 +14,44 @@ public static class SignatureBlobReader
 {
     public const string Unreadable = "unreadable";
 
-    // Offsets and sizes read from a file are attacker-controlled; every sum is done
-    // in long so a crafted uint32 cannot overflow the range checks.
     public static SignatureBlobs FromPortableExecutable(byte[] file)
     {
-        if (file.Length < 0x40 || file[0] != (byte)'M' || file[1] != (byte)'Z')
+        using var stream = new MemoryStream(file, writable: false);
+        return FromPortableExecutable(stream);
+    }
+
+    /// <summary>
+    /// Reads only the headers and the certificate table of a seekable stream: the table sits at the end of a file of
+    /// any size, so a large assembly costs no more memory than its signature.
+    /// </summary>
+    public static SignatureBlobs FromPortableExecutable(Stream file)
+    {
+        // Offsets and sizes read from a file are attacker-controlled; every sum is done
+        // in long so a crafted uint32 cannot overflow the range checks.
+        long length = file.Length;
+        if (length < 0x40 || ByteAt(file, 0) != (byte)'M' || ByteAt(file, 1) != (byte)'Z')
         {
             return SignatureBlobs.None;
         }
 
-        long peOffset = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(0x3C, 4));
-        if (peOffset < 0 || peOffset + 24 > file.Length)
+        long peOffset = (int)UInt32At(file, 0x3C);
+        if (peOffset < 0 || peOffset + 24 > length)
         {
             return SignatureBlobs.None;
         }
 
-        int pe = (int)peOffset;
-        if (file[pe] != (byte)'P' || file[pe + 1] != (byte)'E' || file[pe + 2] != 0 || file[pe + 3] != 0)
+        if (ByteAt(file, peOffset) != (byte)'P' || ByteAt(file, peOffset + 1) != (byte)'E' || ByteAt(file, peOffset + 2) != 0 || ByteAt(file, peOffset + 3) != 0)
         {
             return SignatureBlobs.None;
         }
 
         long opt = peOffset + 24;
-        if (opt + 2 > file.Length)
+        if (opt + 2 > length)
         {
             return SignatureBlobs.None;
         }
 
-        ushort magic = BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan((int)opt, 2));
+        ushort magic = UInt16At(file, opt);
         long countOffset;
         long dirOffset;
         if (magic == 0x10B)
@@ -59,31 +69,31 @@ public static class SignatureBlobReader
             return SignatureBlobs.None;
         }
 
-        if (countOffset + 4 > file.Length)
+        if (countOffset + 4 > length)
         {
             return SignatureBlobs.None;
         }
 
-        uint rvaCount = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan((int)countOffset, 4));
+        uint rvaCount = UInt32At(file, countOffset);
         if (rvaCount < 5)
         {
             return SignatureBlobs.None;
         }
 
-        if (dirOffset + 8 > file.Length)
+        if (dirOffset + 8 > length)
         {
             return SignatureBlobs.None;
         }
 
-        long certOffset = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan((int)dirOffset, 4));
-        long certSize = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan((int)dirOffset + 4, 4));
+        long certOffset = UInt32At(file, dirOffset);
+        long certSize = UInt32At(file, dirOffset + 4);
         if (certOffset == 0 || certSize == 0)
         {
             return SignatureBlobs.None;
         }
 
         long end = certOffset + certSize;
-        if (end > file.Length)
+        if (end > length)
         {
             return UnreadableResult();
         }
@@ -97,9 +107,10 @@ public static class SignatureBlobReader
                 return UnreadableResult();
             }
 
-            long dwLength = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan((int)pos, 4));
-            ushort certType = BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan((int)pos + 6, 2));
-            if (dwLength < 8 || dwLength > end - pos)
+            long dwLength = UInt32At(file, pos);
+            ushort certType = UInt16At(file, pos + 6);
+            // A blob past Array.MaxLength fits only in a file over 2 GiB; no real signature comes near it.
+            if (dwLength < 8 || dwLength > end - pos || dwLength - 8 > Array.MaxLength)
             {
                 return UnreadableResult();
             }
@@ -107,7 +118,7 @@ public static class SignatureBlobReader
             if (certType == 2)
             {
                 var blob = new byte[dwLength - 8];
-                Array.Copy(file, pos + 8, blob, 0, blob.Length);
+                ReadAt(file, pos + 8, blob);
                 blobs.Add(blob);
             }
 
@@ -120,39 +131,54 @@ public static class SignatureBlobReader
     /// <summary>Reads the .signature.p7s entry from a NuGet-style signed package stream.</summary>
     public static SignatureBlobs FromPackage(Stream package)
     {
-        ZipArchive archive;
+        // ZipArchive reads the central directory lazily, so a malformed one throws from Entries, not the constructor.
         try
         {
-            archive = new ZipArchive(package, ZipArchiveMode.Read, leaveOpen: true);
+            using var archive = new ZipArchive(package, ZipArchiveMode.Read, leaveOpen: true);
+            var entry = archive.Entries.FirstOrDefault(e => e.FullName == ".signature.p7s");
+            if (entry is null)
+            {
+                return SignatureBlobs.None;
+            }
+
+            using var bytes = entry.Open();
+            using var buffer = new MemoryStream();
+            bytes.CopyTo(buffer);
+            return new SignatureBlobs([buffer.ToArray()]);
         }
         catch (InvalidDataException)
         {
             return UnreadableResult();
         }
-
-        using (archive)
-        {
-            foreach (ZipArchiveEntry entry in archive.Entries)
-            {
-                if (entry.FullName == ".signature.p7s")
-                {
-                    try
-                    {
-                        using Stream bytes = entry.Open();
-                        using var buffer = new MemoryStream();
-                        bytes.CopyTo(buffer);
-                        return new SignatureBlobs(new[] { buffer.ToArray() });
-                    }
-                    catch (InvalidDataException)
-                    {
-                        return UnreadableResult();
-                    }
-                }
-            }
-        }
-
-        return SignatureBlobs.None;
     }
 
     private static SignatureBlobs UnreadableResult() => new([], Unreadable);
+
+    // Every caller checks the range against the stream length first.
+    private static void ReadAt(Stream file, long offset, Span<byte> buffer)
+    {
+        file.Position = offset;
+        file.ReadExactly(buffer);
+    }
+
+    private static byte ByteAt(Stream file, long offset)
+    {
+        Span<byte> buffer = stackalloc byte[1];
+        ReadAt(file, offset, buffer);
+        return buffer[0];
+    }
+
+    private static ushort UInt16At(Stream file, long offset)
+    {
+        Span<byte> buffer = stackalloc byte[2];
+        ReadAt(file, offset, buffer);
+        return BinaryPrimitives.ReadUInt16LittleEndian(buffer);
+    }
+
+    private static uint UInt32At(Stream file, long offset)
+    {
+        Span<byte> buffer = stackalloc byte[4];
+        ReadAt(file, offset, buffer);
+        return BinaryPrimitives.ReadUInt32LittleEndian(buffer);
+    }
 }

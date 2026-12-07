@@ -234,6 +234,66 @@ public sealed class SignatureFileScannerTests : IDisposable
         Assert.Empty(result.Certificates);
     }
 
+    // SignedCms.Decode keeps embedded certificates as raw bytes; they are parsed only when read.
+    [Fact]
+    public void Embedded_certificate_that_does_not_parse_gives_one_unreadable_signature()
+    {
+        var blob = SignedFixtures.TestSignature(Mixed);
+        var root = Mixed.Root.RawData;
+        var at = blob.AsSpan().IndexOf(root);
+        Assert.True(at >= 0);
+        // The root's tbsCertificate tag turns from SEQUENCE into SET: CMS still decodes, X.509 does not.
+        Assert.Equal(0x30, blob[at + 4]);
+        blob[at + 4] = 0x31;
+
+        var result = Scan("badcert.dll", SignedFixtures.SignedPe(SignedFixtures.RealPe(), blob));
+
+        var signature = Assert.Single(result.Signatures);
+        Assert.Equal("unreadable", signature.Problem);
+        Assert.Empty(result.Certificates);
+    }
+
+    [Fact]
+    public void Never_throws_on_a_mutated_signature()
+    {
+        var blob = SignedFixtures.TestSignature(Mixed);
+        var random = new Random(9);
+        for (var i = 0; i < 400; i++)
+        {
+            var mutated = (byte[])blob.Clone();
+            for (var flips = random.Next(1, 4); flips > 0; flips--)
+            {
+                mutated[random.Next(mutated.Length)] = (byte)random.Next(256);
+            }
+
+            var result = Scan("fuzz.dll", SignedFixtures.SignedPe(SignedFixtures.RealPe(), mutated));
+
+            Assert.Single(result.Signatures);
+        }
+    }
+
+    // A sparse file costs no disk on Unix; Windows would write every byte. Above 2 GiB a whole-file read fails.
+    [Fact]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public void Dll_larger_than_2_gib_gives_its_chain()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Sparse files");
+        const long offset = 3L << 30;
+        var table = SignedFixtures.CertificateEntry(SignedFixtures.Pkcs7SignedData, SignedFixtures.TestSignature(Mixed));
+        var path = temp.File("large.dll");
+        using (var file = File.Create(path))
+        {
+            file.Write(SignedFixtures.WithDirectory(SignedFixtures.RealPe(), (uint)offset, (uint)table.Length));
+            file.Position = offset;
+            file.Write(table);
+        }
+
+        var result = SignatureFileScanner.Scan(path, new FindingLocation("large.dll"));
+
+        Assert.Null(Assert.Single(result.Signatures).Problem);
+        AssertChain(result, Mixed, "Authenticode", "large.dll");
+    }
+
     [Fact]
     public void Good_blob_next_to_a_bad_one_still_yields_its_chain()
     {

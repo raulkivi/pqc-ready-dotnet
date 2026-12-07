@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using PqcReady.Tool.Files;
 using PqcReady.Tool.Model;
 using PqcReady.Tool.Reports;
 
@@ -409,5 +410,74 @@ public sealed class ScanRunnerTests : IDisposable
             SarifWriter.Deserialize(sarif).Runs[0].Results,
             r => r.RuleId == "PQC011" && r.Locations[0].PhysicalLocation.ArtifactLocation.Uri == "sigs/Signed.dll");
         Assert.Contains("sigs/Signed.dll", cbom, StringComparison.Ordinal);
+    }
+
+    private sealed class FixedTime : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+    }
+
+    // Only the CBOM serial number differs between two runs at a fixed time.
+    private async Task<(string Cbom, string Markdown, string Sarif)> RunFixedAsync(string app, SignatureOptions? signatures)
+    {
+        var output = Path.Combine(temp.Path, "out" + Guid.NewGuid().ToString("N"));
+        var options = new ScanOptions(
+            app, output, CbomVersion.V1_7, Sarif: true, FailOn.None, IncludeHidden: true,
+            Sources: new SourcesOptions(NetFrameworkTarget.Default, []), Signatures: signatures);
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
+
+        var exitCode = await new ScanRunner(stdout, stderr, new FixedTime()).RunAsync(options, CancellationToken.None);
+
+        Assert.True(exitCode == ExitCodes.Success, stderr.ToString());
+        var cbom = System.Text.RegularExpressions.Regex.Replace(
+            File.ReadAllText(Path.Combine(output, ScanRunner.CbomFile)), "urn:uuid:[0-9a-f-]{36}", "urn:uuid:serial");
+        return (cbom, File.ReadAllText(Path.Combine(output, ScanRunner.MarkdownFile)), File.ReadAllText(Path.Combine(output, ScanRunner.SarifFile)));
+    }
+
+    [Fact]
+    public async Task Without_signatures_the_outputs_are_byte_identical_to_a_tree_without_signed_files()
+    {
+        var app = Path.Combine(temp.Path, "app");
+        Directory.CreateDirectory(app);
+        File.WriteAllText(Path.Combine(app, "Empty.cs"), "class Empty { }");
+        File.WriteAllText(Path.Combine(app, "App.csproj"), "<Project />");
+        File.WriteAllText(Path.Combine(app, "test.pem"), SelfSignedPem());
+        using var chain = TestChain.Build(KeySpec.Rsa(2048), KeySpec.P256, KeySpec.Rsa(2048));
+        var signature = SignedFixtures.TestSignature(chain, digestOid: "1.3.14.3.2.26");
+        var bin = Path.Combine(app, "bin", "Release");
+        Directory.CreateDirectory(bin);
+        File.WriteAllBytes(Path.Combine(bin, "App.dll"), SignedFixtures.SignedPe(SignedFixtures.RealPe(), signature));
+        File.WriteAllBytes(Path.Combine(bin, "App.1.0.0.nupkg"), SignedFixtures.SignedNupkg(signature));
+
+        var signed = await RunFixedAsync(app, null);
+        var discovered = await RunFixedAsync(app, new SignatureOptions(null));
+        Directory.Delete(Path.Combine(app, "bin"), recursive: true);
+        var unsigned = await RunFixedAsync(app, null);
+
+        // The signed files are found when asked for, so their absence below is the flag's doing.
+        Assert.Contains("| bin/Release/App.dll |", discovered.Markdown, StringComparison.Ordinal);
+        Assert.Contains("| bin/Release/App.1.0.0.nupkg |", discovered.Markdown, StringComparison.Ordinal);
+        Assert.Contains("bin/Release/App.dll", discovered.Cbom, StringComparison.Ordinal);
+        Assert.Contains("bin/Release/App.1.0.0.nupkg", discovered.Cbom, StringComparison.Ordinal);
+        Assert.Contains("Authenticode signature: ", discovered.Sarif, StringComparison.Ordinal);
+        Assert.Contains("Package signature: ", discovered.Sarif, StringComparison.Ordinal);
+        foreach (var text in new[] { signed.Cbom, signed.Markdown, signed.Sarif })
+        {
+            Assert.DoesNotContain(SignatureFileScanner.Authenticode, text, StringComparison.Ordinal);
+            Assert.DoesNotContain("Package signature", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("App.dll", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("App.1.0.0.nupkg", text, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(unsigned.Cbom, signed.Cbom);
+        Assert.Equal(unsigned.Markdown, signed.Markdown);
+        Assert.Equal(unsigned.Sarif, signed.Sarif);
+    }
+
+    private static string SelfSignedPem()
+    {
+        using var certificate = TestChain.SelfSigned("CN=Repository File", KeySpec.Rsa(2048));
+        return certificate.ExportCertificatePem();
     }
 }

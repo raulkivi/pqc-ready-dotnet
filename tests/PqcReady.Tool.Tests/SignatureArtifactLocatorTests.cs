@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using PqcReady.Tool.Files;
 using PqcReady.Tool.Model;
 
@@ -124,5 +125,74 @@ public sealed class SignatureArtifactLocatorTests : IDisposable
         Touch("node_modules/x/bin/X.dll");
 
         Assert.Empty(Discover());
+    }
+
+    // Permission bits and symbolic links behave this way only on Unix; Windows needs ACLs and a privilege.
+    private static void SkipOnWindows() =>
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Unix permissions and symbolic links");
+
+    [UnsupportedOSPlatform("windows")]
+    private static void WithoutAccess(string path, Action action)
+    {
+        File.SetUnixFileMode(path, UnixFileMode.None);
+        try
+        {
+            action();
+        }
+        finally
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void An_unreadable_directory_under_an_explicit_path_is_skipped()
+    {
+        SkipOnWindows();
+        Touch("a.dll");
+        Touch("locked/b.dll");
+
+        WithoutAccess(temp.File("locked"), () =>
+            Assert.Equal(["a.dll"], Relative(SignatureArtifactLocator.Locate(new SignatureOptions(temp.Path), temp.Path))));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void An_unreadable_directory_during_discovery_is_skipped()
+    {
+        SkipOnWindows();
+        Touch("App/App.csproj", "<Project />");
+        Touch("App/bin/App.dll");
+        Touch("App/bin/locked/App.dll");
+        Touch("locked/Other/Other.csproj", "<Project />");
+
+        WithoutAccess(temp.File("App/bin/locked"), () =>
+            WithoutAccess(temp.File("locked"), () =>
+                Assert.Equal(["App/bin/App.dll"], Relative(Discover()))));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void An_unreadable_project_file_falls_back_to_its_file_name()
+    {
+        SkipOnWindows();
+        var project = Touch("App/App.csproj", "<Project><PropertyGroup><AssemblyName>Other</AssemblyName></PropertyGroup></Project>");
+        Touch("App/bin/App.dll");
+
+        WithoutAccess(project, () => Assert.Equal(["App/bin/App.dll"], Relative(Discover())));
+    }
+
+    [Fact]
+    public void A_symbolic_link_loop_is_not_followed()
+    {
+        SkipOnWindows();
+        Touch("App/App.csproj", "<Project />");
+        Touch("App/bin/App.dll");
+        Directory.CreateSymbolicLink(temp.File("App/bin/loop"), temp.File("App/bin"));
+        Directory.CreateSymbolicLink(temp.File("loop"), temp.Path);
+
+        Assert.Equal(["App/bin/App.dll"], Relative(Discover()));
+        Assert.Equal(["App/bin/App.dll"], Relative(SignatureArtifactLocator.Locate(new SignatureOptions(temp.Path), temp.Path)));
     }
 }

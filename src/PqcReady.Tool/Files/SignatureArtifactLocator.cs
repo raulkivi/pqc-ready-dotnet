@@ -9,7 +9,7 @@ namespace PqcReady.Tool.Files;
 /// </summary>
 public static class SignatureArtifactLocator
 {
-    private static readonly string[] SkippedDirectories = ["bin", "obj", ".git", "node_modules"];
+    private static readonly HashSet<string> ProjectExtensions = new([".csproj", ".vbproj"], StringComparer.OrdinalIgnoreCase);
 
     public static IEnumerable<string> Locate(SignatureOptions options, string filesRoot)
     {
@@ -17,39 +17,15 @@ public static class SignatureArtifactLocator
         {
             null => Discover(filesRoot),
             { } path when File.Exists(path) => SignatureFileScanner.IsSignable(path) ? [path] : [],
-            { } path when Directory.Exists(path) => Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Where(SignatureFileScanner.IsSignable),
-            _ => [],
+            { } path => RepositoryFileWalker.EnumerateAll(path).Where(SignatureFileScanner.IsSignable),
         };
         return found.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
     }
 
     private static IEnumerable<string> Discover(string filesRoot) =>
-        ProjectFiles(filesRoot).SelectMany(ArtifactsOf);
+        RepositoryFileWalker.Enumerate(filesRoot, IsProjectFile).SelectMany(ArtifactsOf);
 
-    private static IEnumerable<string> ProjectFiles(string directory)
-    {
-        foreach (var file in Directory.EnumerateFiles(directory))
-        {
-            if (Path.GetExtension(file) is { } extension
-                && (extension.Equals(".csproj", StringComparison.OrdinalIgnoreCase) || extension.Equals(".vbproj", StringComparison.OrdinalIgnoreCase)))
-            {
-                yield return file;
-            }
-        }
-
-        foreach (var child in Directory.EnumerateDirectories(directory))
-        {
-            if (SkippedDirectories.Contains(Path.GetFileName(child), StringComparer.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            foreach (var file in ProjectFiles(child))
-            {
-                yield return file;
-            }
-        }
-    }
+    private static bool IsProjectFile(string file) => ProjectExtensions.Contains(Path.GetExtension(file));
 
     private static IEnumerable<string> ArtifactsOf(string projectFile)
     {
@@ -60,7 +36,7 @@ public static class SignatureArtifactLocator
         }
 
         var assembly = AssemblyName(projectFile);
-        return Directory.EnumerateFiles(bin, "*", SearchOption.AllDirectories).Where(file => IsOwnArtifact(file, assembly));
+        return RepositoryFileWalker.EnumerateAll(bin).Where(file => IsOwnArtifact(file, assembly));
     }
 
     private static bool IsOwnArtifact(string file, string assemblyName)
@@ -71,7 +47,7 @@ public static class SignatureArtifactLocator
             || Path.GetExtension(name).Equals(".nupkg", StringComparison.OrdinalIgnoreCase);
     }
 
-    // An unevaluated property ($(...)) cannot be resolved without MSBuild, so the file name stands in.
+    // An unevaluated property ($(...)) cannot be resolved without MSBuild, and an unreadable project has no name to read, so the file name stands in.
     private static string AssemblyName(string projectFile)
     {
         var fallback = Path.GetFileNameWithoutExtension(projectFile);
@@ -80,7 +56,7 @@ public static class SignatureArtifactLocator
             var name = XDocument.Load(projectFile).Descendants().FirstOrDefault(e => e.Name.LocalName == "AssemblyName")?.Value.Trim();
             return string.IsNullOrEmpty(name) || name.Contains("$(", StringComparison.Ordinal) ? fallback : name;
         }
-        catch (System.Xml.XmlException)
+        catch (Exception exception) when (exception is System.Xml.XmlException or IOException or UnauthorizedAccessException)
         {
             return fallback;
         }

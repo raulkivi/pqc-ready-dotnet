@@ -27,14 +27,9 @@ public static class SignatureFileScanner
         }
 
         SignatureBlobs blobs;
-        if (format == Authenticode)
+        using (var stream = File.OpenRead(fullPath))
         {
-            blobs = SignatureBlobReader.FromPortableExecutable(File.ReadAllBytes(fullPath));
-        }
-        else
-        {
-            using var stream = File.OpenRead(fullPath);
-            blobs = SignatureBlobReader.FromPackage(stream);
+            blobs = format == Authenticode ? SignatureBlobReader.FromPortableExecutable(stream) : SignatureBlobReader.FromPackage(stream);
         }
 
         if (blobs.Problem is not null)
@@ -62,24 +57,24 @@ public static class SignatureFileScanner
 
     private static SignatureRecord ReadBlob(byte[] blob, FindingLocation location, string format, List<CertificateRecord> certificates)
     {
-        var cms = new SignedCms();
+        // Decode leaves embedded certificates and keys as raw bytes, so a malformed one throws later, while the chain is read.
         try
         {
+            var cms = new SignedCms();
             cms.Decode(blob);
+            if (cms.SignerInfos.Count == 0)
+            {
+                return new SignatureRecord(location, format);
+            }
+
+            var signer = cms.SignerInfos[0];
+            certificates.AddRange(DescribeChain(cms, signer, location, format));
+            return new SignatureRecord(location, format, AlgorithmOids.Digest(signer.DigestAlgorithm.Value));
         }
         catch (CryptographicException)
         {
             return new SignatureRecord(location, format, Problem: SignatureBlobReader.Unreadable);
         }
-
-        if (cms.SignerInfos.Count == 0)
-        {
-            return new SignatureRecord(location, format);
-        }
-
-        var signer = cms.SignerInfos[0];
-        certificates.AddRange(DescribeChain(cms, signer, location, format));
-        return new SignatureRecord(location, format, AlgorithmOids.Digest(signer.DigestAlgorithm.Value));
     }
 
     private static List<CertificateRecord> DescribeChain(SignedCms cms, SignerInfo signer, FindingLocation location, string format)

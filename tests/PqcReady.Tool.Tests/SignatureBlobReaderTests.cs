@@ -575,6 +575,35 @@ public sealed class SignatureBlobReaderTests
         }
     }
 
+    // The certificate table sits at the end of a file of any size, so only the headers and the table are read.
+    [Fact]
+    public void A_stream_is_read_at_the_headers_and_the_certificate_table_only()
+    {
+        var blob = Pattern(100);
+        var file = SignedFixtures.SignedPe(SignedFixtures.Concat(SignedFixtures.RealPe(), new byte[8 * 1024 * 1024]), blob);
+        using var stream = new CountingStream(file);
+
+        var result = SignatureBlobReader.FromPortableExecutable(stream);
+
+        Assert.Equal(blob, Assert.Single(result.Blobs));
+        Assert.True(stream.BytesRead < 4096, $"{stream.BytesRead} bytes read");
+    }
+
+    private sealed class CountingStream(byte[] content) : MemoryStream(content, writable: false)
+    {
+        public long BytesRead { get; private set; }
+
+        public override int Read(byte[] buffer, int offset, int count) => Count(base.Read(buffer, offset, count));
+
+        public override int Read(Span<byte> buffer) => Count(base.Read(buffer));
+
+        private int Count(int read)
+        {
+            BytesRead += read;
+            return read;
+        }
+    }
+
     // FromPackage
 
     [Fact]
@@ -705,6 +734,33 @@ public sealed class SignatureBlobReaderTests
         }
 
         Assert.Fail($"No local header for {entryName}.");
+    }
+
+    [Fact]
+    public void FromPackage_never_throws_on_mutated_or_truncated_input()
+    {
+        var random = new Random(20261207);
+        var baseline = SignedFixtures.SignedNupkg(Pattern(300));
+
+        for (var iteration = 0; iteration < 3000; iteration++)
+        {
+            var zip = (byte[])baseline.Clone();
+            for (var mutation = random.Next(1, 5); mutation > 0; mutation--)
+            {
+                zip[random.Next(zip.Length)] = (byte)random.Next(256);
+            }
+
+            if (random.Next(3) == 0)
+            {
+                zip = zip[..random.Next(zip.Length)];
+            }
+
+            SignatureBlobs? result = null;
+            var exception = Record.Exception(() => result = SignatureBlobReader.FromPackage(new MemoryStream(zip)));
+
+            Assert.Null(exception);
+            Assert.True(result!.Problem is null or "unreadable");
+        }
     }
 
     [Fact]
