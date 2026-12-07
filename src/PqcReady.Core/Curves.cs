@@ -45,6 +45,15 @@ public static class Curves
     public static CurveRow? NistOfFieldSize(int fieldBits) =>
         Rows.FirstOrDefault(row => row.FieldBits == fieldBits && row.CycloneDxName.StartsWith(NistRegistryPrefix, StringComparison.Ordinal));
 
+    // Key sizes that the BCL's EC key constructors and KeySize setters accept (LegalKeySizes of ECDsa and ECDiffieHellman).
+    private static readonly int[] BclKeySizes = { 256, 384, 521 };
+
+    /// <summary>
+    /// The NIST curve a BCL EC key gets from <c>new ECDsaCng(bits)</c> or <c>KeySize = bits</c>; null for a size those APIs
+    /// reject. P-192 and P-224 stay in <see cref="Find"/> for named curves, OIDs and key files, but no such key is created.
+    /// </summary>
+    public static CurveRow? NistOfKeySize(int bits) => BclKeySizes.Contains(bits) ? NistOfFieldSize(bits) : null;
+
     /// <summary>The curve for a catalog name, an alias or a dotted OID; null when unknown.</summary>
     public static CurveRow? Find(string nameOrOid) => ByKey.TryGetValue(nameOrOid, out var row) ? row : null;
 }

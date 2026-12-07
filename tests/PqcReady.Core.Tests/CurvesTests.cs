@@ -63,6 +63,23 @@ public class CurvesTests
     [InlineData(int.MaxValue)]
     public void NistOfFieldSize_OtherSize_ReturnsNull(int fieldBits) => Assert.Null(Curves.NistOfFieldSize(fieldBits));
 
+    [Theory]
+    [InlineData(256, "P-256")]
+    [InlineData(384, "P-384")]
+    [InlineData(521, "P-521")]
+    public void NistOfKeySize_LegalSize_PicksTheNistCurve(int bits, string expected) =>
+        Assert.Equal(expected, Curves.NistOfKeySize(bits)?.Name);
+
+    // The BCL constructors and KeySize setters never create a P-192 or P-224 key, although the curves exist.
+    [Theory]
+    [InlineData(192)]
+    [InlineData(224)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(1000)]
+    [InlineData(int.MaxValue)]
+    public void NistOfKeySize_OtherSize_ReturnsNull(int bits) => Assert.Null(Curves.NistOfKeySize(bits));
+
     [Fact]
     public void EveryCurve_HasOidAndCycloneDxRegistryName()
     {
