@@ -95,7 +95,8 @@ jobs:
       # Trusted Publishing: the OIDC token is exchanged for a short-lived NuGet key.
       id-token: write
     env:
-      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+      # Only a tag publishes: a branch run packs 0.0.0-dryrun, which must never reach nuget.org.
+      DRY_RUN: ${{ github.ref_type != 'tag' || (github.event_name == 'workflow_dispatch' && inputs.dry-run) }}
     steps:
       # setup-dotnet reads global.json, so the job needs the checkout.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
