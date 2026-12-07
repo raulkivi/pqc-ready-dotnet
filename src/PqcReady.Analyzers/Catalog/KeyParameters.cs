@@ -20,7 +20,7 @@ internal static class KeyParameters
         var algorithm = factory.Algorithm!;
         var use = new AlgorithmUse(
             algorithm,
-            Curve: OperationMethods.ArgumentsOf(operation).Select(a => ConstantValues.CurveOf(a.Value, map)).FirstOrDefault(c => c is not null),
+            Curve: ConstantValues.CurveOfCreation(operation, map),
             ParameterSet: ParameterSetOf(operation, algorithm, map));
         if (!IsSizedByInt(algorithm))
         {

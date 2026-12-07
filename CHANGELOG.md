@@ -72,6 +72,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A certificate key held in a local that `??=`, a deconstruction or an `out`/`ref` argument overwrites no longer gets its first key size in PQC002.
 - RSA algorithm components no longer claim `algorithmFamily: RSASSA-PKCS1`, which mislabeled OAEP and PSS use; PKCS#1 v1.5 certificate signatures keep it.
 - SARIF `rules[].shortDescription` is the rule title instead of the classification, so PQC001 and PQC002 are distinguishable.
+- PQC004 no longer reports a protocol version that the code removes (`&= ~SecurityProtocolType.Tls`, `And Not`) or tests on a negotiated protocol with `&` or `HasFlag`.
+- A local initialized with itself (`byte[] key = key;`, `Dim key As Byte() = key`) or two locals initialized with each other no longer overflow the stack, which ended the compiler or IDE process.
+- Visual Basic locals are followed as C# locals are: `Dim rsa As New RSACryptoServiceProvider()` gets the PQC010 type default, a key or `ECParameters` held in a local gets PQC013 or PQC012, and PQC002 records the key size of a local key.
+- PQC013 reads the Visual Basic array `New Byte(15) {}` as 16 bytes (a 128-bit key) instead of 0 bytes.
+- PQC012 follows a curve held in a local (`var curve = ECCurve.NamedCurves.nistP256; ECDsa.Create(curve)`), unless the local is assigned again.
+- PQC012 reports the P-256 key of `new ECDsaCng(256)`, `new ECDsaOpenSsl(256)`, `new ECDiffieHellmanCng(256)`, `new ECDiffieHellmanOpenSsl(256)` and of `KeySize = 256` on an `ECDsa` or `ECDiffieHellman`; PQC001 records the curve of those constructors.
+- `CompositeMLDsa.IsAlgorithmSupported(...)` creates no key, so it no longer reports PQC020 on the call or PQC001, PQC003, PQC010, PQC012 or PQC021 on its argument.
+- PQC011 covers `TrySignData` and `TrySignHash` with a `HashAlgorithmName`, as it covers `SignData` and `SignHash`.
+- PQC011 and PQC013 have the category `PqcReady.NotCnsa1`, matching their not CNSA 1.0 classification, so `dotnet_analyzer_diagnostic.category-PqcReady.NotCnsa1.severity` reaches them. `docs/rules/README.md` lists the rules of each category.
+- Docs: the PQC001 page quotes the real DSA message, the PQC002 and PQC003 titles match the diagnostics, and the PQC010 page says that `RSA.Create()` on .NET Framework may create a key smaller than the 2048-bit type default shown.
 - PQC011 reports SHA-1 and MD5 (catalog MD5 row; both below the CNSA 1.0 SHA-384 minimum).
 - DSA no longer quotes NIST IR 8547 dates; PQC001 and PQC003 messages take the dates from the catalog row.
 - PQC011 reports every SHA-3 output as not CNSA 2.0, which approves only the FIPS 180-4 SHA-384 and SHA-512 as general-purpose hashes.

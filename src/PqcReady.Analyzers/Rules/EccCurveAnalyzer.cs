@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Analyzers.Catalog;
 using PqcReady.Core;
 
@@ -28,12 +29,21 @@ public sealed class EccCurveAnalyzer : DiagnosticAnalyzer
         {
             var map = AlgorithmApiMap.For(start.Compilation);
             start.RegisterOperationAction(operation => AnalyzeCall(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
+            start.RegisterOperationAction(operation => AnalyzeKeySize(operation, map), OperationKind.SimpleAssignment);
             start.RegisterOperationAction(operation => ParameterSetUses.Report(operation, map, Rule), OperationKind.PropertyReference);
         });
     }
 
     private static void AnalyzeCall(OperationAnalysisContext context, AlgorithmApiMap map)
     {
+        if (map.Find(context.Operation, ApiRole.CurveKeySize) is { Algorithm: { } sized, Parameter: { } parameter }
+            && OperationMethods.ArgumentNamed(context.Operation, parameter) is { } size
+            && ConstantValues.CurveOfKeySize(size.Value) is { } named)
+        {
+            DiagnosticFactory.ReportIfClassified(context, Rule, new AlgorithmUse(sized, Curve: named), size.Value.Syntax);
+            return;
+        }
+
         var row = map.RowsFor(context.Operation).FirstOrDefault(r => r.Role is ApiRole.KeyFactory or ApiRole.CurveConsumer);
         if (row?.Algorithm is not { } algorithm)
         {
@@ -52,6 +62,16 @@ public sealed class EccCurveAnalyzer : DiagnosticAnalyzer
                 DiagnosticFactory.ReportIfClassified(context, Rule, new AlgorithmUse(algorithm, Curve: curve), argument.Value.Syntax);
                 return;
             }
+        }
+    }
+
+    private static void AnalyzeKeySize(OperationAnalysisContext context, AlgorithmApiMap map)
+    {
+        var assignment = (IAssignmentOperation)context.Operation;
+        if (map.Find(assignment.Target, ApiRole.CurveKeySize) is { Algorithm: { } algorithm }
+            && ConstantValues.CurveOfKeySize(assignment.Value) is { } curve)
+        {
+            DiagnosticFactory.ReportIfClassified(context, Rule, new AlgorithmUse(algorithm, Curve: curve), assignment.Syntax);
         }
     }
 }

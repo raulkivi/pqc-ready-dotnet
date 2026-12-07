@@ -14,7 +14,7 @@ public sealed class AesKeySizeAnalyzer : DiagnosticAnalyzer
         RuleIds.PQC013,
         title: "AES key below 256 bits",
         messageFormat: "{0}",
-        category: "PqcReady.NotCnsa2",
+        category: "PqcReady.NotCnsa1",
         defaultSeverity: DiagnosticSeverity.Hidden,
         isEnabledByDefault: true,
         helpLinkUri: "https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC013.md");

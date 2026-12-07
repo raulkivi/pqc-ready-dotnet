@@ -73,6 +73,12 @@ public class AesKeySizeAnalyzerTests
     public Task Aes256OrUnknown_ReportsNothing(string statement) =>
         Verify("static int Runtime = 16; static byte[] Key = new byte[16];", statement);
 
+    // Binds with a compiler error; following the initializer must stop instead of overflowing the stack.
+    [Theory]
+    [InlineData("byte[] key = {|CS0165:key|}; var g = new AesGcm(key, 16);")]
+    [InlineData("byte[] a = {|CS0841:b|}; byte[] b = a; var g = new AesGcm(a, 16);")]
+    public Task SelfReferentialLocal_ReportsNothing(string statement) => Verify(string.Empty, statement);
+
     [Fact]
     public Task UnrelatedKeySizeProperty_ReportsNothing() =>
         VerifyAsync<AesKeySizeAnalyzer>(

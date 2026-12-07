@@ -19,9 +19,33 @@ internal static class LocalValues
             return null;
         }
 
+        // GetVariableInitializer also finds Visual Basic's "Dim x As New T()", whose initializer sits on the declaration.
         var initializer = scope.DescendantsAndSelf().OfType<IVariableDeclaratorOperation>()
-            .FirstOrDefault(declarator => Same(declarator.Symbol, reference.Local))?.Initializer?.Value;
+            .FirstOrDefault(declarator => Same(declarator.Symbol, reference.Local))?.GetVariableInitializer()?.Value;
         return OperationMethods.Unwrap(initializer);
+    }
+
+    /// <summary>
+    /// The unwrapped value, followed through locals that are never written again to the first value that is not a local;
+    /// null when a local in the chain is written, has no initializer, or the chain loops.
+    /// </summary>
+    internal static IOperation? ValueOf(IOperation? operation)
+    {
+        operation = OperationMethods.Unwrap(operation);
+
+        // "byte[] key = key;" binds in C# (CS0165) and Visual Basic (BC42104 warning); a loop is an unknown value.
+        var visited = new HashSet<ILocalSymbol>(SymbolEqualityComparer.Default);
+        while (operation is ILocalReferenceOperation reference)
+        {
+            if (!visited.Add(reference.Local))
+            {
+                return null;
+            }
+
+            operation = InitializerOf(reference);
+        }
+
+        return operation;
     }
 
     /// <summary>True when an assignment, deconstruction or <c>out</c>/<c>ref</c> argument replaces the local after its declaration.</summary>
@@ -40,6 +64,11 @@ internal static class LocalValues
         return parent switch
         {
             IVariableInitializerOperation { Parent: IVariableDeclaratorOperation declarator } => declarator.Symbol,
+
+            // Visual Basic's "Dim x As New T()". "Dim a, b As New T()" gives each local its own object from one
+            // initializer, so it names no single local.
+            IVariableInitializerOperation { Parent: IVariableDeclarationOperation { Declarators.Length: 1 } declaration } =>
+                declaration.Declarators[0].Symbol,
             ISimpleAssignmentOperation { Target: ILocalReferenceOperation target } => target.Local,
             _ => null,
         };
