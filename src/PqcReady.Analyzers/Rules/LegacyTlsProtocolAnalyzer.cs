@@ -35,7 +35,7 @@ public sealed class LegacyTlsProtocolAnalyzer : DiagnosticAnalyzer
     private static void Analyze(OperationAnalysisContext context, AlgorithmApiMap map)
     {
         var reference = (IFieldReferenceOperation)context.Operation;
-        if (map.Find(reference, ApiRole.ProtocolVersion) is not { Label: { } label } row || ProtocolUse.IsInspection(reference))
+        if (map.Find(reference, ApiRole.ProtocolVersion) is not { Label: { } label } row || ProtocolUse.IsInspectionOrRemoval(reference))
         {
             return;
         }

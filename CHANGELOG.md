@@ -58,6 +58,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A certificate key held in a local that `??=`, a deconstruction or an `out`/`ref` argument overwrites no longer gets its first key size in PQC002.
 - RSA algorithm components no longer claim `algorithmFamily: RSASSA-PKCS1`, which mislabeled OAEP and PSS use; PKCS#1 v1.5 certificate signatures keep it.
 - SARIF `rules[].shortDescription` is the rule title instead of the classification, so PQC001 and PQC002 are distinguishable.
+- PQC004 no longer reports a protocol version that the code removes (`&= ~SecurityProtocolType.Tls`, `And Not`) or tests on a negotiated protocol with `&` or `HasFlag`.
+- A local initialized with itself (`byte[] key = key;`, `Dim key As Byte() = key`) or two locals initialized with each other no longer overflow the stack, which ended the compiler or IDE process.
+- Visual Basic locals are followed as C# locals are: `Dim rsa As New RSACryptoServiceProvider()` gets the PQC010 type default, a key or `ECParameters` held in a local gets PQC013 or PQC012, and PQC002 records the key size of a local key.
+- PQC013 reads the Visual Basic array `New Byte(15) {}` as 16 bytes (a 128-bit key) instead of 0 bytes.
 - PQC011 reports SHA-1 and MD5 (catalog MD5 row; both below the CNSA 1.0 SHA-384 minimum).
 - DSA no longer quotes NIST IR 8547 dates; PQC001 and PQC003 messages take the dates from the catalog row.
 - PQC011 reports every SHA-3 output as not CNSA 2.0, which approves only the FIPS 180-4 SHA-384 and SHA-512 as general-purpose hashes.

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.VisualBasic;
 
 namespace PqcReady.Analyzers.Tests;
 
@@ -20,6 +21,20 @@ internal static class AnalyzerRun
             [CSharpSyntaxTree.ParseText(source)],
             resolved,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+        return await compilation
+            .WithAnalyzers([new TAnalyzer()])
+            .GetAnalyzerDiagnosticsAsync(CancellationToken.None);
+    }
+
+    internal static async Task<ImmutableArray<Diagnostic>> VisualBasicDiagnosticsAsync<TAnalyzer>(string source, Microsoft.CodeAnalysis.Testing.ReferenceAssemblies references)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+    {
+        var resolved = await references.ResolveAsync(LanguageNames.VisualBasic, CancellationToken.None);
+        var compilation = VisualBasicCompilation.Create(
+            "PropertiesTest",
+            [VisualBasicSyntaxTree.ParseText(source)],
+            resolved,
+            new VisualBasicCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         return await compilation
             .WithAnalyzers([new TAnalyzer()])
             .GetAnalyzerDiagnosticsAsync(CancellationToken.None);

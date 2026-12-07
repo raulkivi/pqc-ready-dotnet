@@ -65,16 +65,11 @@ internal static class ConstantValues
     /// </summary>
     internal static int? ByteLengthOf(IOperation? operation, AlgorithmApiMap map)
     {
-        switch (OperationMethods.Unwrap(operation))
+        switch (LocalValues.ValueOf(operation))
         {
-            case IArrayCreationOperation { Initializer: { } initializer }:
-                return initializer.ElementValues.Length;
-
+            // Size first: Visual Basic's "New Byte(15) {}" has an empty initializer and a folded size of 16.
             case IArrayCreationOperation { DimensionSizes.Length: 1 } array:
-                return OperationMethods.IntOf(array.DimensionSizes[0]);
-
-            case ILocalReferenceOperation reference:
-                return ByteLengthOf(LocalValues.InitializerOf(reference), map);
+                return OperationMethods.IntOf(array.DimensionSizes[0]) ?? array.Initializer?.ElementValues.Length;
 
             case IInvocationOperation call when map.Find(call, ApiRole.SizedBytes) is { Parameter: { } parameter }:
                 return OperationMethods.IntOf(OperationMethods.ArgumentNamed(call, parameter)?.Value);
