@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- PQC006: X25519 and X448 key agreement (NSec `KeyAgreementAlgorithm.X25519` and `X25519`, Bouncy Castle `X25519Agreement`, `X448Agreement`, `X25519KeyPairGenerator`, `X448KeyPairGenerator`, `Chaos.NaCl` `MontgomeryCurve25519`) is quantum-vulnerable and not in CNSA 1.0 or 2.0. The catalog rows `X25519` and `X448` cite the CNSA 1.0 ECDH P-384 requirement and carry no NIST IR 8547 dates; PQC001 and PQC012 do not report them.
+
 ## [0.1.0-alpha.3] - 2026-12-07
 
 ### Changed

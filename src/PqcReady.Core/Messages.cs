@@ -7,7 +7,7 @@ public static class Messages
     public static string QuantumVulnerableCertificate(AlgorithmRow row) =>
         $"Certificate request uses a quantum-vulnerable key ({row.Algorithm}; CNSA 2.0 not approved; {Status(row)})";
 
-    /// <summary>The PQC001 and PQC003 text. The dates come from the row, so a row without IR 8547 dates never quotes them.</summary>
+    /// <summary>The PQC001, PQC003 and PQC006 text. The dates come from the row, so a row without IR 8547 dates never quotes them.</summary>
     public static string QuantumVulnerable(AlgorithmRow row) =>
         $"'{row.Algorithm}' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; {Status(row)})";
 

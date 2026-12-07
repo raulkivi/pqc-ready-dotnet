@@ -8,6 +8,7 @@ dotnet_diagnostic.PQC002.severity = warning
 dotnet_diagnostic.PQC003.severity = warning
 dotnet_diagnostic.PQC004.severity = warning
 dotnet_diagnostic.PQC005.severity = warning
+dotnet_diagnostic.PQC006.severity = warning
 dotnet_diagnostic.PQC010.severity = warning
 dotnet_diagnostic.PQC011.severity = warning
 dotnet_diagnostic.PQC012.severity = warning

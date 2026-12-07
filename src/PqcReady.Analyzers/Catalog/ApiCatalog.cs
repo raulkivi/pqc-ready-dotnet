@@ -63,6 +63,15 @@ internal static class ApiCatalog
         Constructor(BcSigners + "Ed25519ctxSigner", "EdDSA"),
         Factory("Chaos.NaCl.Ed25519", "EdDSA"),
 
+        // X25519 and X448 key agreement; the catalog rows map them to PQC006.
+        new("NSec.Cryptography.KeyAgreementAlgorithm", ApiAccess.StaticProperty, "X25519", ApiRole.KeyFactory, "X25519"),
+        Factory("NSec.Cryptography.X25519", "X25519"),
+        Constructor(BcGenerators + "X25519KeyPairGenerator", "X25519"),
+        Constructor(BcGenerators + "X448KeyPairGenerator", "X448"),
+        Constructor(BcAgreement + "X25519Agreement", "X25519"),
+        Constructor(BcAgreement + "X448Agreement", "X448"),
+        Factory("Chaos.NaCl.MontgomeryCurve25519", "X25519"),
+
         // Post-quantum factories (PQC020).
         Factory(Bcl + "MLDsa", "ML-DSA"),
         Factory(Bcl + "MLKem", "ML-KEM"),

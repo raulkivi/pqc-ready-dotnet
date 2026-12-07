@@ -33,7 +33,7 @@ internal enum ApiAccess
 /// <summary>What a matched API means to the rules.</summary>
 internal enum ApiRole
 {
-    /// <summary>Creates a key or an algorithm instance; PQC001, PQC003 and PQC020 report it.</summary>
+    /// <summary>Creates a key or an algorithm instance; PQC001, PQC003, PQC006 and PQC020 report it.</summary>
     KeyFactory,
 
     /// <summary>Carries a key size in bits without creating a key: the <see cref="ApiRow.Parameter"/> argument or the assigned value.</summary>
