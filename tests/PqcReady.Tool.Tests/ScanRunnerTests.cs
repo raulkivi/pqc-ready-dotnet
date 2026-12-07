@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using PqcReady.Tool.Files;
 using PqcReady.Tool.Model;
 using PqcReady.Tool.Reports;
 
@@ -302,5 +304,180 @@ public sealed class ScanRunnerTests : IDisposable
         Assert.Contains(
             SarifWriter.Deserialize(sarif).Runs[0].Results,
             r => r.RuleId == "PQC004" && r.Locations[0].PhysicalLocation.ArtifactLocation.Uri == "samples/NetFramework/Legacy48.cs");
+    }
+
+    // A from-sources scan needs no MSBuild and no restore, so these tests exercise the signature step alone.
+    private async Task<(int ExitCode, string Sarif, string Cbom, string Markdown)> RunSourcesAsync(SignatureOptions? signatures, CbomVersion version = CbomVersion.V1_7)
+    {
+        var app = Path.Combine(temp.Path, "app");
+        Directory.CreateDirectory(app);
+        File.WriteAllText(Path.Combine(app, "Empty.cs"), "class Empty { }");
+        var output = Path.Combine(temp.Path, "out" + Guid.NewGuid().ToString("N"));
+        var options = new ScanOptions(
+            app, output, version, Sarif: true, FailOn.None, IncludeHidden: true,
+            Sources: new SourcesOptions(NetFrameworkTarget.Default, []), Signatures: signatures);
+
+        var (exitCode, _, error) = await RunWithErrorAsync(options);
+
+        Assert.True(exitCode == ExitCodes.Success, error);
+        return (
+            exitCode,
+            File.ReadAllText(Path.Combine(output, ScanRunner.SarifFile)),
+            File.ReadAllText(Path.Combine(output, ScanRunner.CbomFile)),
+            File.ReadAllText(Path.Combine(output, ScanRunner.MarkdownFile)));
+    }
+
+    [Fact]
+    public async Task Without_signatures_the_scan_reads_no_signed_file()
+    {
+        var app = Path.Combine(temp.Path, "app", "sigs");
+        Directory.CreateDirectory(app);
+        using var chain = TestChain.Build(KeySpec.Rsa(2048), KeySpec.Rsa(2048), KeySpec.Rsa(2048));
+        File.WriteAllBytes(Path.Combine(app, "Signed.dll"), SignedFixtures.SignedPe(SignedFixtures.RealPe(), SignedFixtures.TestSignature(chain)));
+
+        var (_, sarif, cbom, _) = await RunSourcesAsync(null);
+
+        Assert.DoesNotContain("PQC011", sarif, StringComparison.Ordinal);
+        Assert.DoesNotContain("Signed.dll", cbom, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_signed_dll_with_a_mixed_chain_gives_one_component_per_certificate_and_an_own_digest_component()
+    {
+        var sigs = Path.Combine(temp.Path, "app", "sigs");
+        Directory.CreateDirectory(sigs);
+        using var chain = TestChain.Build(KeySpec.Rsa(3072), KeySpec.P256, KeySpec.Rsa(2048));
+        File.WriteAllBytes(Path.Combine(sigs, "Signed.dll"), SignedFixtures.SignedPe(SignedFixtures.RealPe(), SignedFixtures.TestSignature(chain)));
+
+        var (_, sarif, cbom, markdown) = await RunSourcesAsync(new SignatureOptions(sigs));
+
+        var result17 = SchemaValidator.Validate("bom-1.7.schema.json", cbom);
+        Assert.True(result17.IsValid, SchemaValidator.Errors(result17));
+        var components = JsonNode.Parse(cbom)!["components"]!.AsArray();
+        var certificates = components.Where(c => (string?)c!["cryptoProperties"]?["assetType"] == "certificate").ToList();
+        Assert.Equal(3, certificates.Count);
+        Assert.Equal(3, certificates.Select(c => (string?)c!["bom-ref"]).Distinct().Count());
+        foreach (var certificate in certificates)
+        {
+            var ruleIds = certificate!["properties"]!.AsArray()
+                .Where(p => ((string?)p!["name"])!.EndsWith(".ruleId", StringComparison.Ordinal))
+                .Select(p => (string?)p!["value"])
+                .ToList();
+            Assert.True(ruleIds.Count(r => r == "PQC011") <= 1, string.Join(",", ruleIds));
+        }
+
+        var digest = components.Single(c => (string?)c!["bom-ref"] == "algorithm:SHA-256");
+        Assert.Contains(
+            digest!["properties"]!.AsArray(),
+            p => (string?)p!["name"] == "pqc:finding.1.ruleId" && (string?)p["value"] == "PQC011");
+        Assert.Equal(3, markdown.Split('\n').Count(l => l.StartsWith("| sigs/Signed.dll | CN=Test", StringComparison.Ordinal)));
+        var cbom16 = (await RunSourcesAsync(new SignatureOptions(sigs), CbomVersion.V1_6)).Cbom;
+        var result16 = SchemaValidator.Validate("bom-1.6.schema.json", cbom16);
+        Assert.True(result16.IsValid, SchemaValidator.Errors(result16));
+        Assert.Contains(SarifWriter.Deserialize(sarif).Runs[0].Results, r => r.RuleId == "PQC011");
+    }
+
+    [Fact]
+    public async Task An_unreadable_signature_warns_on_stderr_only_and_does_not_fail_the_scan()
+    {
+        var app = Path.Combine(temp.Path, "app");
+        var sigs = Path.Combine(app, "sigs");
+        Directory.CreateDirectory(sigs);
+        File.WriteAllText(Path.Combine(app, "Empty.cs"), "class Empty { }");
+        File.WriteAllBytes(Path.Combine(sigs, "Broken.dll"), SignedFixtures.SignedPe(SignedFixtures.RealPe(), Enumerable.Range(0, 64).Select(i => (byte)i).ToArray()));
+        var options = new ScanOptions(
+            app, Path.Combine(temp.Path, "out"), CbomVersion.V1_7, Sarif: true, FailOn.None,
+            Sources: new SourcesOptions(NetFrameworkTarget.Default, []), Signatures: new SignatureOptions(sigs));
+
+        var (exitCode, output, error) = await RunWithErrorAsync(options);
+
+        Assert.Equal(ExitCodes.Success, exitCode);
+        Assert.Contains("warning: sigs/Broken.dll: unreadable signature", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("unreadable signature", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task With_signatures_a_signed_dll_gives_a_pqc011_result_at_its_relative_path()
+    {
+        var sigs = Path.Combine(temp.Path, "app", "sigs");
+        Directory.CreateDirectory(sigs);
+        using var chain = TestChain.Build(KeySpec.Rsa(2048), KeySpec.Rsa(2048), KeySpec.Rsa(2048));
+        File.WriteAllBytes(Path.Combine(sigs, "Signed.dll"), SignedFixtures.SignedPe(SignedFixtures.RealPe(), SignedFixtures.TestSignature(chain)));
+
+        var (_, sarif, cbom, _) = await RunSourcesAsync(new SignatureOptions(sigs));
+
+        Assert.Contains(
+            SarifWriter.Deserialize(sarif).Runs[0].Results,
+            r => r.RuleId == "PQC011" && r.Locations[0].PhysicalLocation.ArtifactLocation.Uri == "sigs/Signed.dll");
+        Assert.Contains("sigs/Signed.dll", cbom, StringComparison.Ordinal);
+    }
+
+    private sealed class FixedTime : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+    }
+
+    // Only the CBOM serial number differs between two runs at a fixed time.
+    private async Task<(string Cbom, string Markdown, string Sarif)> RunFixedAsync(string app, SignatureOptions? signatures)
+    {
+        var output = Path.Combine(temp.Path, "out" + Guid.NewGuid().ToString("N"));
+        var options = new ScanOptions(
+            app, output, CbomVersion.V1_7, Sarif: true, FailOn.None, IncludeHidden: true,
+            Sources: new SourcesOptions(NetFrameworkTarget.Default, []), Signatures: signatures);
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
+
+        var exitCode = await new ScanRunner(stdout, stderr, new FixedTime()).RunAsync(options, CancellationToken.None);
+
+        Assert.True(exitCode == ExitCodes.Success, stderr.ToString());
+        var cbom = System.Text.RegularExpressions.Regex.Replace(
+            File.ReadAllText(Path.Combine(output, ScanRunner.CbomFile)), "urn:uuid:[0-9a-f-]{36}", "urn:uuid:serial");
+        return (cbom, File.ReadAllText(Path.Combine(output, ScanRunner.MarkdownFile)), File.ReadAllText(Path.Combine(output, ScanRunner.SarifFile)));
+    }
+
+    [Fact]
+    public async Task Without_signatures_the_outputs_are_byte_identical_to_a_tree_without_signed_files()
+    {
+        var app = Path.Combine(temp.Path, "app");
+        Directory.CreateDirectory(app);
+        File.WriteAllText(Path.Combine(app, "Empty.cs"), "class Empty { }");
+        File.WriteAllText(Path.Combine(app, "App.csproj"), "<Project />");
+        File.WriteAllText(Path.Combine(app, "test.pem"), SelfSignedPem());
+        using var chain = TestChain.Build(KeySpec.Rsa(2048), KeySpec.P256, KeySpec.Rsa(2048));
+        var signature = SignedFixtures.TestSignature(chain, digestOid: "1.3.14.3.2.26");
+        var bin = Path.Combine(app, "bin", "Release");
+        Directory.CreateDirectory(bin);
+        File.WriteAllBytes(Path.Combine(bin, "App.dll"), SignedFixtures.SignedPe(SignedFixtures.RealPe(), signature));
+        File.WriteAllBytes(Path.Combine(bin, "App.1.0.0.nupkg"), SignedFixtures.SignedNupkg(signature));
+
+        var signed = await RunFixedAsync(app, null);
+        var discovered = await RunFixedAsync(app, new SignatureOptions(null));
+        Directory.Delete(Path.Combine(app, "bin"), recursive: true);
+        var unsigned = await RunFixedAsync(app, null);
+
+        // The signed files are found when asked for, so their absence below is the flag's doing.
+        Assert.Contains("| bin/Release/App.dll |", discovered.Markdown, StringComparison.Ordinal);
+        Assert.Contains("| bin/Release/App.1.0.0.nupkg |", discovered.Markdown, StringComparison.Ordinal);
+        Assert.Contains("bin/Release/App.dll", discovered.Cbom, StringComparison.Ordinal);
+        Assert.Contains("bin/Release/App.1.0.0.nupkg", discovered.Cbom, StringComparison.Ordinal);
+        Assert.Contains("Authenticode signature: ", discovered.Sarif, StringComparison.Ordinal);
+        Assert.Contains("Package signature: ", discovered.Sarif, StringComparison.Ordinal);
+        foreach (var text in new[] { signed.Cbom, signed.Markdown, signed.Sarif })
+        {
+            Assert.DoesNotContain(SignatureFileScanner.Authenticode, text, StringComparison.Ordinal);
+            Assert.DoesNotContain("Package signature", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("App.dll", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("App.1.0.0.nupkg", text, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(unsigned.Cbom, signed.Cbom);
+        Assert.Equal(unsigned.Markdown, signed.Markdown);
+        Assert.Equal(unsigned.Sarif, signed.Sarif);
+    }
+
+    private static string SelfSignedPem()
+    {
+        using var certificate = TestChain.SelfSigned("CN=Repository File", KeySpec.Rsa(2048));
+        return certificate.ExportCertificatePem();
     }
 }

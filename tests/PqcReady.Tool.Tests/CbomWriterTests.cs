@@ -1,3 +1,4 @@
+using PqcReady.Core;
 using System.Text.Json.Nodes;
 using PqcReady.Tool.Cbom;
 using PqcReady.Tool.Model;
@@ -182,6 +183,34 @@ public class CbomWriterTests
         Assert.Equal("SHA-256", (string?)properties["fingerprint"]!["alg"]);
         Assert.Contains(certificate["properties"]!.AsArray(), p => (string?)p!["name"] == "pqc:finding.1.ruleId" && (string?)p["value"] == "PQC002");
         Assert.Contains(certificate["properties"]!.AsArray(), p => (string?)p!["value"] == "PQC011");
+    }
+
+    [Fact]
+    public void A_component_carries_only_findings_of_its_own_origin_at_a_shared_location()
+    {
+        var rsa = SampleScan.Rsa2048;
+        var location = new FindingLocation("bundle/server.pem");
+        LocatedFinding Finding(string ruleId, FindingOrigin origin) =>
+            new(Classifier.Classify(rsa)[0] with { RuleId = ruleId }, rsa, FindingSeverity.Warning, location, origin);
+        var certificate = new CertificateRecord(
+            location, "PEM", "CN=server.test", "CN=server.test", null, null, new string('b', 64), rsa,
+            new SignatureAlgorithm("SHA256withRSA", new AlgorithmUse("RSA", HashOutputBits: 256)));
+        var result = new ScanResult(
+            "App",
+            [Finding(RuleIds.PQC002, FindingOrigin.Certificate), Finding(RuleIds.PQC001, FindingOrigin.Key), Finding(RuleIds.PQC001, FindingOrigin.Config)],
+            [certificate],
+            [new KeyRecord(location, KeyKind.PrivateKey, "PEM", rsa)],
+            [],
+            ScanCoverage.Empty);
+
+        var json = CbomWriter.Serialize(CbomWriter.Build(result, SampleScan.Run, CbomVersion.V1_7));
+
+        string[] RuleIdsOf(string bomRef) => Component(json, bomRef)["properties"]!.AsArray()
+            .Where(p => ((string)p!["name"]!).EndsWith(".ruleId", StringComparison.Ordinal))
+            .Select(p => (string)p!["value"]!)
+            .ToArray();
+        Assert.Equal(["PQC002"], RuleIdsOf("certificate:sha256:" + new string('b', 64)));
+        Assert.Equal(["PQC001"], RuleIdsOf("key:bundle/server.pem"));
     }
 
     [Fact]

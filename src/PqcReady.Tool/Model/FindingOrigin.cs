@@ -6,4 +6,5 @@ public enum FindingOrigin
     Certificate,
     Key,
     Config,
+    Signature,
 }

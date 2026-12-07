@@ -78,7 +78,7 @@ public static class CertificateFileScanner
         }
     }
 
-    private static CertificateRecord Describe(X509Certificate2 certificate, FindingLocation location, string format) =>
+    internal static CertificateRecord Describe(X509Certificate2 certificate, FindingLocation location, string format) =>
         new(
             location,
             format,

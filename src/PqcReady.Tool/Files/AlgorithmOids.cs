@@ -43,6 +43,18 @@ public static class AlgorithmOids
         ["2.16.840.1.101.3.4.3.19"] = new("ML-DSA-87", new("ML-DSA", ParameterSet: "ML-DSA-87")),
     };
 
+    private static readonly Dictionary<string, AlgorithmUse> Digests = new(StringComparer.Ordinal)
+    {
+        ["2.16.840.1.101.3.4.2.1"] = new("SHA-2", HashOutputBits: 256),
+        ["2.16.840.1.101.3.4.2.2"] = new("SHA-2", HashOutputBits: 384),
+        ["2.16.840.1.101.3.4.2.3"] = new("SHA-2", HashOutputBits: 512),
+        ["2.16.840.1.101.3.4.2.8"] = new("SHA-3", HashOutputBits: 256),
+        ["2.16.840.1.101.3.4.2.9"] = new("SHA-3", HashOutputBits: 384),
+        ["2.16.840.1.101.3.4.2.10"] = new("SHA-3", HashOutputBits: 512),
+        ["1.3.14.3.2.26"] = new("SHA-1", HashOutputBits: 160),
+        ["1.2.840.113549.2.5"] = new("MD5", HashOutputBits: 128),
+    };
+
     public const string Rsa = "1.2.840.113549.1.1.1";
     public const string EcPublicKey = "1.2.840.10045.2.1";
     public const string Dsa = "1.2.840.10040.4.1";
@@ -51,4 +63,6 @@ public static class AlgorithmOids
     public static AlgorithmUse? PublicKey(string? oid) => oid is not null && PublicKeys.TryGetValue(oid, out var use) ? use : null;
 
     public static SignatureAlgorithm? Signature(string? oid) => oid is not null && Signatures.TryGetValue(oid, out var signature) ? signature : null;
+
+    public static AlgorithmUse? Digest(string? oid) => oid is not null && Digests.TryGetValue(oid, out var use) ? use : null;
 }

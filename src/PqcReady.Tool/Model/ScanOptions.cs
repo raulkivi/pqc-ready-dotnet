@@ -3,6 +3,7 @@ namespace PqcReady.Tool.Model;
 /// <summary>
 /// <paramref name="FilesRoot"/> is where the certificate and key file scan starts; null means the target's directory.
 /// <paramref name="Sources"/> set means <paramref name="TargetPath"/> is a directory compiled from its sources, not a solution or project.
+/// <paramref name="Signatures"/> set means the Authenticode and package signatures are read too; null means off.
 /// </summary>
 public sealed record ScanOptions(
     string TargetPath,
@@ -14,7 +15,8 @@ public sealed record ScanOptions(
     bool Verbose = false,
     string? FilesRoot = null,
     bool FailOnPartial = false,
-    SourcesOptions? Sources = null)
+    SourcesOptions? Sources = null,
+    SignatureOptions? Signatures = null)
 {
     /// <summary>The scanned directory, or the directory of the scanned solution or project.</summary>
     public string TargetDirectory => Sources is null ? Path.GetDirectoryName(TargetPath)! : TargetPath;

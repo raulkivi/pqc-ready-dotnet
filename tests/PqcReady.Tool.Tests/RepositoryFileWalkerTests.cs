@@ -26,4 +26,28 @@ public sealed class RepositoryFileWalkerTests : IDisposable
 
         Assert.Equal(["App/app.config", "c.cer", "certs/a.pem", "certs/b.crt", "d.der", "e.pfx", "f.p12", "keys/g.key", "keys/h.pub", "web.config", "x.exe.config", "y.dll.config"], found);
     }
+
+    // The same as a directory deleted between being listed and being read.
+    [Fact]
+    public void A_directory_that_no_longer_exists_gives_nothing()
+    {
+        var missing = Path.Combine(temp.Path, "gone");
+
+        Assert.Empty(RepositoryFileWalker.Enumerate(missing));
+        Assert.Empty(RepositoryFileWalker.EnumerateAll(missing));
+    }
+
+    [Fact]
+    public void A_filter_and_every_file_walk_differ_only_in_what_they_include_and_skip()
+    {
+        foreach (var file in new[] { "a.csproj", "b.txt", "bin/c.csproj", "src/d.csproj", "src/obj/e.txt" })
+        {
+            File.WriteAllText(temp.File(file), string.Empty);
+        }
+
+        string Relative(string f) => Path.GetRelativePath(temp.Path, f).Replace('\\', '/');
+
+        Assert.Equal(["a.csproj", "src/d.csproj"], RepositoryFileWalker.Enumerate(temp.Path, f => f.EndsWith(".csproj", StringComparison.Ordinal)).Select(Relative));
+        Assert.Equal(["a.csproj", "b.txt", "bin/c.csproj", "src/d.csproj", "src/obj/e.txt"], RepositoryFileWalker.EnumerateAll(temp.Path).Select(Relative).Order(StringComparer.Ordinal));
+    }
 }

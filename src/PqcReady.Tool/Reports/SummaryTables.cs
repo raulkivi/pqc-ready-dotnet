@@ -78,7 +78,7 @@ public static class SummaryTables
                     c.PublicKey is { } key ? AlgorithmNames.Name(key) : string.Empty,
                     c.Signature?.Name ?? string.Empty,
                     c.NotAfter?.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
-                    c.Problem ?? RulesAt(findings, c.Location, FindingOrigin.Certificate),
+                    c.Problem ?? RulesOf(findings, c),
                 ])
                 .ToList());
 
@@ -116,6 +116,16 @@ public static class SummaryTables
                     .ToString(),
             ])
             .ToList();
+
+    /// <summary>A bundle or signed file holds several certificates at one location, so a row takes only the findings of its own key and signature hash.</summary>
+    private static string RulesOf(IReadOnlyList<LocatedFinding> findings, CertificateRecord certificate) =>
+        string.Join(", ", findings
+            .Where(f => f.Origin == FindingOrigin.Certificate
+                && f.Location == certificate.Location
+                && (f.Use == certificate.PublicKey || f.Use == certificate.Signature?.HashUse))
+            .Select(f => f.RuleId)
+            .Distinct()
+            .Order(StringComparer.Ordinal));
 
     private static string RulesAt(IReadOnlyList<LocatedFinding> findings, FindingLocation location, FindingOrigin origin) =>
         string.Join(", ", findings
