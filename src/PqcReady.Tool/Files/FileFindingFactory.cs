@@ -28,6 +28,21 @@ public sealed class FileFindingFactory(IReadOnlyDictionary<string, FindingSeveri
                     FindingOrigin.Config)))
             .ToList();
 
+    /// <summary>The signature digest's findings (PQC011 below SHA-384, as for a hash in code); the signature's certificates go through ForCertificate.</summary>
+    public IReadOnlyList<LocatedFinding> ForSignature(SignatureRecord signature)
+    {
+        if (signature.Digest is not { } digest)
+        {
+            return [];
+        }
+
+        // The prefix names the format so a report row says which kind of signature the digest belongs to.
+        var prefix = signature.Format == SignatureFileScanner.Authenticode ? "Authenticode signature: " : "Package signature: ";
+        return Classifier.Classify(digest)
+            .Select(f => Located(f with { Message = prefix + f.Message }, digest, signature.Location, FindingOrigin.Signature))
+            .ToList();
+    }
+
     private IEnumerable<LocatedFinding> KeyFindings(CertificateRecord certificate) =>
         certificate.PublicKey is { } key
             // A certificate carrying a quantum-vulnerable key is PQC002, not the generic PQC001.
