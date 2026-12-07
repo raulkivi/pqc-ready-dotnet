@@ -47,6 +47,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Test projects run on xunit.v3 with Microsoft.Testing.Platform (`dotnet test --solution PqcReady.sln`); the tool hosts Roslyn 5.12 while the analyzer stays on 4.8.
 
 ### Fixed
+- The Markdown certificate table lists, per certificate, only the rules of its own key and signature hash; a PEM bundle or signed file with several certificates no longer shows every certificate's rules on each row.
+- CBOM certificate and key components carry only findings of their own origin, so a key or signature digest at the same file and algorithm no longer adds its rules to a certificate component.
 - PQC013 reads the `AesGcm` and `AesCcm` key by parameter name, so `new AesGcm(tagSizeInBytes: 16, key: new byte[16])` is reported.
 - PQC013 reports `aes.Key = new byte[16]` and `stackalloc byte[16]` keys.
 - `ECDiffieHellman.Create(new ECParameters { Curve = ECCurve.NamedCurves.nistP256 })` no longer reports PQC012 'ECDSA' or adds a phantom ECDSA-P-256 asset to the CBOM.

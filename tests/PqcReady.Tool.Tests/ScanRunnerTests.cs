@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using PqcReady.Tool.Model;
 using PqcReady.Tool.Reports;
 
@@ -305,14 +306,14 @@ public sealed class ScanRunnerTests : IDisposable
     }
 
     // A from-sources scan needs no MSBuild and no restore, so these tests exercise the signature step alone.
-    private async Task<(int ExitCode, string Sarif, string Cbom, string Markdown)> RunSourcesAsync(SignatureOptions? signatures)
+    private async Task<(int ExitCode, string Sarif, string Cbom, string Markdown)> RunSourcesAsync(SignatureOptions? signatures, CbomVersion version = CbomVersion.V1_7)
     {
         var app = Path.Combine(temp.Path, "app");
         Directory.CreateDirectory(app);
         File.WriteAllText(Path.Combine(app, "Empty.cs"), "class Empty { }");
         var output = Path.Combine(temp.Path, "out" + Guid.NewGuid().ToString("N"));
         var options = new ScanOptions(
-            app, output, CbomVersion.V1_7, Sarif: true, FailOn.None, IncludeHidden: true,
+            app, output, version, Sarif: true, FailOn.None, IncludeHidden: true,
             Sources: new SourcesOptions(NetFrameworkTarget.Default, []), Signatures: signatures);
 
         var (exitCode, _, error) = await RunWithErrorAsync(options);
@@ -337,6 +338,61 @@ public sealed class ScanRunnerTests : IDisposable
 
         Assert.DoesNotContain("PQC011", sarif, StringComparison.Ordinal);
         Assert.DoesNotContain("Signed.dll", cbom, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_signed_dll_with_a_mixed_chain_gives_one_component_per_certificate_and_an_own_digest_component()
+    {
+        var sigs = Path.Combine(temp.Path, "app", "sigs");
+        Directory.CreateDirectory(sigs);
+        using var chain = TestChain.Build(KeySpec.Rsa(3072), KeySpec.P256, KeySpec.Rsa(2048));
+        File.WriteAllBytes(Path.Combine(sigs, "Signed.dll"), SignedFixtures.SignedPe(SignedFixtures.RealPe(), SignedFixtures.TestSignature(chain)));
+
+        var (_, sarif, cbom, markdown) = await RunSourcesAsync(new SignatureOptions(sigs));
+
+        var result17 = SchemaValidator.Validate("bom-1.7.schema.json", cbom);
+        Assert.True(result17.IsValid, SchemaValidator.Errors(result17));
+        var components = JsonNode.Parse(cbom)!["components"]!.AsArray();
+        var certificates = components.Where(c => (string?)c!["cryptoProperties"]?["assetType"] == "certificate").ToList();
+        Assert.Equal(3, certificates.Count);
+        Assert.Equal(3, certificates.Select(c => (string?)c!["bom-ref"]).Distinct().Count());
+        foreach (var certificate in certificates)
+        {
+            var ruleIds = certificate!["properties"]!.AsArray()
+                .Where(p => ((string?)p!["name"])!.EndsWith(".ruleId", StringComparison.Ordinal))
+                .Select(p => (string?)p!["value"])
+                .ToList();
+            Assert.True(ruleIds.Count(r => r == "PQC011") <= 1, string.Join(",", ruleIds));
+        }
+
+        var digest = components.Single(c => (string?)c!["bom-ref"] == "algorithm:SHA-256");
+        Assert.Contains(
+            digest!["properties"]!.AsArray(),
+            p => (string?)p!["name"] == "pqc:finding.1.ruleId" && (string?)p["value"] == "PQC011");
+        Assert.Equal(3, markdown.Split('\n').Count(l => l.StartsWith("| sigs/Signed.dll | CN=Test", StringComparison.Ordinal)));
+        var cbom16 = (await RunSourcesAsync(new SignatureOptions(sigs), CbomVersion.V1_6)).Cbom;
+        var result16 = SchemaValidator.Validate("bom-1.6.schema.json", cbom16);
+        Assert.True(result16.IsValid, SchemaValidator.Errors(result16));
+        Assert.Contains(SarifWriter.Deserialize(sarif).Runs[0].Results, r => r.RuleId == "PQC011");
+    }
+
+    [Fact]
+    public async Task An_unreadable_signature_warns_on_stderr_only_and_does_not_fail_the_scan()
+    {
+        var app = Path.Combine(temp.Path, "app");
+        var sigs = Path.Combine(app, "sigs");
+        Directory.CreateDirectory(sigs);
+        File.WriteAllText(Path.Combine(app, "Empty.cs"), "class Empty { }");
+        File.WriteAllBytes(Path.Combine(sigs, "Broken.dll"), SignedFixtures.SignedPe(SignedFixtures.RealPe(), Enumerable.Range(0, 64).Select(i => (byte)i).ToArray()));
+        var options = new ScanOptions(
+            app, Path.Combine(temp.Path, "out"), CbomVersion.V1_7, Sarif: true, FailOn.None,
+            Sources: new SourcesOptions(NetFrameworkTarget.Default, []), Signatures: new SignatureOptions(sigs));
+
+        var (exitCode, output, error) = await RunWithErrorAsync(options);
+
+        Assert.Equal(ExitCodes.Success, exitCode);
+        Assert.Contains("warning: sigs/Broken.dll: unreadable signature", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("unreadable signature", output, StringComparison.Ordinal);
     }
 
     [Fact]
