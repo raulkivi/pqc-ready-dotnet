@@ -82,10 +82,18 @@ internal enum ApiRole
     AlgorithmNameFactory,
 
     /// <summary>
-    /// Wraps the hash name in the <see cref="ApiRow.Parameter"/> argument: <c>new HashAlgorithmName(string)</c>. It counts only
-    /// where a <see cref="HashConsumer"/> takes it, like the <see cref="HashName"/> properties.
+    /// Wraps the hash name in the <see cref="ApiRow.Parameter"/> argument: <c>new HashAlgorithmName(string)</c> or
+    /// <c>CryptoConfig.MapNameToOID(string)</c>. It counts only where a <see cref="HashConsumer"/> takes it, like the
+    /// <see cref="HashName"/> properties.
     /// </summary>
-    HashNameConstructor,
+    HashNameWrapper,
+
+    /// <summary>
+    /// Signs or verifies with the hash named by the string in the <see cref="ApiRow.Parameter"/> argument: the
+    /// <c>object halg</c> and <c>string str</c> parameters of the CSP types. <see cref="AlgorithmNameTable"/> resolves a
+    /// constant name or OID; an argument that is not a string (a hash instance, a <c>Type</c>) is not read.
+    /// </summary>
+    HashNameParameter,
 
     /// <summary>Builds a certificate request from a key argument.</summary>
     CertificateRequest,
