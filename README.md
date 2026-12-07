@@ -139,12 +139,12 @@ Exit code 0 means the lookup found the algorithm; 3 means an unknown algorithm o
 
 ## Why now
 
-- NSA advisory "Immediate Actions to Push Toward Post-Quantum" (PP-26-4956, PDF dated 2026-12-01; press release 2026-12-02), action 1: inventory cryptography, including code signing and identity credentials, and record algorithms "not approved in CNSA 2.0 or CNSA 1.0 (e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups)". Action 2 is TLS 1.3; action 4 is certificates, PKI and code signing.
+- NSA advisory "Immediate Actions to Push Toward Post-Quantum" (PP-26-4956, PDF dated 2026-12-01; press release 2026-12-02), action 1: inventory cryptography, including code signing and identity credentials, and record algorithms "not approved in CNSA 2.0 or CNSA 1.0 (e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups, pairing-based cryptography)". Action 2 is TLS 1.3; action 4 is certificates, PKI and code signing.
 - Joint statement of 2026-12-03 by Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle backing the advisory: adopt post-quantum cryptography "as soon as possible".
 - Chrome Root Program [post of 2026-12-04](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o): Chrome plans to block TLS server certificates whose chain contains a CA certificate with an ECDSA P-256 key, from 2027-03-15. Leaf keys are not affected. This is a deployment deadline, not a classification; see [PQC012](docs/rules/PQC012.md).
 - EO 14412 (signed 2026-06-22) and OMB M-26-15 (2026-06-24): new national security systems support quantum-resistant algorithms by 2027; key establishment on high-value systems is post-quantum by 2030-12-31; agencies build toward a central CBOM. EO section 5(d) has CISA and NIST publish minimum CBOM elements within 270 days (about 2027-03-19); none are published yet.
 - NIST IR 8547 final (2026-10-27): every quantum-vulnerable public-key algorithm, including RSA-3072, P-384 and Ed25519, is deprecated after 2030 and disallowed after 2035 (Table 2, signatures; Table 4, key establishment; `docs/sources/nist-ir-8547.txt`).
-- CNSA 2.0 in brief: AES-256, ML-KEM-1024, ML-DSA-87, LMS and XMSS for firmware signing, SHA-384 or SHA-512. Source: NSA CNSA 2.0 FAQ v2.2. Row-level verification is pending until the PDF is in `docs/sources/`.
+- CNSA 2.0 in brief: AES-256, ML-KEM-1024, ML-DSA-87, LMS and XMSS for firmware and software signing, SHA-384 or SHA-512. SHA3-384 and SHA3-512 are allowed only for internal hardware integrity checks such as secure boot. Source: NSA CNSA 2.0 FAQ v2.2 (`docs/sources/CSI_CNSA_2.0_FAQ_v2.2.txt`).
 
 Ed25519 and P-256 are not CNSA-approved, and the advisory's inventory list names EdDSA and curves other than P-384 and P-521. PQC003 and PQC012 therefore warn by default. The interim is P-384 and RSA-3072, both still deprecated after 2030.
 

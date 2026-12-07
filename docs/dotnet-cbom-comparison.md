@@ -1,6 +1,6 @@
 # `dotnet-cbom` 1.2.0 against `samples/Legacy`
 
-Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-07 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 ## Setup
 
@@ -91,9 +91,9 @@ Trimmed component (cnsa2 run; `properties` shortened):
 }
 ```
 
-## Gaps relative to the NSA appendix list
+## Gaps relative to the NSA inventory list
 
-Compared with the inventory list in the NSA advisory PP-26-4956 ("DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups") and this project's rule table:
+Compared with the action 1 inventory list in the NSA advisory PP-26-4956 ("DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups, pairing-based cryptography") and this project's rule table:
 
 - Curve: `ECDsa.Create(nistP256)` is reported as "ECDSA" with no curve; P-256 and P-384 are indistinguishable in the CBOM and the SARIF message.
 - Curve-based classification: no rule separates curves other than P-384/P-521.

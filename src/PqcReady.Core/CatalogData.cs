@@ -46,7 +46,7 @@ internal static class CatalogData
         ["SHA-2"] = new MinimumHash(RuleIds.PQC011, 384, Classification.NotCnsa1, Cnsa1Sha384),
         ["SHA-1"] = new MinimumHash(RuleIds.PQC011, 384, Classification.NotCnsa1, Cnsa1Sha384),
         ["MD5"] = new MinimumHash(RuleIds.PQC011, 384, Classification.NotCnsa1, Cnsa1Sha384),
-        // CNSA 2.0 lists SHA-384 and SHA-512 from FIPS 180-4 (SHA-2) only, so no SHA-3 output qualifies.
+        // CNSA 2.0 allows SHA-3 only inside hardware integrity checks (FAQ v2.2, "Can I use SHA-3 as a hash?"), never in application code.
         ["SHA-3"] = new NeverApproved(RuleIds.PQC011, "SHA-384 and SHA-512 from FIPS 180-4 are", Classification.NotCnsa2, new(Sources.CnsaFaq22, "CNSA 2.0 algorithms", "SHA-384 / SHA-512 (FIPS 180-4)")),
         ["AES"] = new MinimumKeySize(RuleIds.PQC013, 256, Classification.NotCnsa1, new(Sources.CnssPolicy15, "CNSA 1.0", "AES-256")),
         ["ML-KEM"] = new AllowedParameterSets(

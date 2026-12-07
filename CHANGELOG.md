@@ -30,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Diagnostics carry structured properties (algorithm, parameters, classification, citation, dates) that the tool and SARIF consumers can read.
 
 ### Changed
+- Docs: the NSA advisory PP-26-4956 and the CNSA 2.0 FAQ v2.2 are in `docs/sources/` with extracted text, and the catalog rows that cite them are checked against the PDFs. `docs/rules/PQC011.md` and the README say CNSA 2.0 allows SHA3-384 and SHA3-512 only for internal hardware integrity checks, and the advisory's inventory list is quoted in full. The catalog and severities are unchanged.
 - Docs: the README covers the Anthropic and OpenAI joint statement of 2026-12-05, which names no algorithm, and links the Anthropic lattice papers. The CIRG statement is dated 2026-11-30 in the README and `docs/rules/PQC021.md`, and the parameter-set recommendation is attributed to CIRG only.
 - Docs: `docs/rules/PQC012.md` and the README describe Chrome's planned block of TLS certificate chains with ECDSA P-256 CA keys from 2027-03-15. The catalog and severities are unchanged.
 - Composite ML-DSA keys (`CompositeMLDsaAlgorithm`) are inventoried (PQC020) with both parts in the parameter set, for example `ML-DSA-65+RSA4096-PSS`. The ML-DSA part gets PQC021 below ML-DSA-87, and the RSA, ECDSA or EdDSA part gets PQC001, PQC003, PQC010 or PQC012 at the argument.
@@ -52,7 +53,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - SARIF `rules[].shortDescription` is the rule title instead of the classification, so PQC001 and PQC002 are distinguishable.
 - PQC011 reports SHA-1 and MD5 (catalog MD5 row; both below the CNSA 1.0 SHA-384 minimum).
 - DSA no longer quotes NIST IR 8547 dates; PQC001 and PQC003 messages take the dates from the catalog row.
-- PQC011 reports every SHA-3 output as not CNSA 2.0, which lists only the FIPS 180-4 SHA-384 and SHA-512.
+- PQC011 reports every SHA-3 output as not CNSA 2.0, which approves only the FIPS 180-4 SHA-384 and SHA-512 as general-purpose hashes.
 - AES below 256 bits and SHA-2 below 384 bits are classified not CNSA 1.0, citing CNSS Policy 15.
 - PQC012 message names the NSA advisory's P-384/P-521 list and that CNSA 1.0 names P-384 only.
 - `SslProtocols.Default` is reported as SSL 3.0 and TLS 1.0, not TLS 1.2.
