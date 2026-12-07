@@ -2,7 +2,7 @@
 
 Last changed: 2026-12-07 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
-[![Build](https://github.com/raulkivi/pqc-ready-dotnet/actions/workflows/build.yml/badge.svg)](https://github.com/raulkivi/pqc-ready-dotnet/actions/workflows/build.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/raulkivi/pqc-ready-dotnet/badge)](https://scorecard.dev/viewer/?uri=github.com/raulkivi/pqc-ready-dotnet)
+[![Build](https://github.com/raulkivi/pqc-ready-dotnet/actions/workflows/build.yml/badge.svg)](https://github.com/raulkivi/pqc-ready-dotnet/actions/workflows/build.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/raulkivi/pqc-ready-dotnet/badge)](https://scorecard.dev/viewer/?uri=github.com/raulkivi/pqc-ready-dotnet) [![NuGet PqcReady.Analyzers](https://img.shields.io/nuget/vpre/PqcReady.Analyzers?label=PqcReady.Analyzers)](https://www.nuget.org/packages/PqcReady.Analyzers) [![NuGet PqcReady.Tool](https://img.shields.io/nuget/vpre/PqcReady.Tool?label=PqcReady.Tool)](https://www.nuget.org/packages/PqcReady.Tool)
 
 Post-quantum readiness for .NET code. `PqcReady.Analyzers` is a Roslyn analyzer package that flags quantum-vulnerable and non-CNSA-2.0 cryptography in C# and VB.NET in the IDE and in `dotnet build`. `PqcReady.Tool` (`pqc-ready`) runs the same rules over a solution, scans certificate, key and config files, and writes a CycloneDX CBOM. It answers one question from the NSA advisory PP-26-4956, action 1: where is cryptography used, and which of it is not approved in CNSA 2.0 or CNSA 1.0.
 

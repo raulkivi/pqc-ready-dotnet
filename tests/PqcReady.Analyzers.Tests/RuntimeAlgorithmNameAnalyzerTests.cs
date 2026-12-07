@@ -13,7 +13,7 @@ public class RuntimeAlgorithmNameAnalyzerTests
 
     private static Task Verify(string body, params DiagnosticResult[] expected) =>
         VerifyAsync<RuntimeAlgorithmNameAnalyzer>(
-            Usings + "class C { static readonly string Field = \"RSA\"; void M(string name, RSA rsa, byte[] data) { " + body + " } }",
+            Usings + "class C { static readonly string Field = \"RSA\"; void M(string name, RSA rsa, byte[] data, RSACryptoServiceProvider csp, DSACryptoServiceProvider dsaCsp, object boxed) { " + body + " } }",
             expected);
 
     private static DiagnosticResult Runtime() => Info(DiagnosticIds.PQC005).WithLocation(0).WithMessage(Message);
@@ -27,6 +27,12 @@ public class RuntimeAlgorithmNameAnalyzerTests
     [InlineData("var r = {|#0:CryptoConfig.CreateFromName(\"R\" + name)|};")]
     [InlineData("var r = rsa.SignData(data, {|#0:new HashAlgorithmName(name)|}, RSASignaturePadding.Pkcs1);")]
     [InlineData("var r = new CertificateRequest(\"CN=x\", rsa, {|#0:new HashAlgorithmName(name)|}, RSASignaturePadding.Pkcs1);")]
+    [InlineData("var r = {|#0:csp.SignData(data, name)|};")]
+    [InlineData("var r = {|#0:csp.VerifyData(data, name, data)|};")]
+    [InlineData("var r = {|#0:csp.SignHash(data, name)|};")]
+    [InlineData("var r = {|#0:dsaCsp.VerifyHash(data, Field, data)|};")]
+    [InlineData("var r = csp.SignHash(data, {|#0:CryptoConfig.MapNameToOID(name)|});")]
+    [InlineData("var r = csp.SignData(data, {|#0:CryptoConfig.MapNameToOID(name)|});")]
     public Task NonConstantName_Reports(string body) => Verify(body, Runtime());
 
     [Theory]
@@ -38,6 +44,13 @@ public class RuntimeAlgorithmNameAnalyzerTests
     [InlineData("var r = rsa.SignData(data, new HashAlgorithmName(\"SHA256\"), RSASignaturePadding.Pkcs1);")]
     [InlineData("var r = new HashAlgorithmName(name);")]
     [InlineData("var r = RSA.Create();")]
+    [InlineData("var r = csp.SignData(data, \"SHA1\");")]
+    [InlineData("var r = csp.SignHash(data, CryptoConfig.MapNameToOID(\"SHA1\"));")]
+    [InlineData("var r = csp.SignData(data, SHA1.Create());")]
+    [InlineData("var r = csp.SignData(data, typeof(SHA1));")]
+    [InlineData("var r = csp.SignData(data, boxed);")]
+    [InlineData("var r = csp.SignData(data, HashAlgorithmName.SHA1, RSASignaturePadding.Pkcs1);")]
+    [InlineData("var r = CryptoConfig.MapNameToOID(name);")]
     public Task ConstantNameOrOtherCall_ReportsNothing(string body) => Verify(body);
 
     [Fact]

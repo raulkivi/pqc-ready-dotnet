@@ -24,23 +24,43 @@ internal sealed class NamedAlgorithm
     /// <summary>The name-taking API an operation calls, or null when it is not one or the name is out of scope.</summary>
     internal static NamedAlgorithm? Find(IOperation operation, AlgorithmApiMap map)
     {
-        var row = map.RowsFor(operation).FirstOrDefault(r => r.Role is ApiRole.AlgorithmNameFactory or ApiRole.HashNameConstructor);
+        var row = map.RowsFor(operation).FirstOrDefault(r => r.Role is ApiRole.AlgorithmNameFactory or ApiRole.HashNameWrapper or ApiRole.HashNameParameter);
         if (row?.Parameter is not { } parameter || OperationMethods.ArgumentNamed(operation, parameter) is not { } argument)
         {
             return null;
         }
 
         // A hash name alone is not a use; only the signature and request APIs that take it make it one.
-        if (row.Role == ApiRole.HashNameConstructor
-            && !(operation.Parent is IArgumentOperation { Parent: { } consumer } && map.Find(consumer, ApiRole.HashConsumer) is not null))
+        if (row.Role == ApiRole.HashNameWrapper && map.Find(ConsumerOf(operation), ApiRole.HashConsumer) is null)
+        {
+            return null;
+        }
+
+        var name = OperationMethods.Unwrap(argument.Value);
+
+        // An object parameter also takes a hash instance or a Type, which are not names. A wrapper reports the name it wraps.
+        if (row.Role == ApiRole.HashNameParameter
+            && (name?.Type?.SpecialType != SpecialType.System_String || map.Find(name, ApiRole.HashNameWrapper) is not null))
         {
             return null;
         }
 
         // Roslyn folds const fields and concatenations into the constant value, so no extra resolving is needed here.
-        var value = OperationMethods.Unwrap(argument.Value)?.ConstantValue;
+        var value = name?.ConstantValue;
         return value is { HasValue: true }
-            ? new NamedAlgorithm(true, value.Value.Value is string name ? AlgorithmNameTable.Find(name) : null)
+            ? new NamedAlgorithm(true, value.Value.Value is string text ? AlgorithmNameTable.Find(text) : null)
             : new NamedAlgorithm(false, null);
+    }
+
+    /// <summary>The call that takes an operation as an argument, through the conversion an <c>object</c> parameter adds.</summary>
+    private static IOperation? ConsumerOf(IOperation operation)
+    {
+        var parent = operation.Parent;
+        while (parent is IConversionOperation or IParenthesizedOperation)
+        {
+            parent = parent.Parent;
+        }
+
+        return parent is IArgumentOperation argument ? argument.Parent : null;
     }
 }

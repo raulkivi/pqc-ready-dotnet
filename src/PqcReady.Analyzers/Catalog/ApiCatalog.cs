@@ -145,7 +145,15 @@ internal static class ApiCatalog
         new(Bcl + "CryptoConfig", ApiAccess.StaticMethod, "CreateFromName", ApiRole.AlgorithmNameFactory, parameter: "name"),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.StaticMethod, "Create", ApiRole.AlgorithmNameFactory, parameter: "algName"),
         new(Bcl + "HashAlgorithm", ApiAccess.StaticMethod, "Create", ApiRole.AlgorithmNameFactory, parameter: "hashName"),
-        new(Bcl + "HashAlgorithmName", ApiAccess.Constructor, null, ApiRole.HashNameConstructor, parameter: "name"),
+        new(Bcl + "HashAlgorithmName", ApiAccess.Constructor, null, ApiRole.HashNameWrapper, parameter: "name"),
+        new(Bcl + "CryptoConfig", ApiAccess.StaticMethod, "MapNameToOID", ApiRole.HashNameWrapper, parameter: "name"),
+        // The CSP overloads that predate HashAlgorithmName: halg is a name, a Type or a hash instance; str is a name or an OID.
+        HashNameParameter("RSACryptoServiceProvider", "SignData", "halg"),
+        HashNameParameter("RSACryptoServiceProvider", "VerifyData", "halg"),
+        HashNameParameter("RSACryptoServiceProvider", "SignHash", "str"),
+        HashNameParameter("RSACryptoServiceProvider", "VerifyHash", "str"),
+        HashNameParameter("DSACryptoServiceProvider", "SignHash", "str"),
+        HashNameParameter("DSACryptoServiceProvider", "VerifyHash", "str"),
 
         // Certificates (PQC002). Derived key types (RSACng) match through their base type.
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.CertificateRequest),
@@ -224,6 +232,9 @@ internal static class ApiCatalog
 
     private static ApiRow HashName(string property, string algorithm, int bits) =>
         new(Bcl + "HashAlgorithmName", ApiAccess.StaticProperty, property, ApiRole.HashName, uses: new AlgorithmUse(algorithm, HashOutputBits: bits));
+
+    private static ApiRow HashNameParameter(string type, string method, string parameter) =>
+        new(Bcl + type, ApiAccess.InstanceMethod, method, ApiRole.HashNameParameter, parameter: parameter);
 
     private static ApiRow Protocol(string type, string field, string version, string label) =>
         new(type, ApiAccess.Field, field, ApiRole.ProtocolVersion, "TLS", label: label, uses: new AlgorithmUse("TLS", ProtocolVersion: version));
