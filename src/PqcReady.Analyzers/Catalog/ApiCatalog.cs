@@ -78,6 +78,10 @@ internal static class ApiCatalog
         new(Bcl + "AesGcm", ApiAccess.Constructor, null, ApiRole.KeyBytes, "AES", parameter: "key"),
         new(Bcl + "AesCcm", ApiAccess.Constructor, null, ApiRole.KeyBytes, "AES", parameter: "key"),
         new(Bcl + "Aes", ApiAccess.InstanceProperty, "Key", ApiRole.KeyBytes, "AES"),
+        // Declared on SymmetricAlgorithm; matching through the receiver type keeps DES and the others out.
+        new(Bcl + "Aes", ApiAccess.InstanceMethod, "CreateEncryptor", ApiRole.KeyBytes, "AES", parameter: "rgbKey"),
+        new(Bcl + "Aes", ApiAccess.InstanceMethod, "CreateDecryptor", ApiRole.KeyBytes, "AES", parameter: "rgbKey"),
+        new(Bcl + "Aes", ApiAccess.InstanceMethod, "SetKey", ApiRole.KeyBytes, "AES", parameter: "key"),
         new(Bcl + "RandomNumberGenerator", ApiAccess.StaticMethod, "GetBytes", ApiRole.SizedBytes, parameter: "count"),
 
         // Curves. Bouncy Castle lookups are reported as ECDSA: the algorithm is unknown there, and ECDSA and ECDH share the allowed curves.

@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- PQC013 reports a 16- or 24-byte AES key passed to `CreateEncryptor`, `CreateDecryptor` or `SetKey`, as it does for the `Key` setter.
+
 ## [0.1.0-alpha.3] - 2026-12-07
 
 ### Changed
