@@ -47,14 +47,15 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             repositoryRoot = options.TargetDirectory;
         }
 
+        var skipped = new SkippedLinks();
         var analyzers = AnalyzerDiscovery.FromPqcReadyAnalyzers();
-        var code = await (codeAnalyzer ?? CodeAnalyzerFor(options, analyzers))
+        var code = await (codeAnalyzer ?? CodeAnalyzerFor(options, analyzers, skipped))
             .AnalyzeAsync(options.TargetPath, new DiagnosticFindingFactory(repositoryRoot), cancellationToken);
         var fileFindings = new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(analyzers));
-        var files = new RepositoryFileScan(fileFindings).Scan(options.FilesDirectory, repositoryRoot);
+        var files = new RepositoryFileScan(fileFindings, skipped).Scan(options.FilesDirectory, repositoryRoot);
         if (options.Signatures is { } signatureOptions)
         {
-            var artifacts = SignatureArtifactLocator.Locate(signatureOptions, options.FilesDirectory);
+            var artifacts = SignatureArtifactLocator.Locate(signatureOptions, options.FilesDirectory, skipped);
             files = Merge(files, new SignatureArtifactScan(fileFindings).Scan(artifacts, repositoryRoot));
         }
 
@@ -105,6 +106,12 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             error.WriteLine(CellText.Plain($"error: project failed to load: {failure}"));
         }
 
+        // Links are not followed, so what lies behind them was not scanned; the count tells the user it happened.
+        if (skipped.Count > 0)
+        {
+            error.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Skipped {skipped.Count} linked {(skipped.Count == 1 ? "entry" : "entries")}."));
+        }
+
         // A finding suppressed in source is shown on request but is a decision the team already took, so it never fails the scan.
         return ExitCodes.For(findings.Where(f => !f.IsSuppressed).Select(f => f.Classification), options.FailOn, ExitCodes.IsIncomplete(code.LoadFailures.Count > 0, code.Coverage, options.FailOnPartial));
     }
@@ -117,11 +124,11 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             [.. files.Warnings, .. signatures.Warnings]);
 
     // A from-sources scan needs no MSBuild, so it works where the SDK's MSBuild cannot be located.
-    private static ICodeAnalyzer CodeAnalyzerFor(ScanOptions options, ImmutableArray<DiagnosticAnalyzer> analyzers)
+    private static ICodeAnalyzer CodeAnalyzerFor(ScanOptions options, ImmutableArray<DiagnosticAnalyzer> analyzers, SkippedLinks skipped)
     {
         if (options.Sources is { } sources)
         {
-            return new SourcesAnalyzer(analyzers, sources, NuGetReferenceAssemblyResolver.CreateDefault());
+            return new SourcesAnalyzer(analyzers, sources, NuGetReferenceAssemblyResolver.CreateDefault(), skipped);
         }
 
         MsBuildRegistration.EnsureRegistered();

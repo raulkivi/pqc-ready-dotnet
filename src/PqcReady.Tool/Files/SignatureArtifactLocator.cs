@@ -10,23 +10,23 @@ public static class SignatureArtifactLocator
 {
     private static readonly HashSet<string> ProjectExtensions = new([".csproj", ".vbproj"], StringComparer.OrdinalIgnoreCase);
 
-    public static IEnumerable<string> Locate(SignatureOptions options, string filesRoot)
+    public static IEnumerable<string> Locate(SignatureOptions options, string filesRoot, SkippedLinks? skipped = null)
     {
         IEnumerable<string> found = options.Path switch
         {
-            null => Discover(filesRoot),
+            null => Discover(filesRoot, skipped),
             { } path when File.Exists(path) => SignatureFileScanner.IsSignable(path) ? [path] : [],
-            { } path => RepositoryFileWalker.EnumerateAll(path).Where(SignatureFileScanner.IsSignable),
+            { } path => RepositoryFileWalker.EnumerateAll(path, skipped).Where(SignatureFileScanner.IsSignable),
         };
         return found.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
     }
 
-    private static IEnumerable<string> Discover(string filesRoot) =>
-        RepositoryFileWalker.Enumerate(filesRoot, IsProjectFile).SelectMany(ArtifactsOf);
+    private static IEnumerable<string> Discover(string filesRoot, SkippedLinks? skipped) =>
+        RepositoryFileWalker.Enumerate(filesRoot, IsProjectFile, skipped).SelectMany(project => ArtifactsOf(project, skipped));
 
     private static bool IsProjectFile(string file) => ProjectExtensions.Contains(Path.GetExtension(file));
 
-    private static IEnumerable<string> ArtifactsOf(string projectFile)
+    private static IEnumerable<string> ArtifactsOf(string projectFile, SkippedLinks? skipped)
     {
         var bin = Path.Combine(Path.GetDirectoryName(projectFile)!, "bin");
         if (!Directory.Exists(bin))
@@ -35,7 +35,7 @@ public static class SignatureArtifactLocator
         }
 
         var assembly = AssemblyName(projectFile);
-        return RepositoryFileWalker.EnumerateAll(bin).Where(file => IsOwnArtifact(file, assembly));
+        return RepositoryFileWalker.EnumerateAll(bin, skipped).Where(file => IsOwnArtifact(file, assembly));
     }
 
     private static bool IsOwnArtifact(string file, string assemblyName)
