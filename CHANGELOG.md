@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- PQC012 no longer reports P-192 or P-224 for a key size of 192 or 224; the EC constructors and `KeySize` setters accept only 256, 384 and 521.
+- PQC012 no longer reports a `KeySize` assignment on a local that a later `GenerateKey`, `ImportParameters` or `KeySize` assignment on the same local replaces.
+
 ## [0.1.0-alpha.1] - 2026-12-07
 
 ### Added

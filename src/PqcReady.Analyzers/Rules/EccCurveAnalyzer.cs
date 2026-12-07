@@ -69,9 +69,29 @@ public sealed class EccCurveAnalyzer : DiagnosticAnalyzer
     {
         var assignment = (IAssignmentOperation)context.Operation;
         if (map.Find(assignment.Target, ApiRole.CurveKeySize) is { Algorithm: { } algorithm }
-            && ConstantValues.CurveOfKeySize(assignment.Value) is { } curve)
+            && ConstantValues.CurveOfKeySize(assignment.Value) is { } curve
+            && !ReplacedLater(assignment, map))
         {
             DiagnosticFactory.ReportIfClassified(context, Rule, new AlgorithmUse(algorithm, Curve: curve), assignment.Syntax);
         }
+    }
+
+    // A later GenerateKey or ImportParameters replaces the key and its curve, and a later KeySize assignment replaces the
+    // size; the earlier KeySize then names a key that is never used. Only a local in the same body is ordered, so a field,
+    // property or parameter keeps the report at the KeySize line.
+    private static bool ReplacedLater(IAssignmentOperation assignment, AlgorithmApiMap map)
+    {
+        if (OperationMethods.Unwrap((assignment.Target as IPropertyReferenceOperation)?.Instance) is not ILocalReferenceOperation { Local: var local })
+        {
+            return false;
+        }
+
+        return LocalValues.UnconditionallyAfter(assignment).Any(later => later switch
+        {
+            IInvocationOperation call => LocalValues.IsLocal(call.Instance, local) && map.Find(call, ApiRole.CurveConsumer) is not null,
+            IAssignmentOperation { Target: IPropertyReferenceOperation target } =>
+                LocalValues.IsLocal(target.Instance, local) && map.Find(target, ApiRole.CurveKeySize) is not null,
+            _ => false,
+        });
     }
 }

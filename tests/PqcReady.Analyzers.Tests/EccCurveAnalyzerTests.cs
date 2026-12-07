@@ -102,6 +102,23 @@ public class EccCurveAnalyzerTests
     [InlineData("var r = new ECDiffieHellmanOpenSsl(521);")]
     [InlineData("var r = new ECDsaCng(RuntimeBits);")]
     [InlineData("var r = new ECDsaCng(1000);")]
+    [InlineData("var r = new ECDsaCng(192);")]
+    [InlineData("var r = new ECDsaCng(224);")]
+    [InlineData("var r = new ECDsaCng(0);")]
+    [InlineData("var r = new ECDsaCng(-1);")]
+    [InlineData("var r = new ECDsaCng(int.MaxValue);")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = 192;")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = 224;")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = 0;")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = -1;")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = 1000;")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = int.MaxValue;")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = 521;")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = 256; e.GenerateKey(ECCurve.NamedCurves.nistP384);")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = 256; e.ImportParameters(P384);")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = 256; e.KeySize = 384;")]
+    [InlineData("var e = ECDsa.Create(); if (RuntimeBits > 0) { e.KeySize = 256; } e.GenerateKey(ECCurve.NamedCurves.nistP384);")]
+    [InlineData("using var e = ECDsa.Create(); e.KeySize = 256; e.GenerateKey(ECCurve.NamedCurves.nistP384);")]
     [InlineData("var e = ECDsa.Create(); e.KeySize = 384;")]
     [InlineData("var e = ECDsa.Create(); e.KeySize = RuntimeBits;")]
     [InlineData("var r = RSA.Create(); r.KeySize = 256;")]
@@ -116,7 +133,7 @@ public class EccCurveAnalyzerTests
             $$"""
             using System.Security.Cryptography;
             static class Other { public static void Use(ECCurve curve) { } }
-            class C { static ECCurve Curve; static string Runtime = "nistP256"; static int RuntimeBits = 256; static void Replace(ref ECCurve c) => c = Curve; void M() { {{statement}} } }
+            class C { static ECCurve Curve; static string Runtime = "nistP256"; static int RuntimeBits = 256; static ECParameters P384 = new ECParameters { Curve = ECCurve.NamedCurves.nistP384 }; static void Replace(ref ECCurve c) => c = Curve; void M() { {{statement}} } }
             """);
 
     [Theory]
@@ -132,4 +149,39 @@ public class EccCurveAnalyzerTests
             class C { static string Runtime = "secp256r1"; void M() { var r = {{call}}; } }
             """,
             BouncyCastle);
+
+    [Theory]
+    [InlineData("var e = ECDsa.Create(); {|#0:e.KeySize = 256|};")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = 384; {|#0:e.KeySize = 256|};")]
+    [InlineData("var e = ECDsa.Create(); {|#0:e.KeySize = 256|}; e.Dispose();")]
+    [InlineData("var e = ECDsa.Create(); {|#0:e.KeySize = 256|}; if (RuntimeBits > 0) { e.KeySize = 384; }")]
+    public Task LastKeySizeAssignment_StillReports(string statement) =>
+        Verify("static int RuntimeBits = 256;", statement, "ECDSA", "P-256");
+
+    [Fact]
+    public Task KeySizeOverriddenByGenerateKey_ReportsOnlyTheCurve() =>
+        VerifyAsync<EccCurveAnalyzer>(
+            $$"""
+            using System.Security.Cryptography;
+            class C { void M() { var e = ECDsa.Create(); e.KeySize = 256; e.GenerateKey({|#0:ECCurve.NamedCurves.nistP256|}); } }
+            """,
+            Warning(DiagnosticIds.PQC012, Message("ECDSA", "P-256")).WithLocation(0));
+
+    [Fact]
+    public Task KeySizeOnField_StillReports() =>
+        VerifyAsync<EccCurveAnalyzer>(
+            $$"""
+            using System.Security.Cryptography;
+            class C { ECDsa key = ECDsa.Create(); void M() { {|#0:this.key.KeySize = 256|}; key.GenerateKey(ECCurve.NamedCurves.nistP384); } }
+            """,
+            Warning(DiagnosticIds.PQC012, Message("ECDSA", "P-256")).WithLocation(0));
+
+    [Fact]
+    public Task KeySizeInBranchBeforeGenerateKey_ReportsInOtherMethodOnly() =>
+        VerifyAsync<EccCurveAnalyzer>(
+            $$"""
+            using System.Security.Cryptography;
+            class C { void M(ECDsa e, bool b) { if (b) { e.GenerateKey(ECCurve.NamedCurves.nistP384); } {|#0:e.KeySize = 256|}; } }
+            """,
+            Warning(DiagnosticIds.PQC012, Message("ECDSA", "P-256")).WithLocation(0));
 }
