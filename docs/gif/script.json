@@ -3,7 +3,7 @@
  "rows": 32,
  "steps": [
   {
-   "type": "dotnet add package PqcReady.Analyzers",
+   "type": "dotnet add package PqcReady.Analyzers --prerelease",
    "out": [
     "info : Adding PackageReference for package 'PqcReady.Analyzers' into project 'Legacy.csproj'.",
     "info : PackageReference for package 'PqcReady.Analyzers' added to file 'Legacy.csproj'."
@@ -34,7 +34,7 @@
    "pause": 0.1
   },
   {
-   "type": "dotnet tool install -g PqcReady.Tool",
+   "type": "dotnet tool install -g PqcReady.Tool --prerelease",
    "out": [
     "You can invoke the tool using the following command: pqc-ready",
     "Tool 'pqcready.tool' was successfully installed."

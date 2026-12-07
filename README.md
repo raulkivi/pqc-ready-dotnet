@@ -8,7 +8,7 @@ Post-quantum readiness for .NET code. `PqcReady.Analyzers` is a Roslyn analyzer 
 
 ## Quick start
 
-The current release is a prerelease (`0.1.0-alpha.1`), so `--prerelease` is required until 0.1.0.
+The current release is a prerelease (`0.1.0-alpha.1`), so `--prerelease` is required until 0.1.0. The `pqc-ready` tool needs the .NET 10 SDK; the analyzer package works in any SDK-style or .NET Framework project built with MSBuild 15 or later. Run `dotnet restore` on the solution before a scan.
 
 ```sh
 dotnet add package PqcReady.Analyzers --prerelease   # 1. analyzer: diagnostics PQC001-PQC021
@@ -67,12 +67,12 @@ Wrote scan/pqc-ready.md
 | Option | Default | Effect |
 |---|---|---|
 | `-o, --output <dir>` | current directory | Directory for `pqc-ready.cbom.json`, `pqc-ready.md` and `pqc-ready.sarif`. |
-| `--files-root <dir>` | directory of the scanned file, or the scanned directory | Scan the certificate and key files under this directory. Output paths stay relative to the git root. |
+| `--files-root <dir>` | directory of the scanned file, or the scanned directory | Scan the certificate, key and config files under this directory; `bin/`, `obj/`, `.git/` and `node_modules/` are skipped. Output paths stay relative to the git root. |
 | `--signatures [<path>]` | off | Read Authenticode and NuGet package signatures: the file at `<path>`, every `.dll`, `.exe` and `.nupkg` under a directory, or without a path the own assembly and packages under `bin/` of each project under the files root. See [Signatures](#signatures). |
 | `--cbom-version <1.6\|1.7>` | `1.7` | CycloneDX version; `1.6` drops the 1.7-only fields. |
 | `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
-| `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. |
-| `--include-hidden` | off | Also show hidden-severity findings on the console and in SARIF; the CBOM and Markdown always include them. |
+| `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. Hidden-severity and suppressed findings count only with `--include-hidden`. |
+| `--include-hidden` | off | Also show hidden-severity findings (PQC011, PQC013 and PQC020 by default) and suppressed findings on the console and in SARIF, and count them toward `--fail-on`; the CBOM and Markdown always include them. |
 | `--fail-on-partial` | off | Exit 2 when coverage is partial: a project failed to load or was skipped, or references did not resolve. |
 | `--verbose` | off | Print the stack trace of an internal error. |
 | `--from-sources` | off | Treat `<path>` as a directory and compile its `*.cs` and `*.vb` files without MSBuild; see [.NET Framework](#net-framework). |
@@ -198,6 +198,8 @@ The profile ships as a `.globalconfig` at level 50, so your `.editorconfig` over
 dotnet_diagnostic.PQC010.severity = none
 dotnet_diagnostic.PQC013.severity = error
 ```
+
+`pqc-ready scan` reads the same settings: the profile when the project references `PqcReady.Analyzers`, and `.editorconfig` severities always. A rule set to `none` or `silent`, listed in `NoWarn` or disabled with `#pragma` is a hidden finding in the scan: it stays in the CBOM and the Markdown summary, and leaves the console, SARIF and the exit code unless `--include-hidden` is set.
 
 ## SARIF to GitHub code scanning
 
