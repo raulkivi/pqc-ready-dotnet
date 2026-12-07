@@ -77,7 +77,7 @@ internal enum ApiRole
 
     /// <summary>
     /// Creates an algorithm instance from the name in the <see cref="ApiRow.Parameter"/> argument, such as
-    /// <c>CryptoConfig.CreateFromName</c>; <see cref="AlgorithmNameTable"/> resolves a constant name to a use.
+    /// <c>CryptoConfig.CreateFromName</c>; the row's <see cref="ApiRow.Names"/> resolves a constant name to its uses.
     /// </summary>
     AlgorithmNameFactory,
 
@@ -118,6 +118,7 @@ internal sealed class ApiRow
         int? defaultKeySizeBits = null,
         string? label = null,
         string[]? except = null,
+        IAlgorithmNameTable? names = null,
         params AlgorithmUse[] uses)
     {
         Type = type;
@@ -129,6 +130,7 @@ internal sealed class ApiRow
         DefaultKeySizeBits = defaultKeySizeBits;
         Label = label;
         Except = except ?? Array.Empty<string>();
+        Names = names;
         Uses = uses;
     }
 
@@ -153,6 +155,12 @@ internal sealed class ApiRow
 
     /// <summary>Members of the type that the row does not cover although its <see cref="Access"/> would match them.</summary>
     internal IReadOnlyList<string> Except { get; }
+
+    /// <summary>
+    /// The names an <see cref="ApiRole.AlgorithmNameFactory"/> row accepts; null for the .NET factories, which read
+    /// <see cref="AlgorithmNameTable"/>. Each library has its own names, so one library's factory never resolves the other's.
+    /// </summary>
+    internal IAlgorithmNameTable? Names { get; }
 
     /// <summary>The fixed uses the API implies: a hash, a protocol version, the components of a parameter set.</summary>
     internal IReadOnlyList<AlgorithmUse> Uses { get; }

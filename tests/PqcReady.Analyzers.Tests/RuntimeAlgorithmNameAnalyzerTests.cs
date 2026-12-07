@@ -53,6 +53,33 @@ public class RuntimeAlgorithmNameAnalyzerTests
     [InlineData("var r = CryptoConfig.MapNameToOID(name);")]
     public Task ConstantNameOrOtherCall_ReportsNothing(string body) => Verify(body);
 
+    private static Task VerifyBouncyCastle(string body, params DiagnosticResult[] expected) =>
+        VerifyAsync<RuntimeAlgorithmNameAnalyzer>(
+            "using Org.BouncyCastle.Asn1;\nusing Org.BouncyCastle.Security;\nclass C { void M(string name, byte[] data, DerObjectIdentifier oid) { " + body + " } }",
+            BouncyCastle,
+            expected);
+
+    [Theory]
+    [InlineData("var r = {|#0:SignerUtilities.GetSigner(name)|};")]
+    [InlineData("var r = {|#0:SignerUtilities.GetSigner(\"SHA256with\" + name)|};")]
+    [InlineData("var r = {|#0:SignerUtilities.InitSigner(name, true, null, null)|};")]
+    [InlineData("var r = {|#0:DigestUtilities.GetDigest(name)|};")]
+    [InlineData("var r = {|#0:DigestUtilities.CalculateDigest(name, data)|};")]
+    [InlineData("var r = {|#0:CipherUtilities.GetCipher(name)|};")]
+    [InlineData("var r = {|#0:GeneratorUtilities.GetKeyPairGenerator(name)|};")]
+    [InlineData("var r = {|#0:AgreementUtilities.GetBasicAgreement(name)|};")]
+    public Task BouncyCastleNonConstantName_Reports(string body) => VerifyBouncyCastle(body, Runtime());
+
+    // An OID object is not a name; the DerObjectIdentifier overloads are not name factories.
+    [Theory]
+    [InlineData("var r = SignerUtilities.GetSigner(\"SHA256withRSA\");")]
+    [InlineData("var r = SignerUtilities.GetSigner(\"NoSuchAlgorithm\");")]
+    [InlineData("var r = DigestUtilities.GetDigest(\"SHA-256\");")]
+    [InlineData("var r = SignerUtilities.GetSigner(oid);")]
+    [InlineData("var r = DigestUtilities.GetDigest(oid);")]
+    [InlineData("var r = GeneratorUtilities.GetKeyPairGenerator(oid);")]
+    public Task BouncyCastleConstantNameOrOidObject_ReportsNothing(string body) => VerifyBouncyCastle(body);
+
     [Fact]
     public async Task Diagnostic_carries_the_unknown_classification_and_no_algorithm()
     {
