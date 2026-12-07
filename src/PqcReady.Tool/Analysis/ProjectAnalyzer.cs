@@ -48,6 +48,6 @@ public sealed class ProjectAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers
             concurrentAnalysis: true,
             logAnalyzerExecutionTime: false,
             reportSuppressedDiagnostics: true);
-        return await compilation.WithAnalyzers(analyzers, options).GetAnalyzerDiagnosticsAsync(cancellationToken);
+        return await InventorySeverities.Apply(compilation, analyzers).WithAnalyzers(analyzers, options).GetAnalyzerDiagnosticsAsync(cancellationToken);
     }
 }

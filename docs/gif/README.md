@@ -1,6 +1,6 @@
 # README GIF
 
-Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-07 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 `render.py` draws `script.json` as terminal frames with Pillow and assembles `docs/pqc-ready.gif` with ffmpeg. The scan output in the script is a real run on `samples/Legacy`; refresh it when the console format changes.
 

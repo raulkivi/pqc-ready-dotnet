@@ -8,7 +8,7 @@ Post-quantum readiness for .NET code. `PqcReady.Analyzers` is a Roslyn analyzer 
 
 ## Quick start
 
-The current release is a prerelease (`0.1.0-alpha.1`), so `--prerelease` is required until 0.1.0.
+The current release is a prerelease (`0.1.0-alpha.1`), so `--prerelease` is required until 0.1.0. The `pqc-ready` tool needs the .NET 10 SDK; the analyzer package works in any SDK-style or .NET Framework project built with MSBuild 15 or later. Run `dotnet restore` on the solution before a scan.
 
 ```sh
 dotnet add package PqcReady.Analyzers --prerelease   # 1. analyzer: diagnostics PQC001-PQC021
@@ -60,19 +60,19 @@ Wrote scan/pqc-ready.cbom.json
 Wrote scan/pqc-ready.md
 ```
 
-![Add the analyzer package, build with PQC warnings, install the tool, scan the Legacy sample](docs/pqc-ready.gif)
+![Add the analyzer package, build with PQC warnings, install the tool, scan the Legacy sample](https://raw.githubusercontent.com/raulkivi/pqc-ready-dotnet/main/docs/pqc-ready.gif)
 
 `pqc-ready scan <path>` options:
 
 | Option | Default | Effect |
 |---|---|---|
 | `-o, --output <dir>` | current directory | Directory for `pqc-ready.cbom.json`, `pqc-ready.md` and `pqc-ready.sarif`. |
-| `--files-root <dir>` | directory of the scanned file, or the scanned directory | Scan the certificate and key files under this directory. Output paths stay relative to the git root. |
+| `--files-root <dir>` | directory of the scanned file, or the scanned directory | Scan the certificate, key and config files under this directory; `bin/`, `obj/`, `.git/` and `node_modules/` are skipped. Output paths stay relative to the git root. |
 | `--signatures [<path>]` | off | Read Authenticode and NuGet package signatures: the file at `<path>`, every `.dll`, `.exe` and `.nupkg` under a directory, or without a path the own assembly and packages under `bin/` of each project under the files root. See [Signatures](#signatures). |
 | `--cbom-version <1.6\|1.7>` | `1.7` | CycloneDX version; `1.6` drops the 1.7-only fields. |
 | `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
-| `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. |
-| `--include-hidden` | off | Also show hidden-severity findings on the console and in SARIF; the CBOM and Markdown always include them. |
+| `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. |
+| `--include-hidden` | off | Also show hidden-severity findings (PQC011, PQC013 and PQC020 by default) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding. |
 | `--fail-on-partial` | off | Exit 2 when coverage is partial: a project failed to load or was skipped, or references did not resolve. |
 | `--verbose` | off | Print the stack trace of an internal error. |
 | `--from-sources` | off | Treat `<path>` as a directory and compile its `*.cs` and `*.vb` files without MSBuild; see [.NET Framework](#net-framework). |
@@ -102,12 +102,12 @@ Not seen: the `machineKey` `decryption` attribute (AES states no key size), DES 
 
 A project that fails to load, is skipped or compiles with unresolved references produces no findings, so a clean inventory can hide gaps. Every output states the coverage:
 
-- `pqc-ready.md` has a `## Coverage` section before `## Limits`, with the table `Project | Status | Source files | Unresolved references | Note`. Status is `analyzed`, `failed` or `skipped`; a skipped project has the note `language not supported: <language>` (C# and Visual Basic are analyzed), and a failed one carries the load failure.
+- `pqc-ready.md` has a `## Coverage` section before `## Limits`, with the table `Project | Status | Source files | Unresolved references | Note`. Status is `analyzed`, `failed` or `skipped`; a skipped project has the note `language not supported: <language>` (C# and Visual Basic are analyzed) or `project type not supported: <extension>` (`.dcproj`, `.sqlproj`, `.vcxproj` and other project types MSBuildWorkspace has no language for), and a failed one carries the load failure.
 - Unresolved references are the distinct compiler errors CS0246, CS0234, CS0012, CS0400 and CS0103 in C#, and BC30002, BC30451, BC30456 and BC30652 in Visual Basic (type, namespace or assembly not found), plus metadata references whose file does not exist. Run `dotnet restore` first when they show up.
 - The console prints `Coverage: N projects analyzed, M failed, K skipped, U unresolved references`, and `Scan is partial` when any project failed or was skipped or any reference is unresolved. stderr gets one warning per skipped project and per project with unresolved references.
 - The CBOM has `metadata.properties` entries `pqc-ready:coverage:projectsAnalyzed`, `pqc-ready:coverage:projectsFailed`, `pqc-ready:coverage:projectsSkipped`, `pqc-ready:coverage:sourceFiles`, `pqc-ready:coverage:unresolvedReferences` and `pqc-ready:coverage:partial` (`true` or `false`).
 
-Paths outside the repository root appear as `<external>/<file name>` in every output.
+Paths outside the repository root appear as `<external>/<file name>` in every output. The repository root is the nearest directory above the scanned one that holds a `.git` directory or file; without one, paths are relative to the scanned directory and stderr gets a `warning:` line. A source file the scan cannot read is left out of a `--from-sources` scan with the warning `<path>: unreadable source file, skipped`; coverage does not count that as partial.
 
 ### Signatures
 
@@ -144,15 +144,15 @@ pqc-ready catalog RSA --key-size 3072
 
 Exit code 0 means the lookup found the algorithm; 3 means an unknown algorithm or a usage error, such as a parameter option without an algorithm; 4 means an internal error.
 
-![Components: consumer project, analyzers, core catalog, tool, scanners and outputs](docs/diagrams/components.drawio.svg)
+![Components: consumer project, analyzers, core catalog, tool, scanners and outputs](https://raw.githubusercontent.com/raulkivi/pqc-ready-dotnet/main/docs/diagrams/components.drawio.svg)
 
-![Sequence of a pqc-ready scan](docs/diagrams/scan-sequence.drawio.svg)
+![Sequence of a pqc-ready scan](https://raw.githubusercontent.com/raulkivi/pqc-ready-dotnet/main/docs/diagrams/scan-sequence.drawio.svg)
 
 ## Why now
 
 - NSA advisory "Immediate Actions to Push Toward Post-Quantum" (PP-26-4956, PDF dated 2026-12-01; press release 2026-12-02), action 1: inventory cryptography, including code signing and identity credentials, and record algorithms "not approved in CNSA 2.0 or CNSA 1.0 (e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups, pairing-based cryptography)". Action 2 is TLS 1.3; action 4 is certificates, PKI and code signing.
 - Joint statement of 2026-12-03 by Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle backing the advisory: adopt post-quantum cryptography "as soon as possible".
-- Chrome Root Program [post of 2026-12-04](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o): Chrome plans to block TLS server certificates whose chain contains a CA certificate with an ECDSA P-256 key, from 2027-03-15. Leaf keys are not affected. This is a deployment deadline, not a classification; see [PQC012](docs/rules/PQC012.md).
+- Chrome Root Program [post of 2026-12-04](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o): Chrome plans to block TLS server certificates whose chain contains a CA certificate with an ECDSA P-256 key, from 2027-03-15. Leaf keys are not affected. This is a deployment deadline, not a classification; see [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md).
 - EO 14412 (signed 2026-06-22) and OMB M-26-15 (2026-06-24): new national security systems support quantum-resistant algorithms by 2027; key establishment on high-value systems is post-quantum by 2030-12-31; agencies build toward a central CBOM. EO section 5(d) has CISA and NIST publish minimum CBOM elements within 270 days (about 2027-03-19); none are published yet.
 - NIST IR 8547 final (2026-10-27): every quantum-vulnerable public-key algorithm, including RSA-3072, P-384 and Ed25519, is deprecated after 2030 and disallowed after 2035 (Table 2, signatures; Table 4, key establishment; `docs/sources/nist-ir-8547.txt`).
 - CNSA 2.0 in brief: AES-256, ML-KEM-1024, ML-DSA-87, LMS and XMSS for firmware and software signing, SHA-384 or SHA-512. SHA3-384 and SHA3-512 are allowed only for internal hardware integrity checks such as secure boot. Source: NSA CNSA 2.0 FAQ v2.2 (`docs/sources/CSI_CNSA_2.0_FAQ_v2.2.txt`).
@@ -167,17 +167,17 @@ The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-
 
 | Id | Finding | Classification | Default | `cnsa2-strict` |
 |---|---|---|---|---|
-| [PQC001](docs/rules/PQC001.md) | Quantum-vulnerable asymmetric algorithm | quantum-vulnerable | warning | warning |
-| [PQC002](docs/rules/PQC002.md) | Certificate issued with a quantum-vulnerable key | quantum-vulnerable | warning | warning |
-| [PQC003](docs/rules/PQC003.md) | EdDSA signature algorithm | quantum-vulnerable | warning | warning |
-| [PQC004](docs/rules/PQC004.md) | Legacy TLS protocol version | legacy TLS | warning | warning |
-| [PQC005](docs/rules/PQC005.md) | Algorithm chosen by name at run time | none (inventory note) | info | warning |
-| [PQC010](docs/rules/PQC010.md) | RSA modulus below 3072 bits | not CNSA 1.0 | info | warning |
-| [PQC011](docs/rules/PQC011.md) | Hash below SHA-384 | not CNSA 1.0 | hidden | warning |
-| [PQC012](docs/rules/PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |
-| [PQC013](docs/rules/PQC013.md) | AES key below 256 bits | not CNSA 1.0 | hidden | warning |
-| [PQC020](docs/rules/PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
-| [PQC021](docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | info | warning |
+| [PQC001](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC001.md) | Quantum-vulnerable asymmetric algorithm | quantum-vulnerable | warning | warning |
+| [PQC002](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC002.md) | Certificate request uses a quantum-vulnerable key | quantum-vulnerable | warning | warning |
+| [PQC003](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC003.md) | EdDSA is quantum-vulnerable and not in CNSA 1.0 or 2.0 | quantum-vulnerable | warning | warning |
+| [PQC004](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC004.md) | Legacy TLS protocol version | legacy TLS | warning | warning |
+| [PQC005](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC005.md) | Algorithm chosen by name at run time | none (inventory note) | info | warning |
+| [PQC010](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC010.md) | RSA modulus below 3072 bits | not CNSA 1.0 | info | warning |
+| [PQC011](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC011.md) | Hash below SHA-384 | not CNSA 1.0 | hidden | warning |
+| [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |
+| [PQC013](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC013.md) | AES key below 256 bits | not CNSA 1.0 | hidden | warning |
+| [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
+| [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | info | warning |
 
 Each rule page gives the classification, why it matters and the fix.
 
@@ -198,6 +198,8 @@ The profile ships as a `.globalconfig` at level 50, so your `.editorconfig` over
 dotnet_diagnostic.PQC010.severity = none
 dotnet_diagnostic.PQC013.severity = error
 ```
+
+`pqc-ready scan` reads the same settings: the profile when the project references `PqcReady.Analyzers`, and `.editorconfig` severities always. A rule set to `none` or `silent`, listed in `NoWarn` or disabled with `#pragma` stays in the CBOM and the Markdown summary and leaves the console, SARIF and the exit code unless `--include-hidden` is set. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed.
 
 ## SARIF to GitHub code scanning
 
@@ -220,7 +222,7 @@ The tool writes the same format with `pqc-ready scan --sarif`. Result URIs are r
 
 - Default output is CycloneDX 1.7 (ECMA-424, 2nd edition) with the `algorithmFamily` and `ellipticCurve` registry enums. RSA keys have no `algorithmFamily`, because the code and key files do not show the padding; certificate signatures name it in their OID.
 - Certificates and keys link their algorithms with `relatedCryptographicAssets`. `--cbom-version 1.6` drops the 1.7-only fields for cbomkit and uses `signatureAlgorithmRef`, `subjectPublicKeyRef` and `algorithmRef` instead, which 1.7 deprecates.
-- cbomkit 2.3.0 stores the 1.6 and the 1.7 output with every component intact. Dependency-Track 4.14.4 parses CycloneDX 1.7 but rejects a BOM with `cryptographic-asset` components (`Classifier.CRYPTOGRAPHIC_ASSET` is missing), so it cannot take a CBOM yet; see [docs/cbom-import-check.md](docs/cbom-import-check.md).
+- cbomkit 2.3.0 stores the 1.6 and the 1.7 output with every component intact. Dependency-Track 4.14.4 parses CycloneDX 1.7 but rejects a BOM with `cryptographic-asset` components (`Classifier.CRYPTOGRAPHIC_ASSET` is missing), so it cannot take a CBOM yet; see [docs/cbom-import-check.md](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/cbom-import-check.md).
 - Every cryptographic asset carries one `properties[]` group per finding, numbered from 1 in rule-id order: `pqc:finding.<n>.ruleId`, `pqc:finding.<n>.classification`, `pqc:finding.<n>.citation`. `pqc:finding.<n>.deprecatedAfter` and `pqc:finding.<n>.disallowedAfter` are present when the catalog row of that finding's algorithm has dates.
 - Findings carry `evidence.occurrences[]` with file and line.
 
@@ -250,8 +252,16 @@ pqc-ready scan src/LegacyApp --from-sources --framework net472 --reference packa
 - It skips `bin/`, `obj/`, `.git/`, `.vs/`, `node_modules/` and `packages/` at any depth.
 - Generated files (`.g.cs`, `.g.vb`, `.designer.cs`, `.Designer.vb` or an `<auto-generated` header) are compiled so the hand-written code that uses their types binds. They are not counted as source files, and no rule reports in them.
 - The compilation defines `DEBUG` and `TRACE`. Visual Basic gets the project-level imports of the Visual Studio templates (`Microsoft.VisualBasic`, `System`, `System.Collections`, `System.Collections.Generic`, `System.Data`, `System.Diagnostics`, `System.Linq`, `System.Xml.Linq`, `System.Threading.Tasks`).
-- `--framework` picks the reference assemblies: `net462`, `net472`, `net48` (default) or `net481`. They come from the NuGet package `Microsoft.NETFramework.ReferenceAssemblies.<tfm>` 1.0.3. The tool looks in the NuGet global packages folder (`NUGET_PACKAGES`, else `~/.nuget/packages`), then in the installed .NET Framework targeting pack on Windows, then in its own cache. If none has the package, it downloads it from nuget.org into the cache: `~/.local/share/pqc-ready/reference-assemblies/` on Linux (`$XDG_DATA_HOME` when set), `~/Library/Application Support/pqc-ready/reference-assemblies/` on macOS, `%LOCALAPPDATA%\pqc-ready\reference-assemblies\` on Windows. Without network access, restore an SDK-style project that targets the framework first, or unpack the package into `<cache>/<id-lowercase>/1.0.3/`. If the package is not available, the scan exits with 2.
+- `--framework` picks the reference assemblies: `net462`, `net472`, `net48` (default) or `net481`. They come from the NuGet package `Microsoft.NETFramework.ReferenceAssemblies.<tfm>` 1.0.3. The tool looks in the NuGet global packages folder (`NUGET_PACKAGES`, else `~/.nuget/packages`), then in the installed .NET Framework targeting pack on Windows, then in its own cache. If none has the package, it downloads it from nuget.org into the cache: `~/.local/share/pqc-ready/reference-assemblies/` on Linux (`$XDG_DATA_HOME` when set), `~/Library/Application Support/pqc-ready/reference-assemblies/` on macOS, `%LOCALAPPDATA%\pqc-ready\reference-assemblies\` on Windows. The download must match the package's SHA-512 pinned in the tool and be at most 64 MiB. Without a per-user data folder, the tool does not download. Without network access, restore an SDK-style project that targets the framework first, or unpack the package into `<cache>/<id-lowercase>/1.0.3/`. If the package is not available, the scan exits with 2.
 - Third-party libraries from a `packages/` folder are not referenced automatically. Pass each library with `--reference`, as a `.dll` or as the directory that holds it, such as `packages/<id>.<version>/lib/net45`. Without it, code that uses a library type is an unresolved reference, so the scan is partial and findings in that code may be missing. Unresolved references are counted from the compiler errors listed above.
+
+## Security
+
+- `pqc-ready scan` loads projects with MSBuild, which runs the build logic of the scanned solution: `Directory.Build.props` and `Directory.Build.targets`, custom targets, and the build files of its packages.
+- Scan only code you would build, or run the scan in a sandbox.
+- `--from-sources` does not run MSBuild.
+- Output files replace an existing file of the same name and do not follow symbolic links.
+- Downloaded reference assemblies are verified against pinned SHA-512 hashes.
 
 ## Limits and non-goals
 
@@ -273,11 +283,11 @@ pqc-ready scan src/LegacyApp --from-sources --framework net472 --reference packa
 
 ## How it compares
 
-[`dotnet-cbom`](https://github.com/systemslibrarian/PostQuantum.CryptographicBillOfMaterials) 1.2.0 is the other .NET tool. It mixes classical weaknesses with quantum risk into a 0-100 score, cites NIST IR 8547 as a draft, and emits CycloneDX 1.6 without `algorithmFamily` or curve fields. On `samples/Legacy` it did not report legacy TLS, RSA below 3072, hashes below SHA-384, the P-256 curve or the ML-KEM-512 parameter set; details in [docs/dotnet-cbom-comparison.md](docs/dotnet-cbom-comparison.md).
+[`dotnet-cbom`](https://github.com/systemslibrarian/PostQuantum.CryptographicBillOfMaterials) 1.2.0 is the other .NET tool. It mixes classical weaknesses with quantum risk into a 0-100 score, cites NIST IR 8547 as a draft, and emits CycloneDX 1.6 without `algorithmFamily` or curve fields. On `samples/Legacy` it did not report legacy TLS, RSA below 3072, hashes below SHA-384, the P-256 curve or the ML-KEM-512 parameter set; details in [docs/dotnet-cbom-comparison.md](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/dotnet-cbom-comparison.md).
 
 ## Development
 
 - TDD: write the failing analyzer test first (`Microsoft.CodeAnalysis.CSharp.Analyzer.Testing`). One rule per class; the algorithm catalog is data.
 - Run the tests: `dotnet test --solution PqcReady.sln` (xunit.v3 on Microsoft.Testing.Platform, selected in `global.json`).
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
-- License: MIT ([LICENSE](LICENSE)).
+- Contributing: [CONTRIBUTING.md](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/CONTRIBUTING.md). Security reports: [SECURITY.md](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/SECURITY.md).
+- License: MIT ([LICENSE](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/LICENSE)).

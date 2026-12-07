@@ -20,6 +20,18 @@ public sealed class KeyFileScannerTests : IDisposable
     }
 
     [Fact]
+    public void A_key_file_over_the_size_cap_is_not_read()
+    {
+        var path = temp.File("huge.key");
+        using (var file = File.Create(path))
+        {
+            file.SetLength(CandidateFile.MaxBytes + 1);
+        }
+
+        Assert.Throws<FileTooLargeException>(() => KeyFileScanner.Scan(path, new FindingLocation("huge.key")));
+    }
+
+    [Fact]
     public void Reads_an_rsa_2048_private_key()
     {
         using var key = RSA.Create(2048);
@@ -74,7 +86,7 @@ public sealed class KeyFileScannerTests : IDisposable
         var pem = key.ExportEncryptedPkcs8PrivateKeyPem("secret", new PbeParameters(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, 1000));
         var record = Assert.Single(Scan("locked.key", pem));
 
-        Assert.Equal(KeyFileScanner.PasswordProtected, record.Problem);
+        Assert.Equal(KeyFileScanner.Encrypted, record.Problem);
         Assert.Null(record.Use);
     }
 

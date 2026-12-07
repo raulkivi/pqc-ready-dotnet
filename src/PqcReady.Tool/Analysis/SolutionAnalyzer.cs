@@ -20,7 +20,17 @@ public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzer
         using var workspace = MSBuildWorkspace.Create();
         using var registration = workspace.RegisterWorkspaceFailedHandler(e =>
         {
-            if (e.Diagnostic.Kind == WorkspaceDiagnosticKind.Failure)
+            if (e.Diagnostic.Kind != WorkspaceDiagnosticKind.Failure)
+            {
+                return;
+            }
+
+            if (UnsupportedProjectType.TryParse(e.Diagnostic.Message, out var projectPath))
+            {
+                var full = Path.GetFullPath(projectPath, Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
+                coverage.SkippedProjectType(full);
+            }
+            else
             {
                 failures.Add(e.Diagnostic.Message);
                 coverage.Failed(e.Diagnostic.Message, path);

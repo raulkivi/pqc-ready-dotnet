@@ -37,6 +37,10 @@ public sealed class RepositoryFileScan(FileFindingFactory factory)
                 certificates.AddRange(CertificateFileScanner.Scan(file, location));
                 keys.AddRange(KeyFileScanner.Scan(file, location));
             }
+            catch (FileTooLargeException)
+            {
+                certificates.Add(new CertificateRecord(location, "unknown", Problem: CandidateFile.TooLarge));
+            }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 if (ConfigFileScanner.IsConfigFile(file))

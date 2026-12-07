@@ -35,6 +35,28 @@ public sealed class ShippedMetadataTests
         }
     }
 
+    // The catalog classifies AES below 256 and hashes below SHA-384 as not CNSA 1.0, so category-level severity must reach them.
+    [Theory]
+    [InlineData("PQC010")]
+    [InlineData("PQC011")]
+    [InlineData("PQC012")]
+    [InlineData("PQC013")]
+    public void Cnsa1_parameter_rules_use_the_NotCnsa1_category(string id) =>
+        Assert.Equal("PqcReady.NotCnsa1", Descriptors().Single(d => d.Id == id).Category);
+
+    [Fact]
+    public void Rule_index_lists_every_rule_under_its_descriptor_category()
+    {
+        var listed = File.ReadAllLines(Path.Combine(RepoRoot, "docs", "rules", "README.md"))
+            .Where(l => l.StartsWith("- `PqcReady.", StringComparison.Ordinal))
+            .SelectMany(l => System.Text.RegularExpressions.Regex.Matches(l.Split(':', 2)[1].Split('.')[0], @"PQC\d{3}")
+                .Select(m => (Id: m.Value, Category: l.Split('`')[1])))
+            .OrderBy(p => p.Id)
+            .ToList();
+
+        Assert.Equal(Descriptors().Select(d => (d.Id, d.Category)).OrderBy(p => p.Id), listed);
+    }
+
     private static Dictionary<string, string> ReadProfile(string name)
     {
         var path = Path.Combine(RepoRoot, "src", "PqcReady.Analyzers", "profiles", $"{name}.globalconfig");

@@ -48,6 +48,21 @@ public class CurvesTests
     public void ClassicalSecurity_FollowsFieldSize(string curve, int bits) =>
         Assert.Equal(bits, Curves.Find(curve)!.ClassicalSecurityBits);
 
+    [Theory]
+    [InlineData(256, "P-256")]
+    [InlineData(384, "P-384")]
+    [InlineData(521, "P-521")]
+    public void NistOfFieldSize_PicksTheNistCurve(int fieldBits, string expected) =>
+        Assert.Equal(expected, Curves.NistOfFieldSize(fieldBits)?.Name);
+
+    [Theory]
+    [InlineData(320)]
+    [InlineData(512)]
+    [InlineData(0)]
+    [InlineData(-256)]
+    [InlineData(int.MaxValue)]
+    public void NistOfFieldSize_OtherSize_ReturnsNull(int fieldBits) => Assert.Null(Curves.NistOfFieldSize(fieldBits));
+
     [Fact]
     public void EveryCurve_HasOidAndCycloneDxRegistryName()
     {

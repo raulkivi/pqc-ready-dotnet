@@ -43,7 +43,7 @@ internal sealed class AlgorithmApiMap
         return types.SelectMany(known.RowsOf).Where(row => IsAccessMatch(row, member));
     }
 
-    private static bool IsAccessMatch(ApiRow row, ISymbol member) => row.Access switch
+    private static bool IsAccessMatch(ApiRow row, ISymbol member) => !row.Except.Contains(member.Name) && row.Access switch
     {
         ApiAccess.Constructor => member is IMethodSymbol { MethodKind: MethodKind.Constructor },
         ApiAccess.StaticMethod => member is IMethodSymbol { IsStatic: true, MethodKind: MethodKind.Ordinary } && IsNamed(row, member),

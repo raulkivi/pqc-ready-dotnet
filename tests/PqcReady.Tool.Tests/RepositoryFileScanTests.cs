@@ -58,4 +58,25 @@ public sealed class RepositoryFileScanTests : IDisposable
         Assert.StartsWith("site/web.config: not well-formed XML", warning, StringComparison.Ordinal);
         Assert.DoesNotContain(temp.Path, warning, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_candidate_file_over_the_size_cap_is_reported_as_unreadable_and_too_large()
+    {
+        using (var file = File.Create(temp.File("certs/huge.pem")))
+        {
+            file.SetLength(CandidateFile.MaxBytes + 1);
+        }
+
+        var result = ScanTemp();
+
+        var record = Assert.Single(result.Certificates);
+        Assert.Equal("certs/huge.pem", record.Location.Path);
+        Assert.Equal("unreadable: larger than 8 MiB", record.Problem);
+        Assert.StartsWith(CertificateFileScanner.Unreadable, record.Problem, StringComparison.Ordinal);
+        Assert.Empty(result.Keys);
+    }
+
+    [Fact]
+    public void The_size_cap_is_eight_mebibytes() =>
+        Assert.Equal(8L * 1024 * 1024, CandidateFile.MaxBytes);
 }

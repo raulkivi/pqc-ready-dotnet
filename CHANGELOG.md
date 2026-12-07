@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.1] - 2026-12-07
+
 ### Added
 - `--signatures [<path>]` on `scan` reads Authenticode signatures of `.dll` and `.exe` files and the signatures of `.nupkg` files. The signer and chain certificates get PQC002, PQC010, PQC012 and PQC011 as certificate files do, and the signature digest gets PQC011. Without a path it reads each project's own assembly and packages under `bin/`. Nested signatures, timestamp countersignatures, strong-name signatures and restored dependencies are not read.
 - Config file scan: `web.config`, `app.config`, `*.exe.config` and `*.dll.config` are read for `machineKey validation` (PQC011), WCF `algorithmSuite` (PQC001, PQC011, PQC013), `AppContextSwitchOverrides` TLS switches and `httpRuntime targetFramework` below 4.7 (PQC004). Findings carry the file and element line in every output, and a malformed file is a warning on stderr.
@@ -47,6 +49,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Test projects run on xunit.v3 with Microsoft.Testing.Platform (`dotnet test --solution PqcReady.sln`); the tool hosts Roslyn 5.12 while the analyzer stays on 4.8.
 
 ### Fixed
+- A solution with a project type MSBuildWorkspace has no language for (`.dcproj`, `.sqlproj`, `.shproj`, `.vcxproj`, `.esproj`) lists that project as skipped (`project type not supported: <extension>`) instead of failing the scan with exit 2; `--fail-on-partial` still exits 2.
+- A timed-out reference assembly download no longer escapes as an unhandled exception with exit 1: `--from-sources` exits 2 (reference assemblies not available), and any other timeout is an internal error with exit 4. Only a cancellation the caller requested is passed through.
+- A finding suppressed in source (`#pragma warning disable`, `[SuppressMessage]`) never counts toward the exit code with `--include-hidden`, and its SARIF result carries `suppressions: [{ "kind": "inSource" }]` so GitHub code scanning opens no alert.
+- SARIF `artifactLocation.uri` percent-encodes each path segment (`C#`, spaces, `%`, non-ASCII), and a path outside the repository has no `uriBaseId`.
+- The repository root is found by walking up to a `.git` directory or file instead of running `git`, which fails with `dubious ownership` in container CI. Without a repository, `scan` warns on stderr that paths are relative to the scanned directory.
+- An unreadable source file (mode 000, locked) no longer aborts a `--from-sources` scan with exit 4: the file is skipped with a `warning: <path>: unreadable source file, skipped`.
+- `pqc-ready scan` replaces an existing `pqc-ready.md`, `pqc-ready.cbom.json` or `pqc-ready.sarif` instead of writing through it, so a symbolic link with that name in the output folder no longer gets its target overwritten.
+- A `.signature.p7s` entry over 1 MiB in a `.nupkg` read by `--signatures` is reported as unreadable instead of being decompressed into memory.
+- `--from-sources` checks a downloaded reference-assembly package against its pinned nuget.org SHA-512 and stops reading it at 64 MiB; a package that fails either check is not available and the scan exits with 2.
+- `--from-sources` no longer caches downloaded reference assemblies in the shared temp directory when there is no per-user data folder; the download is skipped and the scan exits with 2.
+- Text from the scanned repository (file names, certificate subjects, coverage notes, load failures) no longer breaks a row of `pqc-ready.md` or sends control characters to the terminal, stderr included: control characters, Unicode line separators and bidirectional controls become spaces, and Markdown escapes `\`, `|`, backticks, `<`, `[` and `]`.
+- `--signatures` discovery reads a project file without processing its DTD, so an entity cannot set the assembly name or expand into a large document.
+- A `.pfx` or `.p12` file that is not PKCS#12, is truncated, or holds a certificate that cannot be decoded is reported as unreadable instead of password-protected.
+- A certificate or key file over 8 MiB is reported as `unreadable: larger than 8 MiB` instead of being read into memory.
+- `pqc-ready scan` keeps a rule that the project turned off (`severity = none` in `.editorconfig` or a `.globalconfig`, or `NoWarn`) as a hidden finding, so its assets stay in the CBOM and the Markdown summary.
+- The `PqcReady.Tool` package carries its author and the README.
 - The certificate, key and config file scan skips a directory deleted while it runs instead of ending with an internal error.
 - The Markdown certificate table lists, per certificate, only the rules of its own key and signature hash; a PEM bundle or signed file with several certificates no longer shows every certificate's rules on each row.
 - CBOM certificate and key components carry only findings of their own origin, so a key or signature digest at the same file and algorithm no longer adds its rules to a certificate component.
@@ -56,6 +74,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A certificate key held in a local that `??=`, a deconstruction or an `out`/`ref` argument overwrites no longer gets its first key size in PQC002.
 - RSA algorithm components no longer claim `algorithmFamily: RSASSA-PKCS1`, which mislabeled OAEP and PSS use; PKCS#1 v1.5 certificate signatures keep it.
 - SARIF `rules[].shortDescription` is the rule title instead of the classification, so PQC001 and PQC002 are distinguishable.
+- PQC004 no longer reports a protocol version that the code removes (`&= ~SecurityProtocolType.Tls`, `And Not`) or tests on a negotiated protocol with `&` or `HasFlag`.
+- A local initialized with itself (`byte[] key = key;`, `Dim key As Byte() = key`) or two locals initialized with each other no longer overflow the stack, which ended the compiler or IDE process.
+- Visual Basic locals are followed as C# locals are: `Dim rsa As New RSACryptoServiceProvider()` gets the PQC010 type default, a key or `ECParameters` held in a local gets PQC013 or PQC012, and PQC002 records the key size of a local key.
+- PQC013 reads the Visual Basic array `New Byte(15) {}` as 16 bytes (a 128-bit key) instead of 0 bytes.
+- PQC012 follows a curve held in a local (`var curve = ECCurve.NamedCurves.nistP256; ECDsa.Create(curve)`), unless the local is assigned again.
+- PQC012 reports the P-256 key of `new ECDsaCng(256)`, `new ECDsaOpenSsl(256)`, `new ECDiffieHellmanCng(256)`, `new ECDiffieHellmanOpenSsl(256)` and of `KeySize = 256` on an `ECDsa` or `ECDiffieHellman`; PQC001 records the curve of those constructors.
+- `CompositeMLDsa.IsAlgorithmSupported(...)` creates no key, so it no longer reports PQC020 on the call or PQC001, PQC003, PQC010, PQC012 or PQC021 on its argument.
+- PQC011 covers `TrySignData` and `TrySignHash` with a `HashAlgorithmName`, as it covers `SignData` and `SignHash`.
+- PQC011 and PQC013 have the category `PqcReady.NotCnsa1`, matching their not CNSA 1.0 classification, so `dotnet_analyzer_diagnostic.category-PqcReady.NotCnsa1.severity` reaches them. `docs/rules/README.md` lists the rules of each category.
+- Docs: the PQC001 page quotes the real DSA message, the PQC002 and PQC003 titles match the diagnostics, and the PQC010 page says that `RSA.Create()` on .NET Framework may create a key smaller than the 2048-bit type default shown.
 - PQC011 reports SHA-1 and MD5 (catalog MD5 row; both below the CNSA 1.0 SHA-384 minimum).
 - DSA no longer quotes NIST IR 8547 dates; PQC001 and PQC003 messages take the dates from the catalog row.
 - PQC011 reports every SHA-3 output as not CNSA 2.0, which approves only the FIPS 180-4 SHA-384 and SHA-512 as general-purpose hashes.
@@ -71,4 +99,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PQC002 reports a certificate request once, at its constructor.
 - The NSA advisory keeps its PDF date (2026-12-01); the sources list gives the press release date (2026-12-02).
 
-[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/commits/main
+[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.1...HEAD
+[0.1.0-alpha.1]: https://github.com/raulkivi/pqc-ready-dotnet/releases/tag/v0.1.0-alpha.1

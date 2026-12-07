@@ -105,4 +105,40 @@ public class SarifWriterTests
         Assert.Equal(30, Assert.Single(result.Locations).PhysicalLocation.Region!.StartLine);
         Assert.Equal("Algorithm chosen by name at run time", Assert.Single(log.Runs[0].Tool.Driver.Rules).ShortDescription.Text);
     }
+
+    private static LocatedFinding At(string path, bool suppressed = false) =>
+        SampleScan.RuntimeName(path, 3) with { IsSuppressed = suppressed };
+
+    private static SarifArtifactLocation Location(LocatedFinding finding) =>
+        Assert.Single(Assert.Single(SarifWriter.Build([finding], "pqc-ready", "0.1.0-test", Titles).Runs[0].Results).Locations).PhysicalLocation.ArtifactLocation;
+
+    [Theory]
+    [InlineData("src/C# code/F\u00fc\u00fc.cs", "src/C%23%20code/F%C3%BC%C3%BC.cs")]
+    [InlineData("100%/a b.cs", "100%25/a%20b.cs")]
+    [InlineData("src/App/Program.cs", "src/App/Program.cs")]
+    public void The_uri_percent_encodes_each_path_segment(string path, string uri) =>
+        Assert.Equal(uri, Location(At(path)).Uri);
+
+    [Fact]
+    public void A_path_outside_the_repository_has_a_valid_uri_without_the_source_root_base()
+    {
+        var location = Location(At("<external>/Linked.cs"));
+
+        Assert.Null(location.UriBaseId);
+        Assert.Equal("%3Cexternal%3E/Linked.cs", location.Uri);
+        Assert.True(Uri.TryCreate(location.Uri, UriKind.Relative, out _));
+    }
+
+    [Fact]
+    public void A_suppressed_finding_carries_an_in_source_suppression_and_the_log_stays_schema_valid()
+    {
+        var log = SarifWriter.Build([At("src/A.cs", suppressed: true), At("src/B.cs")], "pqc-ready", "0.1.0-test", Titles);
+        var json = SarifWriter.Serialize(log);
+
+        var results = log.Runs[0].Results;
+        Assert.Equal("inSource", Assert.Single(Assert.Single(results, r => r.Locations[0].PhysicalLocation.ArtifactLocation.Uri == "src/A.cs").Suppressions!).Kind);
+        Assert.Null(results.Single(r => r.Locations[0].PhysicalLocation.ArtifactLocation.Uri == "src/B.cs").Suppressions);
+        Assert.Contains("\"suppressions\"", json, StringComparison.Ordinal);
+        Assert.True(SchemaValidator.ValidateSarif(json).IsValid, SchemaValidator.Errors(SchemaValidator.ValidateSarif(json)));
+    }
 }

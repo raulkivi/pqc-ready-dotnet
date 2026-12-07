@@ -95,16 +95,28 @@ public sealed class CatalogRunnerTests
         Assert.StartsWith("pqc-ready: internal error:", line);
     }
 
-    private sealed class ThrowingWriter : TextWriter
+    [Fact]
+    public async Task A_task_canceled_exception_nobody_requested_is_an_internal_error()
     {
+        using var error = new StringWriter { NewLine = "\n" };
+
+        var exitCode = await new CatalogRunner(new ThrowingWriter(new TaskCanceledException("timeout")), error).RunAsync(new CatalogOptions(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(4, exitCode);
+    }
+
+    private sealed class ThrowingWriter(Exception? exception = null) : TextWriter
+    {
+        private readonly Exception failure = exception ?? new IOException("disk full");
+
         public override Encoding Encoding => Encoding.UTF8;
 
-        public override void Write(char value) => throw new IOException("disk full");
+        public override void Write(char value) => throw failure;
 
-        public override void Write(string? value) => throw new IOException("disk full");
+        public override void Write(string? value) => throw failure;
 
-        public override void WriteLine(string? value) => throw new IOException("disk full");
+        public override void WriteLine(string? value) => throw failure;
 
-        public override void WriteLine() => throw new IOException("disk full");
+        public override void WriteLine() => throw failure;
     }
 }

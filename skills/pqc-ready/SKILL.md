@@ -16,15 +16,15 @@ description: Inventories cryptography in .NET code, writes a CycloneDX cryptogra
 ## Install
 
 ```sh
-dotnet tool install -g PqcReady.Tool
+dotnet tool install -g PqcReady.Tool --prerelease
 ```
 
-Requires the .NET 10 SDK. The Roslyn analyzer package `PqcReady.Analyzers` gives the same rules inside `dotnet build`.
+Requires the .NET 10 SDK. `--prerelease` is needed until version 0.1.0. The Roslyn analyzer package `PqcReady.Analyzers` gives the same rules inside `dotnet build`.
 
 ## Scan
 
 ```sh
-pqc-ready scan <path.sln|.slnx|.csproj> --output <dir> --sarif --include-hidden --fail-on none
+pqc-ready scan <path.sln|.slnx|.csproj|.vbproj> --output <dir> --sarif --include-hidden --fail-on none
 ```
 
 - Outputs in `<dir>`: `pqc-ready.cbom.json` (CycloneDX 1.7; `--cbom-version 1.6` drops the 1.7-only fields), `pqc-ready.md`, and `pqc-ready.sarif` with `--sarif`.
@@ -32,7 +32,8 @@ pqc-ready scan <path.sln|.slnx|.csproj> --output <dir> --sarif --include-hidden 
 - `--fail-on none` never fails; use it when you only want the inventory. The default fails on `quantum-vulnerable`.
 - `--fail-on` also accepts `legacy-tls`, `not-cnsa1` and `not-cnsa2`.
 - `--signatures [<path>]` (off by default) reads Authenticode and NuGet package signatures: the file or directory at `<path>`, or without a path each project's own assembly and `bin/` packages.
-- `--include-hidden` shows the hidden-severity findings (PQC011, PQC013, PQC020) on the console and in SARIF. The CBOM and Markdown always include them.
+- `--include-hidden` shows the hidden-severity findings (PQC011, PQC013, PQC020) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding.
+- `--fail-on-partial` exits 2 when a project was skipped or references did not resolve; `pqc-ready.md` has a `## Coverage` section.
 - Paths outside the repository root appear as `<external>/<file name>`.
 
 Exit codes:
@@ -41,7 +42,7 @@ Exit codes:
 |---|---|
 | 0 | Nothing at or above `--fail-on`. |
 | 1 | Findings at or above `--fail-on`. |
-| 2 | A project failed to load. |
+| 2 | The scan is incomplete: a project failed to load, the `--from-sources` reference assemblies are not available, or `--fail-on-partial` is set and coverage is partial. |
 | 3 | Usage error, such as a missing file or an unknown option value. |
 | 4 | Internal error; one line `pqc-ready: internal error: <message>` on stderr. |
 
@@ -109,7 +110,7 @@ Each rule page has the full finding, classification and limits.
 | PQC020 | Post-quantum algorithm present (`MLDsa`, `MLKem`, `SlhDsa`, `CompositeMLDsa`). | `pqc-inventory` | No fix; this is an inventory entry. The CBOM lists it regardless of severity. | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) |
 | PQC021 | ML-DSA or ML-KEM parameter set below the CNSA 2.0 set (`MLDsa44`, `MLDsa65`, `MLKem512`, `MLKem768`), and every SLH-DSA parameter set. | `pqc-below-cnsa2` or `not-cnsa2` | `MLKem.GenerateKey(MLKemAlgorithm.MLKem1024)` and `MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87)`. | [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) |
 
-To tune or suppress a rule, set `dotnet_diagnostic.PQCxxx.severity` in `.editorconfig`, or use `#pragma warning disable PQCxxx` at one site.
+To tune or suppress a rule, set `dotnet_diagnostic.PQCxxx.severity` in `.editorconfig`, or use `#pragma warning disable PQCxxx` at one site. A rule turned off this way stays in the CBOM and `pqc-ready.md` as a hidden finding.
 
 ## Limits
 

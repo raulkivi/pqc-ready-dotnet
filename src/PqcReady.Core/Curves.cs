@@ -3,6 +3,9 @@ namespace PqcReady.Core;
 /// <summary>Named curves as data, shared by the analyzers, the key and certificate scanners and the CBOM.</summary>
 public static class Curves
 {
+    // The CycloneDX registry groups curves by family; "nist/" holds the FIPS 186 prime curves.
+    private const string NistRegistryPrefix = "nist/";
+
     // SP 800-57 Part 1 Rev. 5 Table 2 by field size f: 160-223 is 80, 224-255 is 112, 256-383 is 128, 384-511 is 192, 512+ is 256.
     // RFC 5639 brainpool OIDs end in 1.1.N; odd N is the "r1" (random) curve, even N the "t1" (twisted) one.
     private static readonly CurveRow[] Rows =
@@ -34,6 +37,13 @@ public static class Curves
         .ToDictionary(pair => pair.key, pair => pair.row, StringComparer.OrdinalIgnoreCase);
 
     public static IReadOnlyList<CurveRow> All { get; } = Rows;
+
+    /// <summary>
+    /// The NIST prime curve with this field size, as the BCL picks it for <c>new ECDsaCng(256)</c> or <c>KeySize = 384</c>;
+    /// null when no NIST curve has the size.
+    /// </summary>
+    public static CurveRow? NistOfFieldSize(int fieldBits) =>
+        Rows.FirstOrDefault(row => row.FieldBits == fieldBits && row.CycloneDxName.StartsWith(NistRegistryPrefix, StringComparison.Ordinal));
 
     /// <summary>The curve for a catalog name, an alias or a dotted OID; null when unknown.</summary>
     public static CurveRow? Find(string nameOrOid) => ByKey.TryGetValue(nameOrOid, out var row) ? row : null;

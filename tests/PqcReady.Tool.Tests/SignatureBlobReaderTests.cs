@@ -786,4 +786,74 @@ public sealed class SignatureBlobReaderTests
         Assert.True(zipless.CanRead);
         Assert.True(garbage.CanRead);
     }
+
+    [Fact]
+    public void Signature_entry_cap_is_one_mebibyte() =>
+        Assert.Equal(1024 * 1024, SignatureBlobReader.MaxSignatureBytes);
+
+    [Fact]
+    public void Signature_entry_at_the_cap_is_read()
+    {
+        using var stream = new MemoryStream(SignedFixtures.SignedNupkg(new byte[SignatureBlobReader.MaxSignatureBytes]));
+
+        var result = SignatureBlobReader.FromPackage(stream);
+
+        Assert.Null(result.Problem);
+        Assert.Equal(SignatureBlobReader.MaxSignatureBytes, Assert.Single(result.Blobs).Length);
+    }
+
+    [Fact]
+    public void Signature_entry_one_byte_over_the_cap_is_unreadable()
+    {
+        using var stream = new MemoryStream(SignedFixtures.SignedNupkg(new byte[SignatureBlobReader.MaxSignatureBytes + 1]));
+
+        AssertUnreadable(SignatureBlobReader.FromPackage(stream));
+    }
+
+    [Fact]
+    public void Signature_entry_far_over_the_cap_is_unreadable()
+    {
+        using var stream = new MemoryStream(SignedFixtures.SignedNupkg(new byte[64 * 1024 * 1024]));
+
+        AssertUnreadable(SignatureBlobReader.FromPackage(stream));
+    }
+
+    [Fact]
+    public void Signature_entry_that_inflates_past_a_small_declared_length_is_never_read_past_the_cap()
+    {
+        // A deflate bomb: 8 MiB of zeros that the zip headers declare as 100 bytes.
+        var zip = SignedFixtures.SignedNupkg(new byte[8 * 1024 * 1024]);
+        DeclareUncompressedSize(zip, ".signature.p7s", 100);
+        using var stream = new MemoryStream(zip);
+
+        var result = SignatureBlobReader.FromPackage(stream);
+
+        Assert.All(result.Blobs, blob => Assert.True(blob.Length <= SignatureBlobReader.MaxSignatureBytes));
+    }
+
+    // Rewrites the uncompressed size in the entry's local header and central directory record.
+    private static void DeclareUncompressedSize(byte[] zip, string entryName, uint size)
+    {
+        var name = System.Text.Encoding.ASCII.GetBytes(entryName);
+        var patched = 0;
+        for (var i = 0; i + 4 <= zip.Length; i++)
+        {
+            var signature = BinaryPrimitives.ReadUInt32LittleEndian(zip.AsSpan(i));
+            var (sizeOffset, nameOffset) = signature switch
+            {
+                0x04034b50 => (22, 30),
+                0x02014b50 => (24, 46),
+                _ => (-1, -1),
+            };
+            if (sizeOffset < 0 || i + nameOffset + name.Length > zip.Length || !zip.AsSpan(i + nameOffset, name.Length).SequenceEqual(name))
+            {
+                continue;
+            }
+
+            BinaryPrimitives.WriteUInt32LittleEndian(zip.AsSpan(i + sizeOffset), size);
+            patched++;
+        }
+
+        Assert.Equal(2, patched);
+    }
 }

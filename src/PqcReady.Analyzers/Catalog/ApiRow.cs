@@ -48,6 +48,12 @@ internal enum ApiRole
     /// <summary>Takes a curve: an <c>ECCurve</c> argument, or the curve name in the <see cref="ApiRow.Parameter"/> argument.</summary>
     CurveConsumer,
 
+    /// <summary>
+    /// Takes a key size in bits that names the NIST curve of that field size: the <see cref="ApiRow.Parameter"/> argument or
+    /// the assigned value, such as <c>new ECDsaCng(256)</c> or <c>ecdsa.KeySize = 256</c> for P-256.
+    /// </summary>
+    CurveKeySize,
+
     /// <summary>A value that holds a curve in its <see cref="ApiRow.Member"/>, such as <c>ECParameters.Curve</c>.</summary>
     CurveCarrier,
 
@@ -103,6 +109,7 @@ internal sealed class ApiRow
         string? parameter = null,
         int? defaultKeySizeBits = null,
         string? label = null,
+        string[]? except = null,
         params AlgorithmUse[] uses)
     {
         Type = type;
@@ -113,6 +120,7 @@ internal sealed class ApiRow
         Parameter = parameter;
         DefaultKeySizeBits = defaultKeySizeBits;
         Label = label;
+        Except = except ?? Array.Empty<string>();
         Uses = uses;
     }
 
@@ -134,6 +142,9 @@ internal sealed class ApiRow
     internal int? DefaultKeySizeBits { get; }
 
     internal string? Label { get; }
+
+    /// <summary>Members of the type that the row does not cover although its <see cref="Access"/> would match them.</summary>
+    internal IReadOnlyList<string> Except { get; }
 
     /// <summary>The fixed uses the API implies: a hash, a protocol version, the components of a parameter set.</summary>
     internal IReadOnlyList<AlgorithmUse> Uses { get; }

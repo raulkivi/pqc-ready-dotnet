@@ -1,12 +1,12 @@
-Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-07 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 # Rule reference
 
 | Id | Title | Classification | Default profile | `cnsa2-strict` |
 |---|---|---|---|---|
 | [PQC001](PQC001.md) | Quantum-vulnerable asymmetric algorithm | quantum-vulnerable | warning | warning |
-| [PQC002](PQC002.md) | Certificate issued with a quantum-vulnerable key | quantum-vulnerable | warning | warning |
-| [PQC003](PQC003.md) | EdDSA signature algorithm | quantum-vulnerable | warning | warning |
+| [PQC002](PQC002.md) | Certificate request uses a quantum-vulnerable key | quantum-vulnerable | warning | warning |
+| [PQC003](PQC003.md) | EdDSA is quantum-vulnerable and not in CNSA 1.0 or 2.0 | quantum-vulnerable | warning | warning |
 | [PQC004](PQC004.md) | Legacy TLS protocol version | legacy TLS | warning | warning |
 | [PQC005](PQC005.md) | Algorithm chosen by name at run time | none (inventory note) | info | warning |
 | [PQC010](PQC010.md) | RSA modulus below 3072 bits | not CNSA 1.0 | info | warning |
@@ -15,6 +15,16 @@ Last changed: 2026-12-04 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 | [PQC013](PQC013.md) | AES key below 256 bits | not CNSA 1.0 | hidden | warning |
 | [PQC020](PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
 | [PQC021](PQC021.md) | PQC parameter set below CNSA 2.0, or SLH-DSA | not CNSA 2.0 | info | warning |
+
+## Categories
+
+Each rule has one diagnostic category, so `dotnet_analyzer_diagnostic.category-<category>.severity` in `.editorconfig` sets the severity of all its rules:
+
+- `PqcReady.QuantumVulnerable`: PQC001, PQC002, PQC003.
+- `PqcReady.LegacyTls`: PQC004.
+- `PqcReady.Inventory`: PQC005, PQC020.
+- `PqcReady.NotCnsa1`: PQC010, PQC011, PQC012, PQC013. PQC011 reports SHA-3 as not CNSA 2.0 under this category too.
+- `PqcReady.NotCnsa2`: PQC021.
 
 ## Profiles
 

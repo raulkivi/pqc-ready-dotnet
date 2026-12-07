@@ -5,7 +5,7 @@ Last changed: 2026-12-07 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 ## Setup
 
 - Tool: `dotnet-cbom` 1.2.0 (`--version`: "CycloneDX 1.6, profile 1.0"), knowledge base 1.0, rule list per its `docs/RULES.md` (last reviewed 2026-06-28).
-- Target: `samples/Legacy/Legacy.csproj` (net10.0, one file, `Program.cs`, one construct per rule, lines 13-21). `dotnet build samples/Legacy` succeeds with one warning (PQC001 on line 13); our analyzer has only PQC001 so far.
+- Target: `samples/Legacy/Legacy.csproj` (net10.0, one file, `Program.cs`, one construct per rule, lines 13-21 at the time of the run on 2026-12-03; the constructs are on lines 12-20 since).
 - Project load worked without `--restore` or `--allow-partial`. Coverage: "Analyzed 1 of 1 projects".
 - Commands (run from the repo root; output outside the repo):
 
@@ -24,7 +24,7 @@ dotnet-cbom scan samples/Legacy/Legacy.csproj --profile general --format cyclone
 
 ## Comparison table
 
-Line numbers refer to `samples/Legacy/Program.cs`. "Severity" is `cnsa2` / `general` (SARIF level in brackets).
+Line numbers refer to `samples/Legacy/Program.cs` as it was at the run, one line below today's. "Severity" is `cnsa2` / `general` (SARIF level in brackets).
 
 | Our rule | Construct (line) | dotnet-cbom rule | Severity | Verdict text | Matches our reading? |
 |---|---|---|---|---|---|

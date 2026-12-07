@@ -38,6 +38,18 @@ public class EccCurveAnalyzerTests
         { "ECParameters p = default; p.Curve = ECCurve.NamedCurves.brainpoolP256r1; var r = ECDiffieHellman.Create({|#0:p|});", "ECDH", "brainpoolP256r1" },
         { "var e = ECDiffieHellman.Create(); e.ImportParameters({|#0:new ECParameters { Curve = ECCurve.NamedCurves.nistP256 }|});", "ECDH", "P-256" },
         { "var e = ECDsa.Create(); e.ImportParameters({|#0:new ECParameters { Curve = ECCurve.NamedCurves.nistP256 }|});", "ECDSA", "P-256" },
+        { "var r = new ECDsaCng({|#0:256|});", "ECDSA", "P-256" },
+        { "var r = new ECDsaOpenSsl({|#0:256|});", "ECDSA", "P-256" },
+        { "var r = new ECDiffieHellmanCng({|#0:256|});", "ECDH", "P-256" },
+        { "var r = new ECDiffieHellmanOpenSsl(keySize: {|#0:256|});", "ECDH", "P-256" },
+        { "const int Bits = 256; var r = new ECDsaCng({|#0:Bits|});", "ECDSA", "P-256" },
+        { "var e = ECDsa.Create(); {|#0:e.KeySize = 256|};", "ECDSA", "P-256" },
+        { "var e = ECDiffieHellman.Create(); {|#0:e.KeySize = 256|};", "ECDH", "P-256" },
+        { "var e = new ECDsaOpenSsl { {|#0:KeySize = 256|} };", "ECDSA", "P-256" },
+        { "var curve = ECCurve.NamedCurves.nistP256; using var key = ECDsa.Create({|#0:curve|});", "ECDSA", "P-256" },
+        { "var curve = ECCurve.CreateFromFriendlyName(\"secP256k1\"); var other = curve; using var key = ECDiffieHellman.Create({|#0:other|});", "ECDH", "secp256k1" },
+        { "var curve = ECCurve.NamedCurves.brainpoolP256r1; var r = new ECDsaCng(); r.GenerateKey({|#0:curve|});", "ECDSA", "brainpoolP256r1" },
+        { "var curve = ECCurve.NamedCurves.nistP256; var p = new ECParameters { Curve = curve }; var r = ECDsa.Create({|#0:p|});", "ECDSA", "P-256" },
     };
 
     [Theory, MemberData(nameof(BclCurves))]
@@ -84,12 +96,27 @@ public class EccCurveAnalyzerTests
     [InlineData("var r = ECDiffieHellman.Create(new ECParameters { Curve = ECCurve.NamedCurves.nistP384 });")]
     [InlineData("ECParameters p = default; p.Curve = ECCurve.NamedCurves.nistP256; p.Curve = Curve; var r = ECDsa.Create(p);")]
     [InlineData("Other.Use(ECCurve.NamedCurves.nistP256);")]
+    [InlineData("var r = new ECDsaCng(384);")]
+    [InlineData("var r = new ECDsaOpenSsl(521);")]
+    [InlineData("var r = new ECDiffieHellmanCng(384);")]
+    [InlineData("var r = new ECDiffieHellmanOpenSsl(521);")]
+    [InlineData("var r = new ECDsaCng(RuntimeBits);")]
+    [InlineData("var r = new ECDsaCng(1000);")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = 384;")]
+    [InlineData("var e = ECDsa.Create(); e.KeySize = RuntimeBits;")]
+    [InlineData("var r = RSA.Create(); r.KeySize = 256;")]
+    [InlineData("var curve = ECCurve.NamedCurves.nistP384; var r = ECDsa.Create(curve);")]
+    [InlineData("var curve = ECCurve.NamedCurves.nistP256; curve = ECCurve.NamedCurves.nistP384; var r = ECDsa.Create(curve);")]
+    [InlineData("var curve = ECCurve.NamedCurves.nistP256; curve = Curve; var r = ECDsa.Create(curve);")]
+    [InlineData("var curve = ECCurve.NamedCurves.nistP256; Replace(ref curve); var r = ECDsa.Create(curve);")]
+    [InlineData("ECCurve curve = {|CS0165:curve|}; var r = ECDsa.Create(curve);")]
+    [InlineData("ECCurve a = {|CS0841:b|}; ECCurve b = a; var r = ECDsa.Create(a);")]
     public Task AllowedUnknownOrUnrelated_ReportsNothing(string statement) =>
         VerifyAsync<EccCurveAnalyzer>(
             $$"""
             using System.Security.Cryptography;
             static class Other { public static void Use(ECCurve curve) { } }
-            class C { static ECCurve Curve; static string Runtime = "nistP256"; void M() { {{statement}} } }
+            class C { static ECCurve Curve; static string Runtime = "nistP256"; static int RuntimeBits = 256; static void Replace(ref ECCurve c) => c = Curve; void M() { {{statement}} } }
             """);
 
     [Theory]

@@ -80,6 +80,44 @@ public class LegacyTlsProtocolAnalyzerTests
         class C { void M(SslStream s) { {{statement}} } }
         """);
 
+    [Theory]
+    [InlineData("if ((s.SslProtocol & SslProtocols.Tls) != 0) { }")]
+    [InlineData("if ((s.SslProtocol & (SslProtocols.Tls | SslProtocols.Tls11)) == 0) { }")]
+    [InlineData("if (s.SslProtocol.HasFlag(SslProtocols.Tls11)) { }")]
+    [InlineData("if (s.SslProtocol.HasFlag(SslProtocols.Tls | SslProtocols.Tls11)) { }")]
+    public Task FlagTestOnNegotiatedProtocol_ReportsNothing(string statement) => VerifyAsync(
+        $$"""
+        using System.Net.Security;
+        using System.Security.Authentication;
+        class C { void M(SslStream s) { {{statement}} } }
+        """);
+
+    [Theory]
+    [InlineData("ServicePointManager.SecurityProtocol &= ~(SecurityProtocolType.Ssl3 | SecurityProtocolType.Tls | SecurityProtocolType.Tls11);")]
+    [InlineData("ServicePointManager.SecurityProtocol &= ~SecurityProtocolType.Tls11;")]
+    [InlineData("ServicePointManager.SecurityProtocol = ServicePointManager.SecurityProtocol & ~(SecurityProtocolType.Tls | SecurityProtocolType.Tls11);")]
+    public Task RemovingLegacyProtocol_ReportsNothing(string statement) => VerifyAsync(
+        $$"""
+        using System.Net;
+        class C { void M() { {{statement}} } }
+        """);
+
+    [Fact]
+    public Task CompoundOr_Reports() => VerifyAsync(
+        """
+        using System.Net;
+        class C { void M() { ServicePointManager.SecurityProtocol |= {|#0:SecurityProtocolType.Tls12|}; } }
+        """,
+        Warning(DiagnosticIds.PQC004, Tls12Text).WithLocation(0));
+
+    [Fact]
+    public Task CombinationArgument_Reports() => VerifyAsync(
+        """
+        using System.Security.Authentication;
+        class C { static void Use(SslProtocols p) { } void M() { Use({|#0:SslProtocols.Tls12|} | SslProtocols.Tls13); } }
+        """,
+        Warning(DiagnosticIds.PQC004, Tls12Text).WithLocation(0));
+
     [Fact]
     public Task HandlerCombination_ReportsOnceOnTls12() => VerifyAsync(
         """

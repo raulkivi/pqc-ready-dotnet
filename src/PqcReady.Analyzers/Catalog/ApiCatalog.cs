@@ -67,8 +67,9 @@ internal static class ApiCatalog
         Factory(Bcl + "MLDsa", "ML-DSA"),
         Factory(Bcl + "MLKem", "ML-KEM"),
         Factory(Bcl + "SlhDsa", "SLH-DSA"),
-        // A composite key always embeds an ML-DSA component, so the factory is ML-DSA inventory.
-        Factory(Bcl + "CompositeMLDsa", "ML-DSA"),
+        // A composite key always embeds an ML-DSA component, so the factory is ML-DSA inventory. IsAlgorithmSupported is the
+        // only static method that creates no key; the IsSupported properties of all four types are not factory members.
+        Factory(Bcl + "CompositeMLDsa", "ML-DSA", except: "IsAlgorithmSupported"),
 
         // Key sizes outside a factory. RsaKeyGenerationParameters always feeds RsaKeyPairGenerator, which PQC001 reports.
         new("Org.BouncyCastle.Crypto.Parameters.RsaKeyGenerationParameters", ApiAccess.Constructor, null, ApiRole.KeyBits, "RSA", parameter: "strength"),
@@ -86,6 +87,14 @@ internal static class ApiCatalog
         new(Bcl + "ECDiffieHellman", ApiAccess.InstanceMethod, "ImportParameters", ApiRole.CurveConsumer, "ECDH"),
         // ECParameters says nothing about the algorithm; its curve is reported where a factory or import consumes it.
         new(Bcl + "ECParameters", ApiAccess.Type, "Curve", ApiRole.CurveCarrier),
+        // learn.microsoft.com: "Valid key sizes are 256, 384, and 521 bits"; ECDiffieHellmanOpenSsl(int) defaults "to the NIST
+        // prime curve of the specified size". A KeySize set on the instance picks the same curve for the next key.
+        new(Bcl + "ECDsaCng", ApiAccess.Constructor, null, ApiRole.CurveKeySize, "ECDSA", parameter: "keySize"),
+        new(Bcl + "ECDsaOpenSsl", ApiAccess.Constructor, null, ApiRole.CurveKeySize, "ECDSA", parameter: "keySize"),
+        new(Bcl + "ECDiffieHellmanCng", ApiAccess.Constructor, null, ApiRole.CurveKeySize, "ECDH", parameter: "keySize"),
+        new(Bcl + "ECDiffieHellmanOpenSsl", ApiAccess.Constructor, null, ApiRole.CurveKeySize, "ECDH", parameter: "keySize"),
+        new(Bcl + "ECDsa", ApiAccess.InstanceProperty, "KeySize", ApiRole.CurveKeySize, "ECDSA"),
+        new(Bcl + "ECDiffieHellman", ApiAccess.InstanceProperty, "KeySize", ApiRole.CurveKeySize, "ECDH"),
         new("Org.BouncyCastle.Asn1.X9.ECNamedCurveTable", ApiAccess.StaticMethod, "GetByName", ApiRole.CurveConsumer, "ECDSA", parameter: "name"),
         new("Org.BouncyCastle.Asn1.Sec.SecNamedCurves", ApiAccess.StaticMethod, "GetByName", ApiRole.CurveConsumer, "ECDSA", parameter: "name"),
         new("Org.BouncyCastle.Crypto.EC.CustomNamedCurves", ApiAccess.StaticMethod, "GetByName", ApiRole.CurveConsumer, "ECDSA", parameter: "name"),
@@ -124,6 +133,8 @@ internal static class ApiCatalog
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "SignHash", ApiRole.HashConsumer),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "VerifyData", ApiRole.HashConsumer),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "VerifyHash", ApiRole.HashConsumer),
+        new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "TrySignData", ApiRole.HashConsumer),
+        new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "TrySignHash", ApiRole.HashConsumer),
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.HashConsumer),
 
         // Algorithms chosen by name (PQC001 and PQC011 for a constant name, PQC005 otherwise).
@@ -198,8 +209,8 @@ internal static class ApiCatalog
     private static ApiRow Constructor(string type, string algorithm, int? defaultBits = null) =>
         new(type, ApiAccess.Constructor, null, ApiRole.KeyFactory, algorithm, defaultKeySizeBits: defaultBits);
 
-    private static ApiRow Factory(string type, string algorithm) =>
-        new(type, ApiAccess.Factory, null, ApiRole.KeyFactory, algorithm);
+    private static ApiRow Factory(string type, string algorithm, params string[] except) =>
+        new(type, ApiAccess.Factory, null, ApiRole.KeyFactory, algorithm, except: except);
 
     private static ApiRow HashType(string type, string algorithm, int bits) =>
         new(type, ApiAccess.Factory, null, ApiRole.HashFactory, uses: new AlgorithmUse(algorithm, HashOutputBits: bits));

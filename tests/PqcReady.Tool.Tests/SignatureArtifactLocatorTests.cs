@@ -108,6 +108,30 @@ public sealed class SignatureArtifactLocatorTests : IDisposable
         Assert.Equal(["App/bin/Ns.App.dll"], Relative(Discover()));
     }
 
+    // A project file is untrusted input: its DTD must not define the assembly name, read a file, or expand into a bomb.
+    [Theory]
+    [InlineData("<!DOCTYPE Project [<!ENTITY name \"Entity\">]><Project><PropertyGroup><AssemblyName>&name;</AssemblyName></PropertyGroup></Project>")]
+    [InlineData("<!DOCTYPE Project [<!ENTITY name SYSTEM \"name.txt\">]><Project><PropertyGroup><AssemblyName>&name;</AssemblyName></PropertyGroup></Project>")]
+    [InlineData("<!DOCTYPE Project [<!ENTITY a \"Entity\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;\"><!ENTITY c \"&b;&b;&b;&b;&b;&b;&b;&b;\">]><Project><PropertyGroup><AssemblyName>&c;</AssemblyName></PropertyGroup></Project>")]
+    public void A_project_file_dtd_is_not_processed(string project)
+    {
+        Touch("App/App.csproj", project);
+        Touch("App/name.txt", "Entity");
+        Touch("App/bin/App.dll");
+        Touch("App/bin/Entity.dll");
+
+        Assert.Equal(["App/bin/App.dll"], Relative(Discover()));
+    }
+
+    [Fact]
+    public void A_project_file_with_an_unused_dtd_still_yields_its_assembly_name()
+    {
+        Touch("App/App.csproj", "<!DOCTYPE Project [<!ENTITY unused \"x\">]><Project><PropertyGroup><AssemblyName>My.App</AssemblyName></PropertyGroup></Project>");
+        Touch("App/bin/My.App.dll");
+
+        Assert.Equal(["App/bin/My.App.dll"], Relative(Discover()));
+    }
+
     [Fact]
     public void A_project_without_a_bin_directory_gives_nothing()
     {

@@ -6,17 +6,17 @@ namespace PqcReady.Tool.Analysis;
 /// <summary>
 /// Takes the <c>Microsoft.NETFramework.ReferenceAssemblies.&lt;tfm&gt;</c> package from the NuGet global packages folder,
 /// else the installed .NET Framework targeting pack (Windows only), else the tool's cache, else downloads the package
-/// from nuget.org into that cache. The two package folders use NuGet's <c>&lt;id-lowercase&gt;/&lt;version&gt;/</c> layout.
+/// from nuget.org into that cache after checking it against a pinned hash. The two package folders use NuGet's <c>&lt;id-lowercase&gt;/&lt;version&gt;/</c> layout.
 /// The targeting pack comes second because on Windows the SDK uses it instead of restoring the package, so the global
 /// packages folder is often empty there.
 /// </summary>
-public sealed class NuGetReferenceAssemblyResolver(string globalPackagesFolder, string programFilesX86Folder, string cacheFolder, HttpClient http) : IReferenceAssemblyResolver
+/// <remarks>A null <paramref name="cacheFolder"/> means there is no per-user folder to cache in, so nothing is downloaded.</remarks>
+public sealed class NuGetReferenceAssemblyResolver(string globalPackagesFolder, string programFilesX86Folder, string? cacheFolder, VerifiedPackageDownload download) : IReferenceAssemblyResolver
 {
-    public const string FeedUrl = "https://api.nuget.org/v3-flatcontainer/";
-
     private static readonly HttpClient SharedHttp = new();
 
-    public static NuGetReferenceAssemblyResolver CreateDefault() => new(DefaultGlobalPackagesFolder(), DefaultProgramFilesX86Folder(), DefaultCacheFolder(), SharedHttp);
+    public static NuGetReferenceAssemblyResolver CreateDefault() =>
+        new(DefaultGlobalPackagesFolder(), DefaultProgramFilesX86Folder(), DefaultCacheFolder(), VerifiedPackageDownload.CreateDefault(SharedHttp));
 
     public static string DefaultGlobalPackagesFolder() =>
         Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } folder
@@ -27,14 +27,13 @@ public sealed class NuGetReferenceAssemblyResolver(string globalPackagesFolder, 
     public static string DefaultProgramFilesX86Folder() =>
         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
 
-    // GetFolderPath returns "" for a folder that does not exist yet, which would put the cache in the working directory.
-    public static string DefaultCacheFolder() =>
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create) is { Length: > 0 } data
-                ? data
-                : Path.GetTempPath(),
-            "pqc-ready",
-            "reference-assemblies");
+    public static string? DefaultCacheFolder() =>
+        CacheFolderUnder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create));
+
+    // GetFolderPath returns "" when there is no per-user data folder. The shared temp directory is no substitute:
+    // another user could plant reference assemblies there, so there is no cache at all.
+    public static string? CacheFolderUnder(string localApplicationData) =>
+        localApplicationData.Length == 0 ? null : Path.Combine(localApplicationData, "pqc-ready", "reference-assemblies");
 
     /// <summary>The reference assemblies already on this machine, or null when a download is needed.</summary>
     public string? FindInstalled(NetFrameworkTarget target)
@@ -43,7 +42,7 @@ public sealed class NuGetReferenceAssemblyResolver(string globalPackagesFolder, 
         [
             AssemblyFolder(PackageFolder(globalPackagesFolder, target), target),
             TargetingPackFolder(target),
-            AssemblyFolder(PackageFolder(cacheFolder, target), target),
+            cacheFolder is null ? string.Empty : AssemblyFolder(PackageFolder(cacheFolder, target), target),
         ];
         return candidates.FirstOrDefault(folder => folder.Length > 0 && Directory.Exists(folder));
     }
@@ -53,6 +52,11 @@ public sealed class NuGetReferenceAssemblyResolver(string globalPackagesFolder, 
         if (FindInstalled(target) is { } installed)
         {
             return installed;
+        }
+
+        if (cacheFolder is null)
+        {
+            throw new IOException("no per-user data folder to cache a download in");
         }
 
         var destination = PackageFolder(cacheFolder, target);
@@ -73,13 +77,7 @@ public sealed class NuGetReferenceAssemblyResolver(string globalPackagesFolder, 
 
     private async Task DownloadAsync(NetFrameworkTarget target, string destination, CancellationToken cancellationToken)
     {
-        var id = target.PackageId.ToLowerInvariant();
-        var version = NetFrameworkTarget.PackageVersion;
-        using var response = await http.GetAsync(new Uri($"{FeedUrl}{id}/{version}/{id}.{version}.nupkg"), cancellationToken);
-        response.EnsureSuccessStatusCode();
-        using var package = new MemoryStream();
-        await response.Content.CopyToAsync(package, cancellationToken);
-        package.Position = 0;
+        using var package = new MemoryStream(await download.FetchAsync(target, cancellationToken), writable: false);
 
         // Extracted beside the destination and moved in one step, so an interrupted download never looks like a cached package.
         var staging = $"{destination}.download-{Guid.NewGuid():N}";
@@ -88,7 +86,7 @@ public sealed class NuGetReferenceAssemblyResolver(string globalPackagesFolder, 
             ZipFile.ExtractToDirectory(package, staging);
             if (!Directory.Exists(AssemblyFolder(staging, target)))
             {
-                throw new InvalidDataException($"{target.PackageId} {version} has no build/.NETFramework/{target.FolderName} folder.");
+                throw new InvalidDataException($"{target.PackageId} {NetFrameworkTarget.PackageVersion} has no build/.NETFramework/{target.FolderName} folder.");
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);

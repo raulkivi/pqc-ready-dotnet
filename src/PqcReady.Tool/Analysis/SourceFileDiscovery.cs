@@ -2,8 +2,8 @@ using Microsoft.CodeAnalysis;
 
 namespace PqcReady.Tool.Analysis;
 
-/// <summary>A C# or Visual Basic file found under a scanned directory.</summary>
-public sealed record SourceFile(string Path, string Language, bool IsGenerated);
+/// <summary>A C# or Visual Basic file found under a scanned directory. An unreadable one (permissions, a lock) cannot be compiled.</summary>
+public sealed record SourceFile(string Path, string Language, bool IsGenerated, bool IsUnreadable = false);
 
 /// <summary>
 /// Lists the C# and Visual Basic files under a directory, skipping build output, IDE state and dependency folders,
@@ -32,7 +32,7 @@ public static class SourceFileDiscovery
             {
                 if (Languages.TryGetValue(Path.GetExtension(file), out var language))
                 {
-                    files.Add(new SourceFile(file, language, GeneratedCode.IsGenerated(file)));
+                    files.Add(Describe(file, language));
                 }
             }
 
@@ -46,5 +46,22 @@ public static class SourceFileDiscovery
         }
 
         return files.OrderBy(f => f.Path, StringComparer.Ordinal).ToList();
+    }
+
+    private static SourceFile Describe(string file, string language)
+    {
+        try
+        {
+            // The open also catches a file whose name marks it generated, which the header check never reads.
+            using (File.OpenRead(file))
+            {
+            }
+
+            return new SourceFile(file, language, GeneratedCode.IsGenerated(file));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return new SourceFile(file, language, IsGenerated: false, IsUnreadable: true);
+        }
     }
 }

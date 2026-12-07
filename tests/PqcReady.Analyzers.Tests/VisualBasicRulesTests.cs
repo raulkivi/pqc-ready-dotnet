@@ -43,6 +43,20 @@ public class VisualBasicRulesTests
         "Imports System.Security.Authentication\nClass C\n    Function M(p As SslProtocols) As Boolean\n        If p = SslProtocols.Tls12 Then Return True\n        Return False\n    End Function\nEnd Class\n",
         Net80);
 
+    [Theory]
+    [InlineData("ServicePointManager.SecurityProtocol = ServicePointManager.SecurityProtocol And Not (SecurityProtocolType.Ssl3 Or SecurityProtocolType.Tls Or SecurityProtocolType.Tls11)")]
+    [InlineData("If (s.SslProtocol And SslProtocols.Tls) <> 0 Then Return")]
+    [InlineData("If s.SslProtocol.HasFlag(SslProtocols.Tls11) Then Return")]
+    public Task Pqc004_RemovalOrFlagTest_ReportsNothing(string statement) => VisualBasicAnalyzerVerifier.VerifyAsync<LegacyTlsProtocolAnalyzer>(
+        $"Imports System.Net\nImports System.Net.Security\nImports System.Security.Authentication\nClass C\n    Sub M(s As SslStream)\n        {statement}\n    End Sub\nEnd Class\n",
+        Net80);
+
+    [Fact]
+    public Task Pqc004_OrInAssignment_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<LegacyTlsProtocolAnalyzer>(
+        Body("Imports System.Net\n", "ServicePointManager.SecurityProtocol = ServicePointManager.SecurityProtocol Or {|#0:SecurityProtocolType.Tls12|}"),
+        Net80,
+        Warning(DiagnosticIds.PQC004, Tls12Text).WithLocation(0));
+
     [Fact]
     public Task Pqc005_RuntimeName_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<RuntimeAlgorithmNameAnalyzer>(
         $"{Header}Class C\n    Sub M(name As String)\n        Dim a = {{|#0:CryptoConfig.CreateFromName(name)|}}\n    End Sub\nEnd Class\n",

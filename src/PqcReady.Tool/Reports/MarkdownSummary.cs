@@ -10,7 +10,7 @@ public static class MarkdownSummary
     public static string Render(ScanResult result, DateOnly date)
     {
         var text = new StringBuilder();
-        text.Append(CultureInfo.InvariantCulture, $"# PQC readiness: {result.TargetName}\n\n");
+        text.Append(CultureInfo.InvariantCulture, $"# PQC readiness: {CellText.Markdown(result.TargetName)}\n\n");
         text.Append(CultureInfo.InvariantCulture, $"Last changed: {date:yyyy-MM-dd}\n");
 
         var classifications = SummaryTables.Classifications(result.Findings);
@@ -38,7 +38,7 @@ public static class MarkdownSummary
             text.Append("\n## Projects that failed to load\n\n");
             foreach (var failure in result.LoadFailures)
             {
-                text.Append(CultureInfo.InvariantCulture, $"- {Escape(failure)}\n");
+                text.Append(CultureInfo.InvariantCulture, $"- {CellText.Markdown(failure)}\n");
             }
         }
 
@@ -61,9 +61,7 @@ public static class MarkdownSummary
         text.Append('|').AppendJoin("|", table.Headers.Select(_ => "---")).Append("|\n");
         foreach (var row in table.Rows)
         {
-            text.Append("| ").AppendJoin(" | ", row.Select(Escape)).Append(" |\n");
+            text.Append("| ").AppendJoin(" | ", row.Select(CellText.Markdown)).Append(" |\n");
         }
     }
-
-    private static string Escape(string cell) => cell.Replace("|", "\\|", StringComparison.Ordinal);
 }

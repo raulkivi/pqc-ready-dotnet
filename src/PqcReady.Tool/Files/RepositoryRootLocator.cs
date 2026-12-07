@@ -1,39 +1,27 @@
-using System.Diagnostics;
-
 namespace PqcReady.Tool.Files;
 
-/// <summary>The git work tree root, which output paths are relative to; the start directory outside git.</summary>
+/// <summary>
+/// The git work tree root, which output paths are relative to. It looks for the <c>.git</c> marker instead of running git,
+/// because git is missing or refuses (<c>dubious ownership</c>) in many CI containers.
+/// </summary>
 public static class RepositoryRootLocator
 {
-    public static string Locate(string startDirectory)
+    /// <summary>The nearest directory at or above <paramref name="startDirectory"/> with a <c>.git</c> directory or file, else null.</summary>
+    public static string? Find(string startDirectory)
     {
-        try
+        for (var directory = new DirectoryInfo(Path.GetFullPath(startDirectory)); directory is not null; directory = directory.Parent)
         {
-            var start = new ProcessStartInfo("git")
+            // A worktree or submodule has a .git file, not a directory.
+            var marker = Path.Combine(directory.FullName, ".git");
+            if (Directory.Exists(marker) || File.Exists(marker))
             {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-            };
-            foreach (var argument in new[] { "-C", startDirectory, "rev-parse", "--show-toplevel" })
-            {
-                start.ArgumentList.Add(argument);
+                return directory.FullName;
             }
-
-            using var git = Process.Start(start);
-            if (git is null)
-            {
-                return startDirectory;
-            }
-
-            var output = git.StandardOutput.ReadToEnd().Trim();
-            git.WaitForExit();
-            return git.ExitCode == 0 && Directory.Exists(output) ? Path.GetFullPath(output) : startDirectory;
         }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            // git is not installed.
-            return startDirectory;
-        }
+
+        return null;
     }
+
+    /// <summary>The root, or the start directory outside git.</summary>
+    public static string Locate(string startDirectory) => Find(startDirectory) ?? startDirectory;
 }

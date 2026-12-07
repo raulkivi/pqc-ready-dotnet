@@ -69,7 +69,14 @@ public static class SarifWriter
                 :
                 [
                     new SarifLocation(new SarifPhysicalLocation(
-                        new SarifArtifactLocation(finding.Location.Path, SourceRoot),
+                        ArtifactLocation(finding.Location.Path),
                         finding.Location.Line is { } line ? new SarifRegion(line, finding.Location.Column) : null)),
-                ]);
+                ],
+            finding.IsSuppressed ? [new SarifSuppression("inSource")] : null);
+
+    // A path outside the repository has no place under the source root, so it carries no base and GitHub does not map it.
+    private static SarifArtifactLocation ArtifactLocation(string path) =>
+        new(
+            string.Join('/', path.Split('/').Select(Uri.EscapeDataString)),
+            path.StartsWith(RepositoryPaths.ExternalPrefix, StringComparison.Ordinal) ? null : SourceRoot);
 }
