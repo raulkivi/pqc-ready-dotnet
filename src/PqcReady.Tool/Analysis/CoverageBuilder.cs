@@ -27,6 +27,10 @@ public sealed partial class CoverageBuilder(string repositoryRoot)
     public void Skipped(Project project) =>
         Mark(EntryFor(project.FilePath ?? project.Name, project.Language), CoverageStatus.Skipped, $"language not supported: {project.Language}");
 
+    /// <summary>A project file whose extension has no language: it is skipped, and the scan is partial.</summary>
+    public void SkippedProjectType(string projectPath) =>
+        Mark(EntryFor(projectPath, "unknown"), CoverageStatus.Skipped, $"project type not supported: {Path.GetExtension(projectPath).ToLowerInvariant()}");
+
     /// <summary>Attributes a workspace failure to the project file named in its text, else to <paramref name="fallbackPath"/>.</summary>
     public void Failed(string message, string fallbackPath)
     {

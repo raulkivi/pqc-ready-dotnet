@@ -143,6 +143,54 @@ public sealed class SourcesAnalyzerTests : IDisposable
     }
 
     [Fact]
+    public async Task A_download_timeout_means_the_reference_assemblies_are_not_available()
+    {
+        Write("Program.cs", "class Program { }");
+
+        var result = await AnalyzeAsync(App, temp.Path, resolver: new TimeoutResolver());
+
+        Assert.NotEmpty(result.LoadFailures);
+        Assert.Equal(CoverageStatus.Failed, Assert.Single(result.Coverage.Projects).Status);
+    }
+
+    [Fact]
+    public async Task A_cancellation_the_caller_requested_still_propagates()
+    {
+        Write("Program.cs", "class Program { }");
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        var analyzer = new SourcesAnalyzer(AnalyzerDiscovery.FromPqcReadyAnalyzers(), new SourcesOptions(NetFrameworkTarget.Default, []), new TimeoutResolver());
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            analyzer.AnalyzeAsync(App, new DiagnosticFindingFactory(temp.Path), cancellation.Token));
+    }
+
+    [Fact]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public async Task An_unreadable_source_file_is_left_out_with_a_warning_and_the_scan_goes_on()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "File mode bits do not block reading on Windows.");
+        Assert.SkipWhen(Environment.IsPrivilegedProcess, "A privileged process reads files whatever their mode.");
+        Write("Hashing.cs", "class Hashing { int Size() { using (var sha1 = new System.Security.Cryptography.SHA1Managed()) { return sha1.HashSize; } } }");
+        var locked = Write("Locked.cs", "class Locked { }");
+        File.SetUnixFileMode(locked, UnixFileMode.None);
+
+        try
+        {
+            var result = await AnalyzeAsync(App, temp.Path);
+
+            Assert.Empty(result.LoadFailures);
+            Assert.Contains("App/Locked.cs: unreadable source file, skipped", result.Warnings);
+            Assert.Contains(result.Findings, f => f.RuleId == RuleIds.PQC011 && f.Location.Path == "App/Hashing.cs");
+            Assert.Equal(1, Assert.Single(result.Coverage.Projects).SourceFiles);
+        }
+        finally
+        {
+            File.SetUnixFileMode(locked, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+    }
+
+    [Fact]
     public async Task A_directory_without_sources_warns_and_analyzes_nothing()
     {
         Write("readme.txt", "nothing to compile");
@@ -165,6 +213,13 @@ public sealed class SourcesAnalyzerTests : IDisposable
         var emitted = compilation.Emit(path, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(emitted.Success, string.Join("\n", emitted.Diagnostics));
         return path;
+    }
+
+    // HttpClient reports its timeout as a TaskCanceledException that nobody requested.
+    private sealed class TimeoutResolver : IReferenceAssemblyResolver
+    {
+        public Task<string> ResolveAsync(NetFrameworkTarget target, CancellationToken cancellationToken) =>
+            throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout", new TimeoutException());
     }
 
     private sealed class FailingResolver : IReferenceAssemblyResolver

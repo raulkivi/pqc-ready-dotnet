@@ -71,8 +71,8 @@ Wrote scan/pqc-ready.md
 | `--signatures [<path>]` | off | Read Authenticode and NuGet package signatures: the file at `<path>`, every `.dll`, `.exe` and `.nupkg` under a directory, or without a path the own assembly and packages under `bin/` of each project under the files root. See [Signatures](#signatures). |
 | `--cbom-version <1.6\|1.7>` | `1.7` | CycloneDX version; `1.6` drops the 1.7-only fields. |
 | `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
-| `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. Hidden-severity and suppressed findings count only with `--include-hidden`. |
-| `--include-hidden` | off | Also show hidden-severity findings (PQC011, PQC013 and PQC020 by default) and suppressed findings on the console and in SARIF, and count them toward `--fail-on`; the CBOM and Markdown always include them. |
+| `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. |
+| `--include-hidden` | off | Also show hidden-severity findings (PQC011, PQC013 and PQC020 by default) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding. |
 | `--fail-on-partial` | off | Exit 2 when coverage is partial: a project failed to load or was skipped, or references did not resolve. |
 | `--verbose` | off | Print the stack trace of an internal error. |
 | `--from-sources` | off | Treat `<path>` as a directory and compile its `*.cs` and `*.vb` files without MSBuild; see [.NET Framework](#net-framework). |
@@ -102,12 +102,12 @@ Not seen: the `machineKey` `decryption` attribute (AES states no key size), DES 
 
 A project that fails to load, is skipped or compiles with unresolved references produces no findings, so a clean inventory can hide gaps. Every output states the coverage:
 
-- `pqc-ready.md` has a `## Coverage` section before `## Limits`, with the table `Project | Status | Source files | Unresolved references | Note`. Status is `analyzed`, `failed` or `skipped`; a skipped project has the note `language not supported: <language>` (C# and Visual Basic are analyzed), and a failed one carries the load failure.
+- `pqc-ready.md` has a `## Coverage` section before `## Limits`, with the table `Project | Status | Source files | Unresolved references | Note`. Status is `analyzed`, `failed` or `skipped`; a skipped project has the note `language not supported: <language>` (C# and Visual Basic are analyzed) or `project type not supported: <extension>` (`.dcproj`, `.sqlproj`, `.vcxproj` and other project types MSBuildWorkspace has no language for), and a failed one carries the load failure.
 - Unresolved references are the distinct compiler errors CS0246, CS0234, CS0012, CS0400 and CS0103 in C#, and BC30002, BC30451, BC30456 and BC30652 in Visual Basic (type, namespace or assembly not found), plus metadata references whose file does not exist. Run `dotnet restore` first when they show up.
 - The console prints `Coverage: N projects analyzed, M failed, K skipped, U unresolved references`, and `Scan is partial` when any project failed or was skipped or any reference is unresolved. stderr gets one warning per skipped project and per project with unresolved references.
 - The CBOM has `metadata.properties` entries `pqc-ready:coverage:projectsAnalyzed`, `pqc-ready:coverage:projectsFailed`, `pqc-ready:coverage:projectsSkipped`, `pqc-ready:coverage:sourceFiles`, `pqc-ready:coverage:unresolvedReferences` and `pqc-ready:coverage:partial` (`true` or `false`).
 
-Paths outside the repository root appear as `<external>/<file name>` in every output.
+Paths outside the repository root appear as `<external>/<file name>` in every output. The repository root is the nearest directory above the scanned one that holds a `.git` directory or file; without one, paths are relative to the scanned directory and stderr gets a `warning:` line. A source file the scan cannot read is left out of a `--from-sources` scan with the warning `<path>: unreadable source file, skipped`; coverage does not count that as partial.
 
 ### Signatures
 
@@ -199,7 +199,7 @@ dotnet_diagnostic.PQC010.severity = none
 dotnet_diagnostic.PQC013.severity = error
 ```
 
-`pqc-ready scan` reads the same settings: the profile when the project references `PqcReady.Analyzers`, and `.editorconfig` severities always. A rule set to `none` or `silent`, listed in `NoWarn` or disabled with `#pragma` is a hidden finding in the scan: it stays in the CBOM and the Markdown summary, and leaves the console, SARIF and the exit code unless `--include-hidden` is set.
+`pqc-ready scan` reads the same settings: the profile when the project references `PqcReady.Analyzers`, and `.editorconfig` severities always. A rule set to `none` or `silent`, listed in `NoWarn` or disabled with `#pragma` stays in the CBOM and the Markdown summary and leaves the console, SARIF and the exit code unless `--include-hidden` is set. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed.
 
 ## SARIF to GitHub code scanning
 

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using PqcReady.Tool.Analysis;
 using PqcReady.Tool.Files;
 using PqcReady.Tool.Model;
 using PqcReady.Tool.Reports;
@@ -124,6 +125,110 @@ public sealed class ScanRunnerTests : IDisposable
         Assert.Single(lines);
         Assert.StartsWith("pqc-ready: internal error: ", lines[0], StringComparison.Ordinal);
         Assert.DoesNotContain(" at ", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_timeout_that_surfaces_as_task_canceled_is_an_internal_error_not_an_unhandled_exception()
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var runner = new ScanRunner(output, error, TimeProvider.System, new ThrowingAnalyzer(new TaskCanceledException("timeout")));
+
+        var exitCode = await runner.RunAsync(new ScanOptions(LegacyProject, temp.Path, FailOn: FailOn.None), CancellationToken.None);
+
+        Assert.Equal(ExitCodes.InternalError, exitCode);
+        Assert.StartsWith("pqc-ready: internal error: ", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_cancellation_the_caller_requested_is_not_swallowed()
+    {
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        var runner = new ScanRunner(new StringWriter(), new StringWriter(), TimeProvider.System, new ThrowingAnalyzer(new OperationCanceledException(cancellation.Token)));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            runner.RunAsync(new ScanOptions(LegacyProject, temp.Path), cancellation.Token));
+    }
+
+    private sealed class FixedAnalyzer(params LocatedFinding[] findings) : ICodeAnalyzer
+    {
+        public Task<CodeAnalysisResult> AnalyzeAsync(string path, DiagnosticFindingFactory factory, CancellationToken cancellationToken) =>
+            Task.FromResult(new CodeAnalysisResult(findings, [], [], ScanCoverage.Empty));
+    }
+
+    private static LocatedFinding Vulnerable(bool suppressed) =>
+        SampleScan.Create().Findings.First(f => f.Classification == PqcReady.Core.Classification.QuantumVulnerable) with { IsSuppressed = suppressed };
+
+    private async Task<(int ExitCode, string Output, SarifResult[] Sarif)> RunWithAsync(LocatedFinding finding, bool includeHidden)
+    {
+        Directory.CreateDirectory(temp.File("app/x"));
+        using var output = new StringWriter();
+        var options = new ScanOptions(temp.File("app/App.csproj"), temp.File("out/x"), Sarif: true, IncludeHidden: includeHidden);
+        var exitCode = await new ScanRunner(output, new StringWriter(), TimeProvider.System, new FixedAnalyzer(finding)).RunAsync(options, CancellationToken.None);
+        var sarif = SarifWriter.Deserialize(File.ReadAllText(Path.Combine(options.OutputDirectory, ScanRunner.SarifFile))).Runs[0].Results;
+        return (exitCode, output.ToString(), [.. sarif]);
+    }
+
+    [Fact]
+    public async Task A_suppressed_finding_never_counts_toward_the_exit_code()
+    {
+        var (exitCode, _, _) = await RunWithAsync(Vulnerable(suppressed: true), includeHidden: true);
+
+        Assert.Equal(ExitCodes.Success, exitCode);
+    }
+
+    [Fact]
+    public async Task With_include_hidden_a_suppressed_finding_is_listed_and_marked_suppressed_in_sarif()
+    {
+        var (_, output, sarif) = await RunWithAsync(Vulnerable(suppressed: true), includeHidden: true);
+
+        Assert.Contains("PQC", output, StringComparison.Ordinal);
+        Assert.Equal("inSource", Assert.Single(Assert.Single(sarif).Suppressions!).Kind);
+    }
+
+    [Fact]
+    public async Task An_unsuppressed_finding_still_fails_the_scan_and_has_no_suppression()
+    {
+        var (exitCode, _, sarif) = await RunWithAsync(Vulnerable(suppressed: false), includeHidden: true);
+
+        Assert.Equal(ExitCodes.FindingsAtOrAboveThreshold, exitCode);
+        Assert.Null(Assert.Single(sarif).Suppressions);
+    }
+
+    private async Task<string> ErrorFor(string appDirectory)
+    {
+        Directory.CreateDirectory(appDirectory);
+        using var error = new StringWriter();
+        await new ScanRunner(new StringWriter(), error, TimeProvider.System, new FixedAnalyzer())
+            .RunAsync(new ScanOptions(Path.Combine(appDirectory, "App.csproj"), temp.File("out/x"), FailOn: FailOn.None), CancellationToken.None);
+        return error.ToString();
+    }
+
+    [Fact]
+    public async Task Outside_a_git_repository_one_warning_says_paths_are_relative_to_the_scanned_directory()
+    {
+        var error = await ErrorFor(Path.Combine(temp.Path, "plain"));
+
+        var line = Assert.Single(error.Split('\n', StringSplitOptions.RemoveEmptyEntries), l => l.Contains("no git repository", StringComparison.Ordinal));
+        Assert.StartsWith("warning: ", line, StringComparison.Ordinal);
+        Assert.Contains("paths are relative to", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Inside_a_git_repository_there_is_no_git_warning()
+    {
+        Directory.CreateDirectory(Path.Combine(temp.Path, "repo", ".git"));
+
+        var error = await ErrorFor(Path.Combine(temp.Path, "repo", "app"));
+
+        Assert.DoesNotContain("no git repository", error, StringComparison.Ordinal);
+    }
+
+    private sealed class ThrowingAnalyzer(Exception exception) : ICodeAnalyzer
+    {
+        public Task<CodeAnalysisResult> AnalyzeAsync(string path, DiagnosticFindingFactory factory, CancellationToken cancellationToken) =>
+            throw exception;
     }
 
     [Fact]

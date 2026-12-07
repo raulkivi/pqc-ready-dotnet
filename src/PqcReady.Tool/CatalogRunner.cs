@@ -14,7 +14,7 @@ public sealed class CatalogRunner(TextWriter output, TextWriter error)
         {
             return Task.FromResult(Run(options));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             error.WriteLine($"pqc-ready: internal error: {exception.Message}");
             return Task.FromResult(ExitCodes.InternalError);
