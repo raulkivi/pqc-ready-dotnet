@@ -1,4 +1,3 @@
-using System.Xml.Linq;
 using PqcReady.Tool.Model;
 
 namespace PqcReady.Tool.Files;
@@ -53,7 +52,7 @@ public static class SignatureArtifactLocator
         var fallback = Path.GetFileNameWithoutExtension(projectFile);
         try
         {
-            var name = XDocument.Load(projectFile).Descendants().FirstOrDefault(e => e.Name.LocalName == "AssemblyName")?.Value.Trim();
+            var name = SafeXml.Load(projectFile).Descendants().FirstOrDefault(e => e.Name.LocalName == "AssemblyName")?.Value.Trim();
             return string.IsNullOrEmpty(name) || name.Contains("$(", StringComparison.Ordinal) ? fallback : name;
         }
         catch (Exception exception) when (exception is System.Xml.XmlException or IOException or UnauthorizedAccessException)

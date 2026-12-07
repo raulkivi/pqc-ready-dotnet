@@ -7,7 +7,7 @@ public static class ConsoleSummary
 {
     public static void Write(ScanResult result, TextWriter output)
     {
-        output.WriteLine($"pqc-ready: {result.TargetName}");
+        output.WriteLine($"pqc-ready: {CellText.Plain(result.TargetName)}");
         var classifications = SummaryTables.Classifications(result.Findings);
         var runtimeNames = SummaryTables.RuntimeNames(result.Findings);
         if (classifications.Count == 0 && runtimeNames.Rows.Count == 0)

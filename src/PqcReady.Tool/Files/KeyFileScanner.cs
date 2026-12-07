@@ -31,7 +31,7 @@ public static class KeyFileScanner
 
     public static IReadOnlyList<KeyRecord> Scan(string fullPath, FindingLocation location)
     {
-        var bytes = File.ReadAllBytes(fullPath);
+        var bytes = CandidateFile.ReadAllBytes(fullPath);
         var keyOnly = KeyOnlyExtensions.Contains(Path.GetExtension(fullPath));
         if (!PemBlocks.LooksLikePem(bytes))
         {
