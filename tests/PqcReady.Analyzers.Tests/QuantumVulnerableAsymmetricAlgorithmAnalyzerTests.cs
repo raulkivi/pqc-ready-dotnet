@@ -70,6 +70,7 @@ public class QuantumVulnerableAsymmetricAlgorithmAnalyzerTests
         { "new RsaDigestSigner(null)", "RSA" },
         { "new ECDHBasicAgreement()", "ECDH" },
         { "new ECDHCBasicAgreement()", "ECDH" },
+        { "new ECMqvBasicAgreement()", "ECDH" },
         { "new DHBasicAgreement()", "DH" },
     };
 

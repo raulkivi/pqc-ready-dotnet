@@ -51,6 +51,12 @@ public class AlgorithmApiMapTests
             row => Assert.NotNull(row.Parameter));
 
     [Fact]
+    public void RolesThatReadAName_NameTheParameter() =>
+        Assert.All(
+            ApiCatalog.Rows.Where(row => row.Role is ApiRole.AlgorithmNameFactory or ApiRole.HashNameWrapper or ApiRole.HashNameParameter),
+            row => Assert.NotNull(row.Parameter));
+
+    [Fact]
     public async Task EveryRowType_ResolvesInTheReferencedPackages()
     {
         var bcl = await CompilationOf(Net100);

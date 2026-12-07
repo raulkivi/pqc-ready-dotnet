@@ -29,7 +29,8 @@ public sealed class AesKeySizeAnalyzer : DiagnosticAnalyzer
         {
             var map = AlgorithmApiMap.For(start.Compilation);
             start.RegisterOperationAction(operation => AnalyzeAssignment(operation, map), OperationKind.SimpleAssignment);
-            start.RegisterOperationAction(operation => AnalyzeCreation(operation, map), OperationKind.ObjectCreation);
+            start.RegisterOperationAction(operation => AnalyzeKeyArgument(operation, map), OperationKind.ObjectCreation);
+            start.RegisterOperationAction(operation => AnalyzeKeyArgument(operation, map), OperationKind.Invocation);
         });
     }
 
@@ -46,13 +47,13 @@ public sealed class AesKeySizeAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static void AnalyzeCreation(OperationAnalysisContext context, AlgorithmApiMap map)
+    private static void AnalyzeKeyArgument(OperationAnalysisContext context, AlgorithmApiMap map)
     {
-        var creation = (IObjectCreationOperation)context.Operation;
+        var call = context.Operation;
 
         // By parameter name: a named argument may come after the tag size in source order.
-        if (map.Find(creation, ApiRole.KeyBytes) is { Algorithm: { } algorithm, Parameter: { } parameter }
-            && OperationMethods.ArgumentNamed(creation, parameter) is { } key)
+        if (map.Find(call, ApiRole.KeyBytes) is { Algorithm: { } algorithm, Parameter: { } parameter }
+            && OperationMethods.ArgumentNamed(call, parameter) is { } key)
         {
             ReportKeyBytes(context, algorithm, ConstantValues.ByteLengthOf(key.Value, map), key.Value.Syntax);
         }

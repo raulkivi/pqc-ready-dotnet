@@ -77,15 +77,23 @@ internal enum ApiRole
 
     /// <summary>
     /// Creates an algorithm instance from the name in the <see cref="ApiRow.Parameter"/> argument, such as
-    /// <c>CryptoConfig.CreateFromName</c>; <see cref="AlgorithmNameTable"/> resolves a constant name to a use.
+    /// <c>CryptoConfig.CreateFromName</c>; the row's <see cref="ApiRow.Names"/> resolves a constant name to its uses.
     /// </summary>
     AlgorithmNameFactory,
 
     /// <summary>
-    /// Wraps the hash name in the <see cref="ApiRow.Parameter"/> argument: <c>new HashAlgorithmName(string)</c>. It counts only
-    /// where a <see cref="HashConsumer"/> takes it, like the <see cref="HashName"/> properties.
+    /// Wraps the hash name in the <see cref="ApiRow.Parameter"/> argument: <c>new HashAlgorithmName(string)</c> or
+    /// <c>CryptoConfig.MapNameToOID(string)</c>. It counts only where a <see cref="HashConsumer"/> takes it, like the
+    /// <see cref="HashName"/> properties.
     /// </summary>
-    HashNameConstructor,
+    HashNameWrapper,
+
+    /// <summary>
+    /// Signs or verifies with the hash named by the string in the <see cref="ApiRow.Parameter"/> argument: the
+    /// <c>object halg</c> and <c>string str</c> parameters of the CSP types. <see cref="AlgorithmNameTable"/> resolves a
+    /// constant name or OID; an argument that is not a string (a hash instance, a <c>Type</c>) is not read.
+    /// </summary>
+    HashNameParameter,
 
     /// <summary>Builds a certificate request from a key argument.</summary>
     CertificateRequest,
@@ -110,6 +118,7 @@ internal sealed class ApiRow
         int? defaultKeySizeBits = null,
         string? label = null,
         string[]? except = null,
+        IAlgorithmNameTable? names = null,
         params AlgorithmUse[] uses)
     {
         Type = type;
@@ -121,6 +130,7 @@ internal sealed class ApiRow
         DefaultKeySizeBits = defaultKeySizeBits;
         Label = label;
         Except = except ?? Array.Empty<string>();
+        Names = names;
         Uses = uses;
     }
 
@@ -145,6 +155,12 @@ internal sealed class ApiRow
 
     /// <summary>Members of the type that the row does not cover although its <see cref="Access"/> would match them.</summary>
     internal IReadOnlyList<string> Except { get; }
+
+    /// <summary>
+    /// The names an <see cref="ApiRole.AlgorithmNameFactory"/> row accepts; null for the .NET factories, which read
+    /// <see cref="AlgorithmNameTable"/>. Each library has its own names, so one library's factory never resolves the other's.
+    /// </summary>
+    internal IAlgorithmNameTable? Names { get; }
 
     /// <summary>The fixed uses the API implies: a hash, a protocol version, the components of a parameter set.</summary>
     internal IReadOnlyList<AlgorithmUse> Uses { get; }
