@@ -14,7 +14,7 @@ internal static class KeyFactoryUses
         {
             var map = AlgorithmApiMap.For(start.Compilation);
             start.RegisterOperationAction(operation => Analyze(operation, map, rule), kinds);
-            XmlAlgorithmUses.Register(start, map, rule);
+            AlgorithmConstantUses.Register(start, map, rule);
         });
 
     private static void Analyze(OperationAnalysisContext context, AlgorithmApiMap map, DiagnosticDescriptor rule)

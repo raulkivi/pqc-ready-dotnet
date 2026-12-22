@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PQC011 reports HMAC types by their hash: `HMACSHA1`, `HMACMD5`, `HMACSHA256` and the SHA-3 HMACs, and their names in `HMAC.Create` and `KeyedHashAlgorithm.Create`. PQC014 reports `MACTripleDES`, and PQC005 a run-time name in the two factories.
 - The tool reports `membership` `hashAlgorithmType` and forms `credentials` `passwordFormat` in `web.config` as PQC011.
 - XML Signature and XML Encryption algorithms are reported by URI, from the `SignedXml` and `EncryptedXml` constants and from strings passed to `EncryptionMethod`, `SignedInfo.SignatureMethod` and `Reference.DigestMethod`: RSA, DSA and ECDSA as PQC001, digests as PQC011, AES-128 and AES-192 as PQC013, DES and Triple DES as PQC014.
+- `SecurityAlgorithms` constants of `System.IdentityModel.Tokens` and `Microsoft.IdentityModel.Tokens` are reported, and the same names and URIs as strings in `SigningCredentials`, `EncryptingCredentials` and their `X509` variants: public-key algorithms as PQC001, digests as PQC011, `ES256` as PQC012, AES-128 and AES-192 as PQC013, DES and Triple DES as PQC014.
 - PQC011 reports the hash passed to `IncrementalHash.CreateHash` and `CreateHMAC`; a run-time name there is a PQC005 finding.
 - A factory passed as a delegate (`Func<HashAlgorithm> f = MD5.Create`) is reported like the call.
 - PQC005 reports `GeneratorUtilities.GetKeyGenerator` and `WrapperUtilities.GetWrapper` with a name that is not a constant.

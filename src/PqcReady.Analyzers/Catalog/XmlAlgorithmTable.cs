@@ -14,6 +14,7 @@ internal sealed class XmlAlgorithmTable : IAlgorithmNameTable
     private const string Enc = "http://www.w3.org/2001/04/xmlenc#";
     private const string Enc11 = "http://www.w3.org/2009/xmlenc11#";
     private const string Dsig = "http://www.w3.org/2000/09/xmldsig#";
+    private const string Dsig2007 = "http://www.w3.org/2007/05/xmldsig-more#";
     private const string DsigMore = "http://www.w3.org/2001/04/xmldsig-more#";
 
     private static readonly AlgorithmUse Sha1 = new("SHA-1", HashOutputBits: 160);
@@ -43,6 +44,9 @@ internal sealed class XmlAlgorithmTable : IAlgorithmNameTable
         [Enc11 + "aes192-gcm"] = new[] { Aes192 },
         [Enc + "rsa-1_5"] = new[] { Rsa },
         [Enc + "rsa-oaep-mgf1p"] = new[] { RsaOaep },
+
+        // Not a W3C URI: Microsoft.IdentityModel.Tokens defines RsaOaepKeyWrap this way.
+        [Enc + "rsa-oaep"] = new[] { RsaOaep },
         [Enc11 + "rsa-oaep"] = new[] { RsaOaep },
         [Enc + "sha256"] = new[] { Sha256 },
         [Dsig + "sha1"] = new[] { Sha1 },
@@ -56,6 +60,9 @@ internal sealed class XmlAlgorithmTable : IAlgorithmNameTable
         [DsigMore + "rsa-sha256"] = new[] { Rsa, Sha256 },
         [DsigMore + "rsa-sha384"] = new[] { Rsa, Sha384 },
         [DsigMore + "rsa-sha512"] = new[] { Rsa, Sha512 },
+        [Dsig2007 + "sha256-rsa-MGF1"] = new[] { Rsa, Sha256 },
+        [Dsig2007 + "sha384-rsa-MGF1"] = new[] { Rsa, Sha384 },
+        [Dsig2007 + "sha512-rsa-MGF1"] = new[] { Rsa, Sha512 },
         [DsigMore + "ecdsa-sha1"] = new[] { Ecdsa, Sha1 },
         [DsigMore + "ecdsa-sha256"] = new[] { Ecdsa, Sha256 },
         [DsigMore + "ecdsa-sha384"] = new[] { Ecdsa, Sha384 },

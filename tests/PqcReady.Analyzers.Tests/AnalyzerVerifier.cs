@@ -20,6 +20,15 @@ internal static class AnalyzerVerifier
     /// <summary>.NET Framework 4.8 with <c>System.Security</c>, which holds XML signatures and XML encryption there.</summary>
     internal static readonly ReferenceAssemblies Net48Xml = Net48.AddAssemblies(ImmutableArray.Create("System.Security"));
 
+    /// <summary>.NET Framework 4.8 with <c>System.IdentityModel</c>, the Windows Identity Foundation types.</summary>
+    internal static readonly ReferenceAssemblies Net48IdentityModel = Net48.AddAssemblies(ImmutableArray.Create("System.IdentityModel"));
+
+    internal static readonly ReferenceAssemblies IdentityModelTokens = Net80.AddPackages(
+        ImmutableArray.Create(new PackageIdentity("Microsoft.IdentityModel.Tokens", "8.0.1")));
+
+    internal static readonly ReferenceAssemblies IdentityModelTokens5 = Net48.AddPackages(
+        ImmutableArray.Create(new PackageIdentity("Microsoft.IdentityModel.Tokens", "5.2.1")));
+
     /// <summary>Real .NET 10 reference pack: <c>MLDsa</c> overloads of <c>CertificateRequest</c> exist only there.</summary>
     internal static readonly ReferenceAssemblies Net100 = new(
         "net10.0",

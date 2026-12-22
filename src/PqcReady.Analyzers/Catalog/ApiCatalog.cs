@@ -13,6 +13,8 @@ namespace PqcReady.Analyzers.Catalog;
 internal static class ApiCatalog
 {
     private const string Bcl = "System.Security.Cryptography.";
+    private const string WifTokens = "System.IdentityModel.Tokens.";
+    private const string MsTokens = "Microsoft.IdentityModel.Tokens.";
     private const string BcGenerators = "Org.BouncyCastle.Crypto.Generators.";
     private const string BcEngines = "Org.BouncyCastle.Crypto.Engines.";
     private const string BcSigners = "Org.BouncyCastle.Crypto.Signers.";
@@ -229,12 +231,29 @@ internal static class ApiCatalog
         new("System.Web.Security.FormsAuthentication", ApiAccess.StaticMethod, "HashPasswordForStoringInConfigFile", ApiRole.HashNameParameter, parameter: "passwordFormat"),
 
         // XML Signature and XML Encryption select algorithms by URI (PQC001, PQC011, PQC013 and PQC014).
-        new(Bcl + "Xml.EncryptedXml", ApiAccess.Field, null, ApiRole.XmlAlgorithmName),
-        new(Bcl + "Xml.SignedXml", ApiAccess.Field, null, ApiRole.XmlAlgorithmName),
-        new(Bcl + "Xml.EncryptionMethod", ApiAccess.Constructor, null, ApiRole.XmlAlgorithmSelector, parameter: "algorithm"),
-        new(Bcl + "Xml.EncryptionMethod", ApiAccess.InstanceProperty, "KeyAlgorithm", ApiRole.XmlAlgorithmSelector),
-        new(Bcl + "Xml.SignedInfo", ApiAccess.InstanceProperty, "SignatureMethod", ApiRole.XmlAlgorithmSelector),
-        new(Bcl + "Xml.Reference", ApiAccess.InstanceProperty, "DigestMethod", ApiRole.XmlAlgorithmSelector),
+        new(Bcl + "Xml.EncryptedXml", ApiAccess.Field, null, ApiRole.AlgorithmConstant, names: XmlAlgorithmTable.Instance),
+        new(Bcl + "Xml.SignedXml", ApiAccess.Field, null, ApiRole.AlgorithmConstant, names: XmlAlgorithmTable.Instance),
+        new(Bcl + "Xml.EncryptionMethod", ApiAccess.Constructor, null, ApiRole.AlgorithmSelector, parameter: "algorithm", names: XmlAlgorithmTable.Instance),
+        new(Bcl + "Xml.EncryptionMethod", ApiAccess.InstanceProperty, "KeyAlgorithm", ApiRole.AlgorithmSelector, names: XmlAlgorithmTable.Instance),
+        new(Bcl + "Xml.SignedInfo", ApiAccess.InstanceProperty, "SignatureMethod", ApiRole.AlgorithmSelector, names: XmlAlgorithmTable.Instance),
+        new(Bcl + "Xml.Reference", ApiAccess.InstanceProperty, "DigestMethod", ApiRole.AlgorithmSelector, names: XmlAlgorithmTable.Instance),
+
+        // The two SecurityAlgorithms classes: Windows Identity Foundation (XML URIs) and Microsoft.IdentityModel.Tokens (URIs and JWT names).
+        new(WifTokens + "SecurityAlgorithms", ApiAccess.Field, null, ApiRole.AlgorithmConstant, names: XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "SigningCredentials", "signatureAlgorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "SigningCredentials", "digestAlgorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "X509SigningCredentials", "signatureAlgorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "X509SigningCredentials", "digestAlgorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "EncryptingCredentials", "algorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "X509EncryptingCredentials", "keyWrappingAlgorithm", XmlAlgorithmTable.Instance),
+        new(MsTokens + "SecurityAlgorithms", ApiAccess.Field, null, ApiRole.AlgorithmConstant, names: JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "SigningCredentials", "algorithm", JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "SigningCredentials", "digest", JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "X509SigningCredentials", "algorithm", JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "EncryptingCredentials", "alg", JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "EncryptingCredentials", "enc", JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "X509EncryptingCredentials", "keyWrapAlgorithm", JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "X509EncryptingCredentials", "dataEncryptionAlgorithm", JoseAlgorithmTable.Instance),
 
         // Certificates (PQC002). Derived key types (RSACng) match through their base type.
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.CertificateRequest),
@@ -311,6 +330,9 @@ internal static class ApiCatalog
 
     private static ApiRow Create(string type, string algorithm, int? defaultBits = null, FrameworkDefault? frameworkDefault = null) =>
         new(type, ApiAccess.StaticMethod, "Create", ApiRole.KeyFactory, algorithm, defaultKeySizeBits: defaultBits, frameworkDefault: frameworkDefault);
+
+    private static ApiRow Selector(string type, string parameter, IAlgorithmNameTable names) =>
+        new(type, ApiAccess.Constructor, null, ApiRole.AlgorithmSelector, parameter: parameter, names: names);
 
     private static ApiRow Constructor(string type, string algorithm, int? defaultBits = null) =>
         new(type, ApiAccess.Constructor, null, ApiRole.KeyFactory, algorithm, defaultKeySizeBits: defaultBits);

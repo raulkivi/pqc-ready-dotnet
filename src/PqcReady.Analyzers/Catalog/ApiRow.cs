@@ -54,11 +54,11 @@ internal enum ApiRole
     /// <summary>Carries the key size in bits, the <see cref="ApiRow.Parameter"/> argument, for a key generator's <c>Init</c>.</summary>
     KeyStrength,
 
-    /// <summary>A string constant of the framework that may hold an XML algorithm URI; <see cref="XmlAlgorithmTable"/> resolves its value.</summary>
-    XmlAlgorithmName,
+    /// <summary>A string constant of a library that may hold an algorithm name or URI; <see cref="ApiRow.Names"/> resolves its value.</summary>
+    AlgorithmConstant,
 
-    /// <summary>Selects an XML algorithm by URI: the <see cref="ApiRow.Parameter"/> argument or the assigned value.</summary>
-    XmlAlgorithmSelector,
+    /// <summary>Selects an algorithm by a name or URI that <see cref="ApiRow.Names"/> resolves: the <see cref="ApiRow.Parameter"/> argument or the assigned value.</summary>
+    AlgorithmSelector,
 
     /// <summary>Returns a new byte array as long as its <see cref="ApiRow.Parameter"/> argument.</summary>
     SizedBytes,
