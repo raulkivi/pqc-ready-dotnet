@@ -168,7 +168,7 @@ pqc-ready catalog RSA --key-size 3072
 
 Exit code 0 means the lookup found the algorithm; 3 means an unknown algorithm or a usage error, such as a parameter option without an algorithm; 4 means an internal error.
 
-![Components: consumer project, analyzers, core catalog, tool, scanners and outputs](https://raw.githubusercontent.com/raulkivi/pqc-ready-dotnet/main/docs/diagrams/components.drawio.svg)
+![Components: consumer project, analyzers, user catalog, core catalog, tool, scanners, baseline and outputs](https://raw.githubusercontent.com/raulkivi/pqc-ready-dotnet/main/docs/diagrams/components.drawio.svg)
 
 ![Sequence of a pqc-ready scan](https://raw.githubusercontent.com/raulkivi/pqc-ready-dotnet/main/docs/diagrams/scan-sequence.drawio.svg)
 
@@ -185,7 +185,7 @@ Ed25519, X25519 and P-256 are not CNSA-approved, and the advisory's inventory li
 
 Anthropic published [lattice papers](https://github.com/anthropics/formal-math/tree/main/lattices) on 2026-11-30 describing a quasi-polynomial-time quantum algorithm for certain module-lattice problems. The [CIRG assessment](https://cirg.org/statements/1/) of 2026-11-30 and [Cloudflare](https://blog.cloudflare.com/pq-is-still-safe/) find that the attack does not compromise ML-KEM or ML-DSA. CIRG recommends "the highest security level each application can support", which is the CNSA 2.0 set (PQC021).
 
-The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-statement-cryptography) of 2026-12-05 says both companies found weaknesses in some widely used cryptography, reported them to the US government and are not publishing the methods. It names no algorithm, says the findings do not affect NIST's post-quantum standards and says they are unrelated to the lattice papers. No catalog row changes on that basis: classifications here come from CNSS Policy 15 and NIST IR 8547 only.
+The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-statement-cryptography) of 2026-12-05 says both companies found weaknesses in some widely used cryptography, reported them to the US government and are not publishing the methods. It names no algorithm, says the findings do not affect NIST's post-quantum standards and says they are unrelated to the lattice papers. No catalog row changes on that basis: classifications here come only from CNSS Policy 15 (CNSA 1.0 and 2.0), NIST IR 8547 final, the NSA advisory PP-26-4956 and the NSA CNSA 2.0 FAQ. Each catalog entry cites its source.
 
 ## Rules
 
