@@ -12,6 +12,7 @@ public static class ConfigFileScanner
     private static readonly IConfigConstruct[] Constructs =
     [
         new MachineKeyConstruct(),
+        new MachineKeyDefaultConstruct(),
         new WcfAlgorithmSuiteConstruct(),
         new AppContextSwitchConstruct(),
         new HttpRuntimeConstruct(),

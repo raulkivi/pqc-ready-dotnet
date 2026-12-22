@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - PQC014: DES and Triple DES are not in CNSA 1.0 or 2.0. Reported from `DES` and `TripleDES` and their providers, the names `"DES"`, `"3DES"` and `"TripleDES"` in `SymmetricAlgorithm.Create` and `CryptoConfig.CreateFromName`, and the Bouncy Castle DES and Triple DES engines, key generators, names and OIDs. The tool also reports them from `machineKey` `validation` and `decryption` and from WCF `TripleDes` suites. The catalog rows `DES` and `3DES` cite the CNSA 1.0 AES-256 requirement and carry no NIST IR 8547 dates. Hidden by default, warning under `cnsa2-strict`.
 - PQC013 reports Bouncy Castle AES keys below 256 bits: a `KeyParameter` passed to `Init` of an AES engine, mode or named cipher, `ParameterUtilities.CreateKeyParameter("AES", key)`, AES-128 and AES-192 names and OIDs, and the 192-bit default of `GeneratorUtilities.GetKeyGenerator("AES")`. Bouncy Castle 1.x and 2.x are covered.
+- PQC011 reports the hash of password-based key derivation: `Rfc2898DeriveBytes`, `Rfc2898DeriveBytes.Pbkdf2` and `PasswordDeriveBytes`, including the SHA-1 that overloads without a hash use.
+- The tool reports the ASP.NET default hash as PQC011 when `web.config` has a `machineKey` without `validation`, or forms authentication without a `machineKey`.
 - PQC005 reports `GeneratorUtilities.GetKeyGenerator` and `WrapperUtilities.GetWrapper` with a name that is not a constant.
 - PQC005 reports `SymmetricAlgorithm.Create(name)` with a name that is not a constant.
 - PQC011 reports `FormsAuthentication.HashPasswordForStoringInConfigFile` with the format `"MD5"`, `"SHA1"` or `"SHA256"`; a format that is not a constant is a PQC005 finding.

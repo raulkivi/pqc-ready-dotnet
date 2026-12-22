@@ -58,7 +58,6 @@ public class HashStrengthAnalyzerTests
     [InlineData("var r = rsa.SignData(data, HashAlgorithmName.SHA512, RSASignaturePadding.Pss);")]
     [InlineData("var r = new HashAlgorithmName(\"SHA256\");")]
     [InlineData("var r = HashAlgorithmName.SHA256;")]
-    [InlineData("var r = new Rfc2898DeriveBytes(\"pw\", data, 1000, HashAlgorithmName.SHA256);")]
     [InlineData("using var h = SHA384.Create(); var r = h.ComputeHash(data);")]
     public Task StrongOrOutOfScope_ReportsNothing(string statement) => Verify(statement);
 

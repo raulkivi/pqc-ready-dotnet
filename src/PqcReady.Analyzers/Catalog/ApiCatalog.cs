@@ -177,7 +177,6 @@ internal static class ApiCatalog
         HashName("SHA3_256", "SHA-3", 256),
         HashName("SHA3_384", "SHA-3", 384),
         HashName("SHA3_512", "SHA-3", 512),
-        // Signature methods only: other HashAlgorithmName consumers (HMAC, PBKDF2) are not what the rule covers.
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "SignData", ApiRole.HashConsumer),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "SignHash", ApiRole.HashConsumer),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "VerifyData", ApiRole.HashConsumer),
@@ -185,6 +184,12 @@ internal static class ApiCatalog
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "TrySignData", ApiRole.HashConsumer),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "TrySignHash", ApiRole.HashConsumer),
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.HashConsumer),
+        // Password-based key derivation. Overloads without a hash parameter use SHA-1; .NET Framework before 4.7.2 has no others.
+        new(Bcl + "Rfc2898DeriveBytes", ApiAccess.Constructor, null, ApiRole.HashConsumer),
+        new(Bcl + "Rfc2898DeriveBytes", ApiAccess.StaticMethod, "Pbkdf2", ApiRole.HashConsumer),
+        DefaultSha1("Rfc2898DeriveBytes", "hashAlgorithm"),
+        DefaultSha1("PasswordDeriveBytes", "strHashName"),
+        new(Bcl + "PasswordDeriveBytes", ApiAccess.Constructor, null, ApiRole.HashNameParameter, parameter: "strHashName"),
 
         // Algorithms chosen by name (PQC001, PQC011 and PQC014 for a constant name, PQC005 otherwise).
         new(Bcl + "CryptoConfig", ApiAccess.StaticMethod, "CreateFromName", ApiRole.AlgorithmNameFactory, parameter: "name"),
@@ -293,6 +298,9 @@ internal static class ApiCatalog
 
     private static ApiRow HashName(string property, string algorithm, int bits) =>
         new(Bcl + "HashAlgorithmName", ApiAccess.StaticProperty, property, ApiRole.HashName, uses: new AlgorithmUse(algorithm, HashOutputBits: bits));
+
+    private static ApiRow DefaultSha1(string type, string hashParameter) =>
+        new(Bcl + type, ApiAccess.Constructor, null, ApiRole.DefaultHash, parameter: hashParameter, uses: new AlgorithmUse("SHA-1", HashOutputBits: 160));
 
     private static ApiRow HashNameParameter(string type, string method, string parameter) =>
         new(Bcl + type, ApiAccess.InstanceMethod, method, ApiRole.HashNameParameter, parameter: parameter);

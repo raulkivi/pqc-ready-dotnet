@@ -78,8 +78,13 @@ internal enum ApiRole
     /// <summary>A <c>HashAlgorithmName</c> property; <see cref="ApiRow.Uses"/> holds the hash.</summary>
     HashName,
 
-    /// <summary>Signs, verifies or requests a certificate with a <c>HashAlgorithmName</c> argument.</summary>
+    /// <summary>Signs, verifies, requests a certificate or derives a key with a <c>HashAlgorithmName</c> argument.</summary>
     HashConsumer,
+
+    /// <summary>
+    /// Hashes with the hash in <see cref="ApiRow.Uses"/> when the bound overload has no <see cref="ApiRow.Parameter"/> to name another.
+    /// </summary>
+    DefaultHash,
 
     /// <summary>A protocol enum member; <see cref="ApiRow.Uses"/> holds the version the classifier compares, <see cref="ApiRow.Label"/> the name shown.</summary>
     ProtocolVersion,
@@ -102,7 +107,7 @@ internal enum ApiRole
 
     /// <summary>
     /// Hashes, signs or verifies with the hash named by the string in the <see cref="ApiRow.Parameter"/> argument: the
-    /// <c>object halg</c> and <c>string str</c> parameters of the CSP types, or a password format. <see cref="AlgorithmNameTable"/> resolves a
+    /// <c>object halg</c> and <c>string str</c> parameters of the CSP types, a password format, or the hash of <c>PasswordDeriveBytes</c>. <see cref="AlgorithmNameTable"/> resolves a
     /// constant name or OID; an argument that is not a string (a hash instance, a <c>Type</c>) is not read.
     /// </summary>
     HashNameParameter,
