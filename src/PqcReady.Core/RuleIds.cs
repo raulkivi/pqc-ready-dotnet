@@ -18,4 +18,6 @@ public static class RuleIds
     public const string PQC014 = "PQC014";
     public const string PQC020 = "PQC020";
     public const string PQC021 = "PQC021";
+    // Configuration: a user catalog file that is wrong. It says nothing about an algorithm.
+    public const string PQC900 = "PQC900";
 }

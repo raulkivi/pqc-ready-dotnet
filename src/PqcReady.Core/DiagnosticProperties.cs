@@ -25,6 +25,9 @@ public static class DiagnosticProperties
     public const string DeprecatedAfter = "pqc.deprecatedAfter";
     public const string DisallowedAfter = "pqc.disallowedAfter";
 
+    /// <summary><see cref="UserCatalog.Source"/> when an entry of the user's own catalog gave the finding; absent for the built-in catalog.</summary>
+    public const string Source = "pqc.source";
+
     /// <summary>
     /// Enum values are their names and numbers use the invariant culture. Unknown values are left out rather than stored as null.
     /// A plain dictionary because netstandard2.0 has no <c>ImmutableDictionary</c> without a package; Roslyn callers convert it.

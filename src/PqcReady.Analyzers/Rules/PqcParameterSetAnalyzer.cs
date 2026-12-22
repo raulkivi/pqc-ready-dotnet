@@ -29,6 +29,7 @@ public sealed class PqcParameterSetAnalyzer : DiagnosticAnalyzer
         {
             var map = AlgorithmApiMap.For(start.Compilation);
             start.RegisterOperationAction(operation => ParameterSetUses.Report(operation, map, Rule), OperationKind.PropertyReference);
+            UserApiUses.Register(start, map, Rule);
         });
     }
 }

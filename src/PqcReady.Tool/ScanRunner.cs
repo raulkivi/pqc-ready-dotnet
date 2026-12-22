@@ -49,7 +49,8 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
 
         var skipped = new SkippedLinks();
         var analyzers = AnalyzerDiscovery.FromPqcReadyAnalyzers();
-        var code = await (codeAnalyzer ?? CodeAnalyzerFor(options, analyzers, skipped))
+        var catalogs = new UserCatalogFiles(options.Catalogs ?? []);
+        var code = await (codeAnalyzer ?? CodeAnalyzerFor(options, analyzers, skipped, catalogs))
             .AnalyzeAsync(options.TargetPath, new DiagnosticFindingFactory(repositoryRoot), cancellationToken);
         var fileFindings = new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(analyzers));
         var files = new RepositoryFileScan(fileFindings, skipped).Scan(options.FilesDirectory, repositoryRoot);
@@ -84,7 +85,7 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
         }
 
         // These lines carry paths and messages from the scanned repository; a control character must not reach the terminal.
-        foreach (var warning in code.Warnings.Concat(files.Warnings))
+        foreach (var warning in code.Warnings.Concat(catalogs.UnknownTypeWarnings()).Concat(files.Warnings))
         {
             error.WriteLine(CellText.Plain($"warning: {warning}"));
         }
@@ -124,15 +125,15 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             [.. files.Warnings, .. signatures.Warnings]);
 
     // A from-sources scan needs no MSBuild, so it works where the SDK's MSBuild cannot be located.
-    private static ICodeAnalyzer CodeAnalyzerFor(ScanOptions options, ImmutableArray<DiagnosticAnalyzer> analyzers, SkippedLinks skipped)
+    private static ICodeAnalyzer CodeAnalyzerFor(ScanOptions options, ImmutableArray<DiagnosticAnalyzer> analyzers, SkippedLinks skipped, UserCatalogFiles catalogs)
     {
         if (options.Sources is { } sources)
         {
-            return new SourcesAnalyzer(analyzers, sources, NuGetReferenceAssemblyResolver.CreateDefault(), skipped);
+            return new SourcesAnalyzer(analyzers, sources, NuGetReferenceAssemblyResolver.CreateDefault(), skipped, catalogs);
         }
 
         MsBuildRegistration.EnsureRegistered();
-        return new SolutionAnalyzer(analyzers);
+        return new SolutionAnalyzer(analyzers, catalogs);
     }
 
     private List<string> WriteOutputs(ScanResult result, IReadOnlyList<LocatedFinding> visible, IReadOnlyDictionary<string, string> ruleTitles, ScanOptions options)

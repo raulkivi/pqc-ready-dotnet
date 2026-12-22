@@ -39,6 +39,17 @@ internal static class DiagnosticFactory
         }
     }
 
+    /// <summary>As <c>ReportIfClassified</c>, marked as coming from the user's own catalog.</summary>
+    internal static void ReportUserApi(OperationAnalysisContext context, DiagnosticDescriptor rule, AlgorithmUse use, SyntaxNode location)
+    {
+        if (FindingLookup.For(use, rule.Id) is { } finding)
+        {
+            var properties = DiagnosticProperties.From(finding, use).ToImmutableDictionary()
+                .Add(DiagnosticProperties.Source, UserCatalog.Source);
+            context.ReportDiagnostic(Diagnostic.Create(rule, location.GetLocation(), properties, finding.Message));
+        }
+    }
+
     /// <inheritdoc cref="ReportIfClassified(OperationAnalysisContext, DiagnosticDescriptor, AlgorithmUse, SyntaxNode)"/>
     internal static void ReportIfClassified(CompilationAnalysisContext context, DiagnosticDescriptor rule, AlgorithmUse use, SyntaxNode location)
     {

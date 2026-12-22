@@ -10,7 +10,7 @@ namespace PqcReady.Tool.Analysis;
 /// Compiles a directory's C# and Visual Basic files against .NET Framework reference assemblies, without MSBuild, so an
 /// old-style project that the SDK's MSBuild cannot load is still analyzed. Each language is one project.
 /// </summary>
-public sealed class SourcesAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers, SourcesOptions options, IReferenceAssemblyResolver referenceAssemblies, SkippedLinks? skipped = null)
+public sealed class SourcesAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers, SourcesOptions options, IReferenceAssemblyResolver referenceAssemblies, SkippedLinks? skipped = null, UserCatalogFiles? catalogs = null)
     : ICodeAnalyzer
 {
     public async Task<CodeAnalysisResult> AnalyzeAsync(string path, DiagnosticFindingFactory factory, CancellationToken cancellationToken)
@@ -53,7 +53,7 @@ public sealed class SourcesAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers
         }
 
         var references = ReferenceAssemblyFolder.Assemblies(assemblyFolder).Concat(LibraryReferences.Expand(options.References)).ToList();
-        var projectAnalyzer = new ProjectAnalyzer(analyzers, factory);
+        var projectAnalyzer = new ProjectAnalyzer(analyzers, factory, catalogs);
         var findings = new List<LocatedFinding>();
         using var workspace = new AdhocWorkspace();
         foreach (var files in languages)
@@ -72,6 +72,6 @@ public sealed class SourcesAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers
             warnings.AddRange(analysis.Warnings);
         }
 
-        return new CodeAnalysisResult(findings, failures, warnings, coverage.Build());
+        return new CodeAnalysisResult(findings, failures, warnings.Distinct().ToList(), coverage.Build());
     }
 }

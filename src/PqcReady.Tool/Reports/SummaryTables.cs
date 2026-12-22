@@ -65,6 +65,25 @@ public static class SummaryTables
                 ])
                 .ToList());
 
+    /// <summary>Listed by place, because the algorithm comes from the user's entry and not from the called library.</summary>
+    public static Table UserCatalog(IReadOnlyList<LocatedFinding> findings) =>
+        new(
+            "Found through your catalog",
+            ["Rule", "Algorithm", "File", "Line"],
+            findings
+                .Where(f => f.IsFromUserCatalog)
+                .OrderBy(f => f.Location.Path, StringComparer.Ordinal)
+                .ThenBy(f => f.Location.Line)
+                .ThenBy(f => f.RuleId, StringComparer.Ordinal)
+                .Select(f => (IReadOnlyList<string>)
+                [
+                    f.RuleId,
+                    AlgorithmNames.Name(f.Use),
+                    f.Location.Path,
+                    f.Location.Line?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                ])
+                .ToList());
+
     public static Table Certificates(IReadOnlyList<CertificateRecord> certificates, IReadOnlyList<LocatedFinding> findings) =>
         new(
             "Certificates",

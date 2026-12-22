@@ -276,4 +276,48 @@ public sealed class ScanCommandTests : IDisposable
             Assert.Contains(option, help.ToString(), StringComparison.Ordinal);
         }
     }
+
+    private string CatalogFile(string name, string text)
+    {
+        var path = temp.File(name);
+        File.WriteAllText(path, text);
+        return path;
+    }
+
+    [Fact]
+    public void Catalogs_are_repeatable_in_both_scan_modes()
+    {
+        var first = CatalogFile("a/pqc-ready.catalog.xml", "<pqcReadyCatalog version=\"1\" />");
+        var second = CatalogFile("b/acme.pqc-ready.catalog.xml", "<pqcReadyCatalog version=\"1\" />");
+
+        foreach (var arguments in new string[][] { [project], [temp.Path, "--from-sources"] })
+        {
+            var (command, result) = Parse([.. arguments, "--catalog", first, "--catalog", second]);
+
+            Assert.Empty(result.Errors);
+            Assert.Equal([first, second], command.Bind(result).Catalogs!);
+        }
+
+        Assert.Null(Bound(project).Catalogs);
+    }
+
+    private static ScanOptions Bound(params string[] arguments)
+    {
+        var (command, result) = Parse(arguments);
+        return command.Bind(result);
+    }
+
+    // A wrong catalog must stop the scan: a scan that ignores it would look clean.
+    [Fact]
+    public void Rejects_a_missing_misnamed_or_wrong_catalog()
+    {
+        var misnamed = CatalogFile("wrappers.xml", "<pqcReadyCatalog version=\"1\" />");
+        var wrong = CatalogFile("pqc-ready.catalog.xml", "<pqcReadyCatalog version=\"1\">\n<api type=\"T\" method=\"M\" algorithm=\"RSA2\" />\n<api />\n</pqcReadyCatalog>");
+
+        string[] Errors(string path) => [.. Parse(project, "--catalog", path).Result.Errors.Select(e => e.Message)];
+
+        Assert.Contains("not found", Assert.Single(Errors(Path.Combine(temp.Path, "missing.xml"))), StringComparison.Ordinal);
+        Assert.Contains("pqc-ready.catalog.xml", Assert.Single(Errors(misnamed)), StringComparison.Ordinal);
+        Assert.Equal([$"{wrong}(2): unknown algorithm \"RSA2\"; \"pqc-ready catalog\" lists the names", $"{wrong}(3): type is missing"], Errors(wrong));
+    }
 }
