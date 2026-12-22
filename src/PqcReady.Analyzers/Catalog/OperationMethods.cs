@@ -12,13 +12,15 @@ internal static class OperationMethods
         OperationKind.Invocation,
         OperationKind.ObjectCreation,
         OperationKind.PropertyReference,
+        OperationKind.MethodReference,
     };
 
-    /// <summary>The method, constructor or property an operation calls; null for other operations.</summary>
+    /// <summary>The method, constructor or property an operation calls or passes as a delegate; null for other operations.</summary>
     internal static ISymbol? TargetOf(IOperation operation) => operation switch
     {
         IInvocationOperation invocation => invocation.TargetMethod,
         IObjectCreationOperation creation => creation.Constructor,
+        IMethodReferenceOperation group => group.Method,
         IPropertyReferenceOperation reference => reference.Property,
         _ => null,
     };
@@ -30,6 +32,10 @@ internal static class OperationMethods
         IObjectCreationOperation creation => creation.Arguments,
         _ => ImmutableArray<IArgumentOperation>.Empty,
     };
+
+    /// <summary>Whether the bound overload declares <paramref name="name"/>; an overload without it leaves the value to the library.</summary>
+    internal static bool HasParameter(IOperation operation, string? name) =>
+        TargetOf(operation) is IMethodSymbol method && method.Parameters.Any(parameter => parameter.Name == name);
 
     /// <summary>The argument bound to <paramref name="parameter"/>, whatever its position in source.</summary>
     internal static IArgumentOperation? ArgumentNamed(IOperation operation, string parameter) =>

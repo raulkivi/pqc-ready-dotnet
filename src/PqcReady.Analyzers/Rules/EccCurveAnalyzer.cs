@@ -31,6 +31,7 @@ public sealed class EccCurveAnalyzer : DiagnosticAnalyzer
             start.RegisterOperationAction(operation => AnalyzeCall(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
             start.RegisterOperationAction(operation => AnalyzeKeySize(operation, map), OperationKind.SimpleAssignment);
             start.RegisterOperationAction(operation => ParameterSetUses.Report(operation, map, Rule), OperationKind.PropertyReference);
+            AlgorithmConstantUses.Register(start, map, Rule);
         });
     }
 

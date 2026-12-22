@@ -13,6 +13,8 @@ namespace PqcReady.Analyzers.Catalog;
 internal static class ApiCatalog
 {
     private const string Bcl = "System.Security.Cryptography.";
+    private const string WifTokens = "System.IdentityModel.Tokens.";
+    private const string MsTokens = "Microsoft.IdentityModel.Tokens.";
     private const string BcGenerators = "Org.BouncyCastle.Crypto.Generators.";
     private const string BcEngines = "Org.BouncyCastle.Crypto.Engines.";
     private const string BcSigners = "Org.BouncyCastle.Crypto.Signers.";
@@ -85,7 +87,11 @@ internal static class ApiCatalog
         // only static method that creates no key; the IsSupported properties of all four types are not factory members.
         Factory(Bcl + "CompositeMLDsa", "ML-DSA", except: "IsAlgorithmSupported"),
 
-        // DES and Triple DES (PQC014).
+        // DES, Triple DES and RC2 (PQC014).
+        Create(Bcl + "RC2", "RC2"),
+        Constructor(Bcl + "RC2CryptoServiceProvider", "RC2"),
+        Constructor(BcEngines + "RC2Engine", "RC2"),
+        Constructor(BcEngines + "RC2WrapEngine", "RC2"),
         Create(Bcl + "DES", "DES"),
         Constructor(Bcl + "DESCryptoServiceProvider", "DES"),
         Constructor(Bcl + "MACTripleDES", "3DES"),
@@ -196,6 +202,8 @@ internal static class ApiCatalog
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "TrySignData", ApiRole.HashConsumer),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "TrySignHash", ApiRole.HashConsumer),
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.HashConsumer),
+        new(Bcl + "IncrementalHash", ApiAccess.StaticMethod, "CreateHash", ApiRole.HashConsumer),
+        new(Bcl + "IncrementalHash", ApiAccess.StaticMethod, "CreateHMAC", ApiRole.HashConsumer),
         // Password-based key derivation. Overloads without a hash parameter use SHA-1; .NET Framework before 4.7.2 has no others.
         new(Bcl + "Rfc2898DeriveBytes", ApiAccess.Constructor, null, ApiRole.HashConsumer),
         new(Bcl + "Rfc2898DeriveBytes", ApiAccess.StaticMethod, "Pbkdf2", ApiRole.HashConsumer),
@@ -221,6 +229,46 @@ internal static class ApiCatalog
         HashNameParameter("DSACryptoServiceProvider", "VerifyHash", "str"),
         // Hashes the password itself, so the format is a direct hash use.
         new("System.Web.Security.FormsAuthentication", ApiAccess.StaticMethod, "HashPasswordForStoringInConfigFile", ApiRole.HashNameParameter, parameter: "passwordFormat"),
+
+        // XML Signature and XML Encryption select algorithms by URI (PQC001, PQC011, PQC013 and PQC014).
+        new(Bcl + "Xml.EncryptedXml", ApiAccess.Field, null, ApiRole.AlgorithmConstant, names: XmlAlgorithmTable.Instance),
+        new(Bcl + "Xml.SignedXml", ApiAccess.Field, null, ApiRole.AlgorithmConstant, names: XmlAlgorithmTable.Instance),
+        new(Bcl + "Xml.EncryptionMethod", ApiAccess.Constructor, null, ApiRole.AlgorithmSelector, parameter: "algorithm", names: XmlAlgorithmTable.Instance),
+        new(Bcl + "Xml.EncryptionMethod", ApiAccess.InstanceProperty, "KeyAlgorithm", ApiRole.AlgorithmSelector, names: XmlAlgorithmTable.Instance),
+        new(Bcl + "Xml.SignedInfo", ApiAccess.InstanceProperty, "SignatureMethod", ApiRole.AlgorithmSelector, names: XmlAlgorithmTable.Instance),
+        new(Bcl + "Xml.Reference", ApiAccess.InstanceProperty, "DigestMethod", ApiRole.AlgorithmSelector, names: XmlAlgorithmTable.Instance),
+
+        // The two SecurityAlgorithms classes: Windows Identity Foundation (XML URIs) and Microsoft.IdentityModel.Tokens (URIs and JWT names).
+        new(WifTokens + "SecurityAlgorithms", ApiAccess.Field, null, ApiRole.AlgorithmConstant, names: XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "SigningCredentials", "signatureAlgorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "SigningCredentials", "digestAlgorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "X509SigningCredentials", "signatureAlgorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "X509SigningCredentials", "digestAlgorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "EncryptingCredentials", "algorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "X509EncryptingCredentials", "keyWrappingAlgorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "EncryptedKeyEncryptingCredentials", "keyWrappingAlgorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "EncryptedKeyEncryptingCredentials", "encryptionAlgorithm", XmlAlgorithmTable.Instance),
+        new(MsTokens + "SecurityAlgorithms", ApiAccess.Field, null, ApiRole.AlgorithmConstant, names: JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "SigningCredentials", "algorithm", JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "SigningCredentials", "digest", JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "X509SigningCredentials", "algorithm", JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "EncryptingCredentials", "alg", JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "EncryptingCredentials", "enc", JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "X509EncryptingCredentials", "keyWrapAlgorithm", JoseAlgorithmTable.Instance),
+        Selector(MsTokens + "X509EncryptingCredentials", "dataEncryptionAlgorithm", JoseAlgorithmTable.Instance),
+
+        // Credentials created without an algorithm name. Windows Identity Foundation takes the Default* constants of its SecurityAlgorithms.
+        // Its default digest is SHA-256 too, which the signature already states. EncryptedKeyEncryptingCredentials encrypts data with
+        // AES-256, which gives no finding; its overloads with an encryptionAlgorithm get the key wrap from the caller.
+        Default(WifTokens + "X509SigningCredentials", "signatureAlgorithm", XmlAlgorithmTable.Instance, "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"),
+        Default(WifTokens + "X509EncryptingCredentials", "keyWrappingAlgorithm", XmlAlgorithmTable.Instance, "http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p"),
+        Default(WifTokens + "EncryptedKeyEncryptingCredentials", "encryptionAlgorithm", XmlAlgorithmTable.Instance, "http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p"),
+        Default(MsTokens + "X509SigningCredentials", "algorithm", JoseAlgorithmTable.Instance, "RS256"),
+        Default(MsTokens + "X509EncryptingCredentials", "keyWrapAlgorithm", JoseAlgorithmTable.Instance, "RSA-OAEP"),
+        Default(MsTokens + "X509EncryptingCredentials", "dataEncryptionAlgorithm", JoseAlgorithmTable.Instance, "A128CBC-HS256"),
+
+        // WCF algorithm suites: each property fixes a key transport, a digest and a cipher (PQC001, PQC011, PQC013 and PQC014).
+        new("System.ServiceModel.Security.SecurityAlgorithmSuite", ApiAccess.StaticProperty, null, ApiRole.AlgorithmSuite, names: WcfAlgorithmSuiteTable.Instance),
 
         // Certificates (PQC002). Derived key types (RSACng) match through their base type.
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.CertificateRequest),
@@ -297,6 +345,12 @@ internal static class ApiCatalog
 
     private static ApiRow Create(string type, string algorithm, int? defaultBits = null, FrameworkDefault? frameworkDefault = null) =>
         new(type, ApiAccess.StaticMethod, "Create", ApiRole.KeyFactory, algorithm, defaultKeySizeBits: defaultBits, frameworkDefault: frameworkDefault);
+
+    private static ApiRow Selector(string type, string parameter, IAlgorithmNameTable names) =>
+        new(type, ApiAccess.Constructor, null, ApiRole.AlgorithmSelector, parameter: parameter, names: names);
+
+    private static ApiRow Default(string type, string parameter, IAlgorithmNameTable names, string name) =>
+        new(type, ApiAccess.Constructor, null, ApiRole.DefaultAlgorithm, parameter: parameter, uses: names.Find(name).ToArray());
 
     private static ApiRow Constructor(string type, string algorithm, int? defaultBits = null) =>
         new(type, ApiAccess.Constructor, null, ApiRole.KeyFactory, algorithm, defaultKeySizeBits: defaultBits);

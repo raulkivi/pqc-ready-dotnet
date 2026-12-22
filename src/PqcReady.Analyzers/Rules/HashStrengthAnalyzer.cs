@@ -28,7 +28,8 @@ public sealed class HashStrengthAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var map = AlgorithmApiMap.For(start.Compilation);
-            start.RegisterOperationAction(operation => AnalyzeDirectUse(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
+            start.RegisterOperationAction(operation => AnalyzeDirectUse(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation, OperationKind.MethodReference);
+            AlgorithmConstantUses.Register(start, map, Rule);
             start.RegisterOperationAction(operation => AnalyzeHashName(operation, map), OperationKind.PropertyReference);
         });
     }
@@ -39,7 +40,7 @@ public sealed class HashStrengthAnalyzer : DiagnosticAnalyzer
         {
             DiagnosticFactory.ReportIfClassified(context, Rule, hash.Uses[0], context.Operation.Syntax);
         }
-        else if (map.Find(context.Operation, ApiRole.DefaultHash) is { } fallback && !HasParameter(context.Operation, fallback.Parameter))
+        else if (map.Find(context.Operation, ApiRole.DefaultHash) is { } fallback && !OperationMethods.HasParameter(context.Operation, fallback.Parameter))
         {
             DiagnosticFactory.ReportIfClassified(context, Rule, fallback.Uses[0], context.Operation.Syntax);
         }
@@ -51,9 +52,6 @@ public sealed class HashStrengthAnalyzer : DiagnosticAnalyzer
             }
         }
     }
-
-    private static bool HasParameter(IOperation operation, string? name) =>
-        OperationMethods.TargetOf(operation) is IMethodSymbol method && method.Parameters.Any(parameter => parameter.Name == name);
 
     private static void AnalyzeHashName(OperationAnalysisContext context, AlgorithmApiMap map)
     {
