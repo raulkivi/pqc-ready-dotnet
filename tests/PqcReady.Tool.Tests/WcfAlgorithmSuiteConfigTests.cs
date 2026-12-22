@@ -67,11 +67,11 @@ public sealed class WcfAlgorithmSuiteConfigTests : IDisposable
     [InlineData("TripleDesRsa15", "SHA-1", 160)]
     [InlineData("TripleDesSha256", "SHA-2", 256)]
     [InlineData("TripleDesSha256Rsa15", "SHA-2", 256)]
-    public void TripleDes_suites_give_only_the_RSA_and_digest_uses(string suite, string digest, int bits)
+    public void TripleDes_suites_give_the_RSA_digest_and_3DES_uses(string suite, string digest, int bits)
     {
         var findings = Scan(suite);
 
-        Assert.Equal(["PQC001", "PQC011"], findings.Select(f => f.RuleId).Order());
+        Assert.Equal(["PQC001", "PQC011", "PQC014"], findings.Select(f => f.RuleId).Order());
         Assert.Contains(findings, f => f.Use.Algorithm == digest && f.Use.HashOutputBits == bits);
         Assert.DoesNotContain(findings, f => f.Use.Algorithm == "AES");
     }

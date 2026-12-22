@@ -14,6 +14,9 @@ internal static class AnalyzerVerifier
     /// <summary>.NET Framework 4.8: <c>RSA</c> and <c>RSACryptoServiceProvider</c> live in <c>mscorlib</c> there, and the default key is 1024 bits.</summary>
     internal static readonly ReferenceAssemblies Net48 = ReferenceAssemblies.NetFramework.Net48.Default;
 
+    /// <summary>.NET Framework 4.8 with <c>System.Web</c>, which is not among the default references.</summary>
+    internal static readonly ReferenceAssemblies Net48Web = Net48.AddAssemblies(ImmutableArray.Create("System.Web"));
+
     /// <summary>Real .NET 10 reference pack: <c>MLDsa</c> overloads of <c>CertificateRequest</c> exist only there.</summary>
     internal static readonly ReferenceAssemblies Net100 = new(
         "net10.0",

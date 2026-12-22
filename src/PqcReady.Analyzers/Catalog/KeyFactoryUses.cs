@@ -4,8 +4,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace PqcReady.Analyzers.Catalog;
 
 /// <summary>
-/// Shared by PQC001, PQC003, PQC006 and PQC020: each reports the <see cref="ApiRole.KeyFactory"/> calls, and the parameter-set
-/// components, whose algorithm the classifier gives its rule, so the four never overlap.
+/// Shared by PQC001, PQC003, PQC006, PQC014 and PQC020: each reports the <see cref="ApiRole.KeyFactory"/> calls, and the parameter-set
+/// components, whose algorithm the classifier gives its rule, so the rules never overlap.
 /// </summary>
 internal static class KeyFactoryUses
 {
@@ -26,7 +26,7 @@ internal static class KeyFactoryUses
         }
         else if (NamedAlgorithm.Find(context.Operation, map) is { Uses.Count: > 0 } named)
         {
-            // The classifier gives a hash, including the digest of a signer name, to PQC011, so only the asymmetric use reports here.
+            // The classifier gives a hash, including the digest of a signer name, to PQC011, so only the key or cipher use reports here.
             foreach (var use in named.Uses)
             {
                 DiagnosticFactory.ReportIfClassified(context, rule, use, context.Operation.Syntax);

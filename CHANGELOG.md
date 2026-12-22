@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- PQC014: Triple DES (`TripleDES.Create()`, `TripleDESCryptoServiceProvider`, `TripleDESCng`, and the names `"3DES"` and `"TripleDES"` in `SymmetricAlgorithm.Create` and `CryptoConfig.CreateFromName`) is not in CNSA 1.0 or 2.0. The tool also reports it from `machineKey` `validation` and `decryption` and from WCF `TripleDes` suites. The catalog row `3DES` cites the CNSA 1.0 AES-256 requirement and carries no NIST IR 8547 dates. Hidden by default, warning under `cnsa2-strict`.
+- PQC005 reports `SymmetricAlgorithm.Create(name)` with a name that is not a constant.
+- PQC011 reports `FormsAuthentication.HashPasswordForStoringInConfigFile` with the format `"MD5"`, `"SHA1"` or `"SHA256"`; a format that is not a constant is a PQC005 finding.
 - Bouncy Castle algorithms chosen by name are reported: a constant name in `SignerUtilities.GetSigner` or `InitSigner`, `DigestUtilities.GetDigest` or `CalculateDigest`, `CipherUtilities.GetCipher`, `GeneratorUtilities.GetKeyPairGenerator` or `AgreementUtilities.GetBasicAgreement` gets the PQC001, PQC003 or PQC011 the typed API gives, and a signer name such as `"SHA256withRSA"` gets both PQC001 and PQC011; a name that is not a compile-time constant gets PQC005.
 - PQC001 reports Bouncy Castle `ECMqvBasicAgreement` as ECDH, as it does `ECDHBasicAgreement` and `ECDHCBasicAgreement`.
 - PQC006: X25519 and X448 key agreement (NSec `KeyAgreementAlgorithm.X25519` and `X25519`, Bouncy Castle `X25519Agreement`, `X448Agreement`, `X25519KeyPairGenerator`, `X448KeyPairGenerator`, `Chaos.NaCl` `MontgomeryCurve25519`) is quantum-vulnerable and not in CNSA 1.0 or 2.0. The catalog rows `X25519` and `X448` cite the CNSA 1.0 ECDH P-384 requirement and carry no NIST IR 8547 dates; PQC001 and PQC012 do not report them.

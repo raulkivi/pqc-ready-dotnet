@@ -27,7 +27,7 @@ public sealed class ShippedMetadataTests
     public void Every_descriptor_links_to_its_own_existing_rule_page()
     {
         var descriptors = Descriptors().ToList();
-        Assert.Equal(12, descriptors.Count);
+        Assert.Equal(13, descriptors.Count);
         foreach (var d in descriptors)
         {
             Assert.Equal($"https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/{d.Id}.md", d.HelpLinkUri);
@@ -41,6 +41,7 @@ public sealed class ShippedMetadataTests
     [InlineData("PQC011")]
     [InlineData("PQC012")]
     [InlineData("PQC013")]
+    [InlineData("PQC014")]
     public void Cnsa1_parameter_rules_use_the_NotCnsa1_category(string id) =>
         Assert.Equal("PqcReady.NotCnsa1", Descriptors().Single(d => d.Id == id).Category);
 

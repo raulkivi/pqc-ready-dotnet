@@ -33,7 +33,7 @@ internal enum ApiAccess
 /// <summary>What a matched API means to the rules.</summary>
 internal enum ApiRole
 {
-    /// <summary>Creates a key or an algorithm instance; PQC001, PQC003, PQC006 and PQC020 report it.</summary>
+    /// <summary>Creates a key or an algorithm instance; PQC001, PQC003, PQC006, PQC014 and PQC020 report it.</summary>
     KeyFactory,
 
     /// <summary>Carries a key size in bits without creating a key: the <see cref="ApiRow.Parameter"/> argument or the assigned value.</summary>
@@ -89,8 +89,8 @@ internal enum ApiRole
     HashNameWrapper,
 
     /// <summary>
-    /// Signs or verifies with the hash named by the string in the <see cref="ApiRow.Parameter"/> argument: the
-    /// <c>object halg</c> and <c>string str</c> parameters of the CSP types. <see cref="AlgorithmNameTable"/> resolves a
+    /// Hashes, signs or verifies with the hash named by the string in the <see cref="ApiRow.Parameter"/> argument: the
+    /// <c>object halg</c> and <c>string str</c> parameters of the CSP types, or a password format. <see cref="AlgorithmNameTable"/> resolves a
     /// constant name or OID; an argument that is not a string (a hash instance, a <c>Type</c>) is not read.
     /// </summary>
     HashNameParameter,

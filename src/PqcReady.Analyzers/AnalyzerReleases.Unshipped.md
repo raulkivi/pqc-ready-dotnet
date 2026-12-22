@@ -6,3 +6,4 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 PQC006 | PqcReady.QuantumVulnerable | Warning | X25519 and X448 key agreement is quantum-vulnerable and not in CNSA 1.0 or 2.0
+PQC014 | PqcReady.NotCnsa1 | Hidden | Triple DES is not in CNSA 1.0 or 2.0

@@ -116,6 +116,20 @@ public class ClassifierTests
     public void Sha1Row_KeepsNistIr8547Footnote() =>
         Assert.Equal(new Citation(Sources.NistIr8547, "Table 8 footnote 4", "SHA-1"), Catalog.Find("SHA-1")!.Citation);
 
+    // No allowed source lists Triple DES, so it cites the CNSA 1.0 cipher requirement it fails and has no NIST dates.
+    [Fact]
+    public void TripleDes_IsNotCnsa1AtAnyKeySize()
+    {
+        var row = Catalog.Find("3DES")!;
+        var finding = Classifier.Classify(new AlgorithmUse("3DES")).Single();
+
+        Assert.Equal((null, null, null), (row.Classification, row.DeprecatedAfter, row.DisallowedAfter));
+        Assert.Equal((Primitive.BlockCipher, "3DES"), (row.Primitive, row.Family));
+        Assert.Equal(("PQC014", Classification.NotCnsa1), (finding.RuleId, finding.Classification));
+        Assert.Equal(new Citation(Sources.CnssPolicy15, "CNSA 1.0", "AES-256"), finding.Citation);
+        Assert.Equal("'3DES' is not listed in CNSA 1.0 or 2.0 (AES-256 is)", finding.Message);
+    }
+
     [Fact]
     public void AesMessage() =>
         Assert.Equal(

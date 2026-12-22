@@ -1,6 +1,6 @@
 # pqc-ready-dotnet
 
-Last changed: 2026-12-07 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-22 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 [![Build](https://github.com/raulkivi/pqc-ready-dotnet/actions/workflows/build.yml/badge.svg)](https://github.com/raulkivi/pqc-ready-dotnet/actions/workflows/build.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/raulkivi/pqc-ready-dotnet/badge)](https://scorecard.dev/viewer/?uri=github.com/raulkivi/pqc-ready-dotnet) [![NuGet PqcReady.Analyzers](https://img.shields.io/nuget/vpre/PqcReady.Analyzers?label=PqcReady.Analyzers)](https://www.nuget.org/packages/PqcReady.Analyzers) [![NuGet PqcReady.Tool](https://img.shields.io/nuget/vpre/PqcReady.Tool?label=PqcReady.Tool)](https://www.nuget.org/packages/PqcReady.Tool)
 
@@ -72,7 +72,7 @@ Wrote scan/pqc-ready.md
 | `--cbom-version <1.6\|1.7>` | `1.7` | CycloneDX version; `1.6` drops the 1.7-only fields. |
 | `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
 | `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. |
-| `--include-hidden` | off | Also show hidden-severity findings (PQC011, PQC013 and PQC020 by default) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding. |
+| `--include-hidden` | off | Also show hidden-severity findings (PQC011, PQC013, PQC014 and PQC020 by default) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding. |
 | `--fail-on-partial` | off | Exit 2 when coverage is partial: a project failed to load or was skipped, or references did not resolve. |
 | `--verbose` | off | Print the stack trace of an internal error. |
 | `--from-sources` | off | Treat `<path>` as a directory and compile its `*.cs` and `*.vb` files without MSBuild; see [.NET Framework](#net-framework). |
@@ -83,12 +83,13 @@ The file scan also reads `web.config`, `app.config`, `*.exe.config` and `*.dll.c
 
 | Construct | Finding |
 |---|---|
-| `<machineKey validation="...">` | `SHA1`, `MD5` and `HMACSHA256` give PQC011; `HMACSHA384` and `HMACSHA512` give nothing. |
-| WCF `<message algorithmSuite="...">` under `<security>` | An RSA key-transport use (PQC001), a SHA-1 or SHA-256 digest (PQC011) and, for `Basic128`, `Basic192` and `Basic256` suites, an AES use (PQC013 below 256 bits). |
+| `<machineKey validation="...">` | `SHA1`, `MD5` and `HMACSHA256` give PQC011; `HMACSHA384` and `HMACSHA512` give nothing. `3DES` gives PQC014. |
+| `<machineKey decryption="...">` | `3DES` gives PQC014. |
+| WCF `<message algorithmSuite="...">` under `<security>` | An RSA key-transport use (PQC001), a SHA-1 or SHA-256 digest (PQC011) and, for `Basic128`, `Basic192` and `Basic256` suites, an AES use (PQC013 below 256 bits), or a Triple DES use (PQC014) for `TripleDes` suites. |
 | `<AppContextSwitchOverrides>` under `<runtime>` | `DontEnableSchUseStrongCrypto=true` or `DontEnableSystemDefaultTlsVersions=true` gives TLS 1.0 (PQC004). |
 | `<httpRuntime targetFramework="4.x">` | Below 4.7 gives TLS 1.0 (PQC004). |
 
-Not seen: the `machineKey` `decryption` attribute (AES states no key size), DES and 3DES (not in the catalog), config transforms such as `web.Release.config`, and values registered elsewhere, such as in code or machine-level config. A config file that is not well-formed XML is reported as a warning on stderr.
+Not seen: AES in the `machineKey` `decryption` attribute (it states no key size), DES (not in the catalog), config transforms such as `web.Release.config`, and values registered elsewhere, such as in code or machine-level config. A config file that is not well-formed XML is reported as a warning on stderr.
 
 `pqc-ready scan` accepts a `.sln`, `.slnx`, `.csproj` or `.vbproj`, or a directory with `--from-sources`. Exit codes:
 
@@ -177,6 +178,7 @@ The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-
 | [PQC011](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC011.md) | Hash below SHA-384 | not CNSA 1.0 | hidden | warning |
 | [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |
 | [PQC013](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC013.md) | AES key below 256 bits | not CNSA 1.0 | hidden | warning |
+| [PQC014](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC014.md) | Triple DES is not in CNSA 1.0 or 2.0 | not CNSA 1.0 | hidden | warning |
 | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
 | [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | info | warning |
 
@@ -273,7 +275,7 @@ pqc-ready scan src/LegacyApp --from-sources --framework net472 --reference packa
 - No classical-weakness rules and no score.
 - Out of scope: other languages, runtime or network scanning, binary scanning beyond reading signatures (`--signatures`), automatic code rewriting, F#, Windows CNG and CAPI P/Invoke.
 - Known gaps:
-  - Bouncy Castle AES is not covered; Ed25519 key files are not parsed; runtime configuration is not seen beyond the config constructs listed above.
+  - Bouncy Castle AES and Triple DES are not covered; Ed25519 key files are not parsed; runtime configuration is not seen beyond the config constructs listed above.
   - Generated code (an `<auto-generated/>` header or a `.g.cs` file) is skipped by every rule.
   - The tool scans the Debug configuration only, so code under `#if !DEBUG` is not seen.
   - `new CertificateRequest(..., PublicKey, ...)` is not flagged.

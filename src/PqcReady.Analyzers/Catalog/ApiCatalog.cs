@@ -85,6 +85,11 @@ internal static class ApiCatalog
         // only static method that creates no key; the IsSupported properties of all four types are not factory members.
         Factory(Bcl + "CompositeMLDsa", "ML-DSA", except: "IsAlgorithmSupported"),
 
+        // Triple DES (PQC014).
+        Create(Bcl + "TripleDES", "3DES"),
+        Constructor(Bcl + "TripleDESCryptoServiceProvider", "3DES"),
+        Constructor(Bcl + "TripleDESCng", "3DES"),
+
         // Key sizes outside a factory. RsaKeyGenerationParameters always feeds RsaKeyPairGenerator, which PQC001 reports.
         new("Org.BouncyCastle.Crypto.Parameters.RsaKeyGenerationParameters", ApiAccess.Constructor, null, ApiRole.KeyBits, "RSA", parameter: "strength"),
         new(Bcl + "RSA", ApiAccess.InstanceProperty, "KeySize", ApiRole.KeyBits, "RSA"),
@@ -161,9 +166,10 @@ internal static class ApiCatalog
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "TrySignHash", ApiRole.HashConsumer),
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.HashConsumer),
 
-        // Algorithms chosen by name (PQC001 and PQC011 for a constant name, PQC005 otherwise).
+        // Algorithms chosen by name (PQC001, PQC011 and PQC014 for a constant name, PQC005 otherwise).
         new(Bcl + "CryptoConfig", ApiAccess.StaticMethod, "CreateFromName", ApiRole.AlgorithmNameFactory, parameter: "name"),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.StaticMethod, "Create", ApiRole.AlgorithmNameFactory, parameter: "algName"),
+        new(Bcl + "SymmetricAlgorithm", ApiAccess.StaticMethod, "Create", ApiRole.AlgorithmNameFactory, parameter: "algName"),
         new(Bcl + "HashAlgorithm", ApiAccess.StaticMethod, "Create", ApiRole.AlgorithmNameFactory, parameter: "hashName"),
         new(Bcl + "HashAlgorithmName", ApiAccess.Constructor, null, ApiRole.HashNameWrapper, parameter: "name"),
         new(Bcl + "CryptoConfig", ApiAccess.StaticMethod, "MapNameToOID", ApiRole.HashNameWrapper, parameter: "name"),
@@ -174,6 +180,8 @@ internal static class ApiCatalog
         HashNameParameter("RSACryptoServiceProvider", "VerifyHash", "str"),
         HashNameParameter("DSACryptoServiceProvider", "SignHash", "str"),
         HashNameParameter("DSACryptoServiceProvider", "VerifyHash", "str"),
+        // Hashes the password itself, so the format is a direct hash use.
+        new("System.Web.Security.FormsAuthentication", ApiAccess.StaticMethod, "HashPasswordForStoringInConfigFile", ApiRole.HashNameParameter, parameter: "passwordFormat"),
 
         // Certificates (PQC002). Derived key types (RSACng) match through their base type.
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.CertificateRequest),
