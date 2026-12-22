@@ -74,6 +74,7 @@ public class AlgorithmApiMapTests
         var frameworkOnly = await CompilationOf(Net48Web);
         var frameworkXml = await CompilationOf(Net48Xml);
         var frameworkIdentity = await CompilationOf(Net48IdentityModel);
+        var frameworkWcf = await CompilationOf(Net48ServiceModel);
         var identityTokens = await CompilationOf(IdentityModelTokens);
         var bouncyCastle1 = await CompilationOf(BouncyCastle1);
 
@@ -87,6 +88,7 @@ public class AlgorithmApiMapTests
             name.StartsWith("System.Web.", StringComparison.Ordinal) || name.EndsWith(".MACTripleDES", StringComparison.Ordinal) ? frameworkOnly
             : name.StartsWith("System.Security.Cryptography.Xml.", StringComparison.Ordinal) ? frameworkXml
             : name.StartsWith("System.IdentityModel.", StringComparison.Ordinal) ? frameworkIdentity
+            : name.StartsWith("System.ServiceModel.", StringComparison.Ordinal) ? frameworkWcf
             : name.StartsWith("Microsoft.IdentityModel.", StringComparison.Ordinal) ? identityTokens
             : name.StartsWith("System.", StringComparison.Ordinal) ? bcl
             : name.EndsWith(".AesFastEngine", StringComparison.Ordinal) ? bouncyCastle1

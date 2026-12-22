@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using PqcReady.Core;
 
 namespace PqcReady.Analyzers.Catalog;
 
@@ -8,18 +9,20 @@ namespace PqcReady.Analyzers.Catalog;
 /// Algorithms selected by a string: an XML Signature or XML Encryption URI, or a JSON Web Token name. A library constant such as
 /// <c>EncryptedXml.XmlEncTripleDESUrl</c> or <c>SecurityAlgorithms.RsaSha256</c> is a use where its value is stored or passed on,
 /// because code often picks it in one statement and applies it in another. Any other constant is a use only where an API of the
-/// library takes it. Comparing a name checks a document or token and selects nothing.
+/// library takes it. Comparing a name checks a document or token and selects nothing. A static property that stands for a set of
+/// algorithms, such as <c>SecurityAlgorithmSuite.Basic128</c>, is a use where a library constant would be.
 /// </summary>
 internal static class AlgorithmConstantUses
 {
     private static readonly string[] Comparisons =
     {
-        "Equals", "Compare", "CompareOrdinal", "CompareTo", "Contains", "ContainsKey", "IndexOf", "StartsWith", "EndsWith",
+        "Equals", "ReferenceEquals", "Compare", "CompareOrdinal", "CompareTo", "Contains", "ContainsKey", "IndexOf", "StartsWith", "EndsWith",
     };
 
     internal static void Register(CompilationStartAnalysisContext start, AlgorithmApiMap map, DiagnosticDescriptor rule)
     {
         start.RegisterOperationAction(operation => AnalyzeConstant(operation, map, rule), OperationKind.FieldReference);
+        start.RegisterOperationAction(operation => AnalyzeSuite(operation, map, rule), OperationKind.PropertyReference);
         start.RegisterOperationAction(operation => AnalyzeSelector(operation, map, rule), OperationKind.ObjectCreation, OperationKind.SimpleAssignment);
         DefaultAlgorithmUses.Register(start, map, rule);
     }
@@ -29,6 +32,14 @@ internal static class AlgorithmConstantUses
         if (map.Find(context.Operation, ApiRole.AlgorithmConstant) is { } row && IsSelected(context.Operation))
         {
             Report(context, rule, row, context.Operation);
+        }
+    }
+
+    private static void AnalyzeSuite(OperationAnalysisContext context, AlgorithmApiMap map, DiagnosticDescriptor rule)
+    {
+        if (map.Find(context.Operation, ApiRole.AlgorithmSuite) is { } row && IsSelected(context.Operation))
+        {
+            Report(context, rule, row, ((IPropertyReferenceOperation)context.Operation).Property.Name, context.Operation);
         }
     }
 
@@ -51,12 +62,15 @@ internal static class AlgorithmConstantUses
 
     private static void Report(OperationAnalysisContext context, DiagnosticDescriptor rule, ApiRow row, IOperation value)
     {
-        if (row.Names is not { } names || OperationMethods.StringOf(value) is not { } name)
+        if (OperationMethods.StringOf(value) is { } name)
         {
-            return;
+            Report(context, rule, row, name, value);
         }
+    }
 
-        foreach (var use in names.Find(name))
+    private static void Report(OperationAnalysisContext context, DiagnosticDescriptor rule, ApiRow row, string name, IOperation value)
+    {
+        foreach (var use in row.Names?.Find(name) ?? Array.Empty<AlgorithmUse>())
         {
             DiagnosticFactory.ReportIfClassified(context, rule, use, value.Syntax);
         }
@@ -75,8 +89,8 @@ internal static class AlgorithmConstantUses
         {
             null or IBinaryOperation or ICaseClauseOperation or IPatternOperation or INameOfOperation or IInterpolationOperation => false,
 
-            // A member of the string itself, such as SecurityAlgorithms.RsaSha256.Equals(name).
-            IInvocationOperation or IPropertyReferenceOperation => false,
+            // A member of the value itself, such as SecurityAlgorithms.RsaSha256.Equals(name) or SecurityAlgorithmSuite.Basic256.DefaultDigestAlgorithm.
+            IInvocationOperation or IPropertyReferenceOperation or IConditionalAccessOperation => false,
             IArgumentOperation { Parent: IInvocationOperation call } => !Comparisons.Contains(call.TargetMethod.Name),
 
             // The value of another constant is a use where that constant is used.

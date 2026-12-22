@@ -267,6 +267,9 @@ internal static class ApiCatalog
         Default(MsTokens + "X509EncryptingCredentials", "keyWrapAlgorithm", JoseAlgorithmTable.Instance, "RSA-OAEP"),
         Default(MsTokens + "X509EncryptingCredentials", "dataEncryptionAlgorithm", JoseAlgorithmTable.Instance, "A128CBC-HS256"),
 
+        // WCF algorithm suites: each property fixes a key transport, a digest and a cipher (PQC001, PQC011, PQC013 and PQC014).
+        new("System.ServiceModel.Security.SecurityAlgorithmSuite", ApiAccess.StaticProperty, null, ApiRole.AlgorithmSuite, names: WcfAlgorithmSuiteTable.Instance),
+
         // Certificates (PQC002). Derived key types (RSACng) match through their base type.
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.CertificateRequest),
         new(Bcl + "RSA", ApiAccess.Type, null, ApiRole.CertificateKey, "RSA"),
