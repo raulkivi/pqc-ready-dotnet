@@ -10,7 +10,7 @@ namespace PqcReady.Tool.Analysis;
 /// Loads a solution or project with MSBuildWorkspace and runs the given analyzers on every C# and Visual Basic project.
 /// Call <see cref="MsBuildRegistration.EnsureRegistered"/> before the first use.
 /// </summary>
-public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers) : ICodeAnalyzer
+public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzers, UserCatalogFiles? catalogs = null) : ICodeAnalyzer
 {
     public async Task<CodeAnalysisResult> AnalyzeAsync(string path, DiagnosticFindingFactory factory, CancellationToken cancellationToken)
     {
@@ -49,7 +49,7 @@ public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzer
             return new CodeAnalysisResult([], failures, warnings, coverage.Build());
         }
 
-        var projectAnalyzer = new ProjectAnalyzer(analyzers, factory);
+        var projectAnalyzer = new ProjectAnalyzer(analyzers, factory, catalogs);
         var findings = new List<LocatedFinding>();
         foreach (var project in projects)
         {
@@ -71,8 +71,8 @@ public sealed class SolutionAnalyzer(ImmutableArray<DiagnosticAnalyzer> analyzer
             warnings.AddRange(analysis.Warnings);
         }
 
-        // A multi-targeted project appears once per target framework with the same source lines.
-        return new CodeAnalysisResult(findings.Distinct().ToList(), failures, warnings, coverage.Build());
+        // A multi-targeted project appears once per target framework with the same source lines, and projects can share a user catalog.
+        return new CodeAnalysisResult(findings.Distinct().ToList(), failures, warnings.Distinct().ToList(), coverage.Build());
     }
 
     // A project target loads its referenced projects too; only the target itself is scanned.

@@ -31,6 +31,7 @@ pqc-ready scan <path.sln|.slnx|.csproj|.vbproj> --output <dir> --sarif --include
 - The scan loads the projects with MSBuild, so the solution must restore and build. For an old-style .NET Framework project that the SDK cannot load, scan the directory instead: `pqc-ready scan <dir> --from-sources --framework net48 [--reference <packages/.../lib/net45>]`.
 - `--fail-on none` never fails; use it when you only want the inventory. The default fails on `quantum-vulnerable`.
 - `--fail-on` also accepts `legacy-tls`, `not-cnsa1` and `not-cnsa2`.
+- `--catalog <file>` (repeatable) names the crypto wrappers of the user's own libraries, which the rules cannot see through: `<pqcReadyCatalog version="1"><api type="Acme.Keys" method="NewRsa" algorithm="RSA" keyBits="bits" /></pqcReadyCatalog>` in a file named `pqc-ready.catalog.xml`. Format: https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/custom-catalog.md.
 - `--signatures [<path>]` (off by default) reads Authenticode and NuGet package signatures: the file or directory at `<path>`, or without a path each project's own assembly and `bin/` packages.
 - `--include-hidden` shows the hidden-severity findings (PQC011, PQC013, PQC014, PQC020) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding.
 - `--fail-on-partial` exits 2 when a project was skipped or references did not resolve; `pqc-ready.md` has a `## Coverage` section.
@@ -48,7 +49,7 @@ Exit codes:
 
 ## Read the results
 
-- CBOM: components of type `cryptographic-asset`. Their `properties` carry one group per finding, numbered from 1 in rule-id order: `pqc:finding.<n>.ruleId`, `pqc:finding.<n>.classification`, `pqc:finding.<n>.citation`, and `pqc:finding.<n>.deprecatedAfter` and `pqc:finding.<n>.disallowedAfter` when the algorithm has dates. Pair values by `<n>`. `pqc:status` appears only when the asset could not be classified: an unreadable or password-protected certificate or key file, or a diagnostic without structured properties. `evidence.occurrences[]` gives file and line.
+- CBOM: components of type `cryptographic-asset`. Their `properties` carry one group per finding, numbered from 1 in rule-id order: `pqc:finding.<n>.ruleId`, `pqc:finding.<n>.classification`, `pqc:finding.<n>.citation`, and `pqc:finding.<n>.deprecatedAfter` and `pqc:finding.<n>.disallowedAfter` when the algorithm has dates. `pqc:finding.<n>.source` is `user-catalog` when an occurrence comes from a user catalog. Pair values by `<n>`. `pqc:status` appears only when the asset could not be classified: an unreadable or password-protected certificate or key file, or a diagnostic without structured properties. `evidence.occurrences[]` gives file and line.
 - SARIF: `ruleId` is the PQC0xx id; `rules[].shortDescription` is the rule title. URIs are relative to `%SRCROOT%`, the git root.
 - For a human report, prefer `pqc-ready.md`.
 
@@ -111,6 +112,7 @@ Each rule page has the full finding, classification and limits.
 | PQC014 | DES, Triple DES or RC2, in code or in `web.config` (`machineKey`, WCF `algorithmSuite`). | `not-cnsa1` | `Aes.Create()` with `aes.KeySize = 256`; existing data must be decrypted and encrypted again. | [PQC014](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC014.md) |
 | PQC020 | Post-quantum algorithm present (`MLDsa`, `MLKem`, `SlhDsa`, `CompositeMLDsa`). | `pqc-inventory` | No fix; this is an inventory entry. The CBOM lists it regardless of severity. | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) |
 | PQC021 | ML-DSA or ML-KEM parameter set below the CNSA 2.0 set (`MLDsa44`, `MLDsa65`, `MLKem512`, `MLKem768`), and every SLH-DSA parameter set. | `pqc-below-cnsa2` or `not-cnsa2` | `MLKem.GenerateKey(MLKemAlgorithm.MLKem1024)` and `MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87)`. | [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) |
+| PQC900 | A line of a user catalog (`pqc-ready.catalog.xml`) that cannot match: invalid XML, an unknown algorithm, or a member that the type does not have. | none | Correct the entry. The tool prints it as a warning, not as a finding. | [PQC900](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC900.md) |
 
 To tune or suppress a rule, set `dotnet_diagnostic.PQCxxx.severity` in `.editorconfig`, or use `#pragma warning disable PQCxxx` at one site. A rule turned off this way stays in the CBOM and `pqc-ready.md` as a hidden finding.
 

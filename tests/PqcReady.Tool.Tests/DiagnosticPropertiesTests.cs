@@ -33,7 +33,7 @@ public class DiagnosticPropertiesTests
             .Select(f => (string)f.GetRawConstantValue()!)
             .ToList();
 
-        Assert.Equal(15, keys.Count);
+        Assert.Equal(16, keys.Count);
         Assert.Equal(keys.Count, keys.Distinct().Count());
         Assert.All(keys, k => Assert.StartsWith("pqc.", k, StringComparison.Ordinal));
     }

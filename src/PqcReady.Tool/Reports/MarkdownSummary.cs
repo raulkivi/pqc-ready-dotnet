@@ -33,6 +33,11 @@ public static class MarkdownSummary
             AppendTable(text, runtimeNames);
         }
 
+        if (SummaryTables.UserCatalog(result.Findings) is { Rows.Count: > 0 } fromCatalog)
+        {
+            AppendTable(text, fromCatalog);
+        }
+
         if (result.LoadFailures.Count > 0)
         {
             text.Append("\n## Projects that failed to load\n\n");

@@ -1,5 +1,7 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
+using PqcReady.Core;
+using PqcReady.Tool.Analysis;
 using PqcReady.Tool.Model;
 
 namespace PqcReady.Tool.Commands;
@@ -93,6 +95,11 @@ public sealed class ScanCommand
         Arity = ArgumentArity.ZeroOrOne,
     };
 
+    private readonly Option<string[]> catalog = new("--catalog")
+    {
+        Description = $"A user catalog that names the crypto wrappers of your own libraries. The file name is {UserCatalog.FileName} or ends with .{UserCatalog.FileName}. Repeatable.",
+    };
+
     public ScanCommand(Func<ScanOptions, CancellationToken, Task<int>> handler)
     {
         filesRoot.AcceptExistingOnly();
@@ -101,6 +108,7 @@ public sealed class ScanCommand
         framework.AcceptOnlyFromAmong([.. NetFrameworkTarget.All.Select(t => t.Moniker)]);
         reference.Validators.Add(ValidateReferences);
         signatures.Validators.Add(ValidateSignaturesPath);
+        catalog.Validators.Add(ValidateCatalogs);
 
         Command = new Command("scan", "Scan a solution or project, and the certificate and key files in its directory (see --files-root). "
             + "With --from-sources, scan a directory of .NET Framework sources instead.\n\n"
@@ -111,7 +119,7 @@ public sealed class ScanCommand
             + "  3  usage error\n"
             + "  4  internal error")
         {
-            target, output, filesRoot, cbomVersion, sarif, failOn, includeHidden, failOnPartial, verbose, fromSources, framework, reference, signatures,
+            target, output, filesRoot, cbomVersion, sarif, failOn, includeHidden, failOnPartial, verbose, fromSources, framework, reference, signatures, catalog,
         };
         Command.Validators.Add(ValidateTarget);
         Command.SetAction((parseResult, cancellationToken) => handler(Bind(parseResult), cancellationToken));
@@ -136,7 +144,8 @@ public sealed class ScanCommand
                     NetFrameworkTarget.Find(parseResult.GetRequiredValue(framework)),
                     [.. (parseResult.GetValue(reference) ?? []).Select(Path.GetFullPath)])
                 : null,
-            BindSignatures(parseResult));
+            BindSignatures(parseResult),
+            parseResult.GetValue(catalog) is { Length: > 0 } catalogs ? [.. catalogs.Select(Path.GetFullPath)] : null);
 
     private SignatureOptions? BindSignatures(ParseResult parseResult) =>
         parseResult.GetResult(signatures) is null
@@ -188,6 +197,30 @@ public sealed class ScanCommand
         if (result.GetValueOrDefault<string?>() is { Length: > 0 } path && !File.Exists(path) && !Directory.Exists(path))
         {
             result.AddError($"Signatures path not found: {Path.GetFullPath(path)}");
+        }
+    }
+
+    // A wrong catalog stops the scan: a scan without the user's entries would look clean.
+    private static void ValidateCatalogs(OptionResult result)
+    {
+        foreach (var path in (result.GetValueOrDefault<string[]>() ?? []).Select(Path.GetFullPath))
+        {
+            if (!File.Exists(path))
+            {
+                result.AddError($"Catalog not found: {path}");
+            }
+            else if (!UserCatalog.IsCatalogFile(path))
+            {
+                // The analyzers find the file by its name, in the IDE too.
+                result.AddError($"Expected a file named {UserCatalog.FileName} or *.{UserCatalog.FileName}: {path}");
+            }
+            else
+            {
+                foreach (var error in UserCatalog.Parse(File.ReadAllText(path)).Errors)
+                {
+                    result.AddError(UserCatalogFiles.Message(path, error));
+                }
+            }
         }
     }
 

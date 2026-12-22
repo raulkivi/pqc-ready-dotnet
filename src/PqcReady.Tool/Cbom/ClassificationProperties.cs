@@ -16,6 +16,7 @@ public static class ClassificationProperties
     public const string Citation = "citation";
     public const string DeprecatedAfter = "deprecatedAfter";
     public const string DisallowedAfter = "disallowedAfter";
+    public const string Source = "source";
     public const string Status = "pqc:status";
 
     public static string Name(int index, string key) => $"{FindingPrefix}{index.ToString(CultureInfo.InvariantCulture)}.{key}";
@@ -24,13 +25,20 @@ public static class ClassificationProperties
     {
         var properties = new List<CbomProperty>();
         var index = 0;
-        foreach (var finding in findings.Select(f => f.Finding).DistinctBy(f => f.RuleId).OrderBy(f => f.RuleId, StringComparer.Ordinal))
+        foreach (var group in findings.GroupBy(f => f.RuleId).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
+            var finding = group.First().Finding;
             index++;
             properties.Add(new(Name(index, RuleId), finding.RuleId));
             properties.Add(new(Name(index, Classification), ClassificationNames.Id(finding.Classification)));
             properties.Add(new(Name(index, Citation), CatalogLookup.Format(finding.Citation)));
             AddDates(properties, index, Catalog.Find(finding.Algorithm));
+
+            // The component lists all its occurrences, so this says that at least one of them rests on the user's own entry.
+            if (group.Any(f => f.IsFromUserCatalog))
+            {
+                properties.Add(new(Name(index, Source), UserCatalog.Source));
+            }
         }
 
         if (status is not null)

@@ -29,7 +29,8 @@ public sealed class DiagnosticFindingFactory(string repositoryRoot)
             SeverityMapping.From(diagnostic.Severity),
             LocationOf(diagnostic),
             FindingOrigin.Code,
-            diagnostic.IsSuppressed);
+            diagnostic.IsSuppressed,
+            Text(diagnostic.Properties, DiagnosticProperties.Source) == UserCatalog.Source);
     }
 
     /// <summary>

@@ -70,6 +70,7 @@ Wrote scan/pqc-ready.md
 | `--files-root <dir>` | directory of the scanned file, or the scanned directory | Scan the certificate, key and config files under this directory; `bin/`, `obj/`, `.git/` and `node_modules/` are skipped. Output paths stay relative to the git root. |
 | `--signatures [<path>]` | off | Read Authenticode and NuGet package signatures: the file at `<path>`, every `.dll`, `.exe` and `.nupkg` under a directory, or without a path the own assembly and packages under `bin/` of each project under the files root. See [Signatures](#signatures). |
 | `--cbom-version <1.6\|1.7>` | `1.7` | CycloneDX version; `1.6` drops the 1.7-only fields. |
+| `--catalog <file>` | none | A user catalog that names the crypto wrappers of your own libraries; repeatable. See [Your own wrappers](#your-own-wrappers). |
 | `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
 | `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. |
 | `--include-hidden` | off | Also show hidden-severity findings (PQC011, PQC013, PQC014 and PQC020 by default) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding. |
@@ -183,8 +184,21 @@ The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-
 | [PQC014](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC014.md) | DES, Triple DES and RC2 are not in CNSA 1.0 or 2.0 | not CNSA 1.0 | hidden | warning |
 | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
 | [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | info | warning |
+| [PQC900](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC900.md) | User catalog entry cannot be used | none (configuration) | warning | warning |
 
 Each rule page gives the classification, why it matters and the fix.
+
+### Your own wrappers
+
+A library of your own can hide an algorithm from the rules. List its members in `pqc-ready.catalog.xml` and they are reported like the built-in APIs:
+
+```xml
+<pqcReadyCatalog version="1">
+  <api type="Acme.Crypto.Keys" method="NewRsaKey" algorithm="RSA" keyBits="bits" defaultKeyBits="2048" />
+</pqcReadyCatalog>
+```
+
+Add the file as `AdditionalFiles` for the IDE and the build, or pass it to a scan with `--catalog`. An entry adds findings; it cannot change a classification. See [Report your own crypto wrappers](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/custom-catalog.md).
 
 ### Profiles
 

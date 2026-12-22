@@ -44,6 +44,7 @@ public sealed class RsaKeySizeAnalyzer : DiagnosticAnalyzer
             start.RegisterOperationAction(operation => AnalyzeApi(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
             start.RegisterOperationAction(operation => AnalyzeAssignment(operation, map), OperationKind.SimpleAssignment);
             start.RegisterOperationAction(operation => ParameterSetUses.Report(operation, map, Rule), OperationKind.PropertyReference);
+            UserApiUses.Register(start, map, Rule);
         });
     }
 
