@@ -18,7 +18,11 @@ public sealed class ShippedMetadataTests
         return dir?.FullName ?? throw new InvalidOperationException("docs/rules not found above the test assembly.");
     }
 
+    // A rule may have a second descriptor for its compilation-end findings; its metadata must be the same.
     private static IEnumerable<DiagnosticDescriptor> Descriptors() =>
+        AllDescriptors().GroupBy(d => d.Id).Select(rule => rule.First());
+
+    private static IEnumerable<DiagnosticDescriptor> AllDescriptors() =>
         typeof(DiagnosticIds).Assembly.GetTypes()
             .Where(t => !t.IsAbstract && typeof(DiagnosticAnalyzer).IsAssignableFrom(t))
             .SelectMany(t => ((DiagnosticAnalyzer)Activator.CreateInstance(t)!).SupportedDiagnostics);
@@ -32,6 +36,15 @@ public sealed class ShippedMetadataTests
         {
             Assert.Equal($"https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/{d.Id}.md", d.HelpLinkUri);
             Assert.True(File.Exists(Path.Combine(RepoRoot, "docs", "rules", $"{d.Id}.md")), d.Id);
+        }
+    }
+
+    [Fact]
+    public void Descriptors_of_one_rule_differ_only_in_tags()
+    {
+        foreach (var rule in AllDescriptors().GroupBy(d => d.Id))
+        {
+            Assert.Single(rule.Select(d => (d.Title, d.MessageFormat, d.Category, d.DefaultSeverity, d.IsEnabledByDefault, d.HelpLinkUri)).Distinct());
         }
     }
 

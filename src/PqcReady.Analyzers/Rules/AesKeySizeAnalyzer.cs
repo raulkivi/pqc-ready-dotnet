@@ -19,7 +19,19 @@ public sealed class AesKeySizeAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         helpLinkUri: "https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC013.md");
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+    // The same rule for a size passed to a helper. The compilation-end tag tells the IDE that a finding appears only in a
+    // build, so it must not cover the findings that Rule gives live.
+    internal static readonly DiagnosticDescriptor HelperRule = new(
+        RuleIds.PQC013,
+        title: "AES key below 256 bits",
+        messageFormat: "{0}",
+        category: "PqcReady.NotCnsa1",
+        defaultSeverity: DiagnosticSeverity.Hidden,
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC013.md",
+        customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule, HelperRule);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -28,6 +40,7 @@ public sealed class AesKeySizeAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var map = AlgorithmApiMap.For(start.Compilation);
+            HelperKeySizes.Register(start, map, HelperRule, "AES");
             start.RegisterOperationAction(operation => AnalyzeAssignment(operation, map), OperationKind.SimpleAssignment);
             start.RegisterOperationAction(operation => AnalyzeKeyArgument(operation, map), OperationKind.ObjectCreation);
             start.RegisterOperationAction(operation => AnalyzeKeyArgument(operation, map), OperationKind.Invocation);
