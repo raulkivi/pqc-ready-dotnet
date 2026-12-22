@@ -13,7 +13,7 @@ namespace PqcReady.Analyzers.Catalog;
 /// Each name yields the uses the typed API gives for the same algorithm; a signer name also yields its digest, as
 /// "SHA256withRSA" builds <c>RsaDigestSigner</c> over <c>Sha256Digest</c>. Names of algorithms the catalog does not classify
 /// (GOST3410, SM2, ECNR, ElGamal, ECIES, X25519, X448, RIPEMD, Keccak, SHAKE, ciphers other than AES, DES, Triple DES and RC2) are left out and yield no use.
-/// "AES" states no key size, so its use is one only with the size a key or the generator default adds; AES-256 names are left out.
+/// "AES" states no key size, so its use is one only with the size a key or the generator default adds.
 /// Matching ignores case, as Bouncy Castle does.
 /// </summary>
 internal sealed class BouncyCastleNameTable : IAlgorithmNameTable
@@ -27,11 +27,12 @@ internal sealed class BouncyCastleNameTable : IAlgorithmNameTable
     private static readonly AlgorithmUse Aes = new("AES");
     private static readonly AlgorithmUse Aes128 = new("AES", KeySizeBits: 128);
     private static readonly AlgorithmUse Aes192 = new("AES", KeySizeBits: 192);
+    private static readonly AlgorithmUse Aes256 = new("AES", KeySizeBits: 256);
     private static readonly AlgorithmUse Des = new("DES");
     private static readonly AlgorithmUse TripleDes = new("3DES");
     private static readonly AlgorithmUse Rc2 = new("RC2");
 
-    // NIST arc 2.16.840.1.101.3.4.1: ECB, CBC, OFB, CFB, GCM and CCM, then the key wraps 5 and 8. AES-192 adds 20.
+    // NIST arc 2.16.840.1.101.3.4.1: ECB, CBC, OFB, CFB, GCM and CCM, then the key wraps 5 and 8. AES-192 adds 20, AES-256 adds 40.
     private static readonly int[] AesModeOids = { 1, 2, 3, 4, 6, 7 };
     private static readonly int[] AesWrapOids = { 5, 8 };
     private static readonly string[] DesModeOids = { "1.3.14.3.2.6", "1.3.14.3.2.7", "1.3.14.3.2.8", "1.3.14.3.2.9" };
@@ -195,6 +196,7 @@ internal sealed class BouncyCastleNameTable : IAlgorithmNameTable
         table.Add(new[] { Aes }, "AES", "AESWRAP", "RIJNDAEL");
         table.Add(new[] { Aes128 }, "AES128");
         table.Add(new[] { Aes192 }, "AES192");
+        table.Add(new[] { Aes256 }, "AES256");
         table.AddAesOids(AesModeOids);
         table.AddAesOids(AesWrapOids);
         table.Add(new[] { Des }, "DES");
@@ -272,6 +274,7 @@ internal sealed class BouncyCastleNameTable : IAlgorithmNameTable
         {
             Add(new[] { Aes128 }, "2.16.840.1.101.3.4.1." + number.ToString(CultureInfo.InvariantCulture));
             Add(new[] { Aes192 }, "2.16.840.1.101.3.4.1." + (number + 20).ToString(CultureInfo.InvariantCulture));
+            Add(new[] { Aes256 }, "2.16.840.1.101.3.4.1." + (number + 40).ToString(CultureInfo.InvariantCulture));
         }
     }
 

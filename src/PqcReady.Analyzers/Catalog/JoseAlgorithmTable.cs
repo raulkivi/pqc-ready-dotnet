@@ -18,6 +18,7 @@ internal sealed class JoseAlgorithmTable : IAlgorithmNameTable
     private static readonly AlgorithmUse Ecdh = new("ECDH");
     private static readonly AlgorithmUse Aes128 = new("AES", KeySizeBits: 128);
     private static readonly AlgorithmUse Aes192 = new("AES", KeySizeBits: 192);
+    private static readonly AlgorithmUse Aes256 = new("AES", KeySizeBits: 256);
 
     private static readonly Dictionary<string, AlgorithmUse[]> ByName = new(StringComparer.Ordinal)
     {
@@ -33,20 +34,27 @@ internal sealed class JoseAlgorithmTable : IAlgorithmNameTable
         ["ES384"] = new[] { new AlgorithmUse("ECDSA", Curve: "P-384"), Sha384 },
         ["ES512"] = new[] { new AlgorithmUse("ECDSA", Curve: "P-521"), Sha512 },
         ["HS256"] = new[] { Sha256 },
+        ["HS384"] = new[] { Sha384 },
+        ["HS512"] = new[] { Sha512 },
         ["SHA256"] = new[] { Sha256 },
+        ["SHA384"] = new[] { Sha384 },
+        ["SHA512"] = new[] { Sha512 },
         ["RSA1_5"] = new[] { Rsa },
         ["RSA-OAEP"] = new[] { RsaOaep },
         ["RSA-OAEP-256"] = new[] { RsaOaep },
         ["ECDH-ES"] = new[] { Ecdh },
         ["ECDH-ES+A128KW"] = new[] { Ecdh, Aes128 },
         ["ECDH-ES+A192KW"] = new[] { Ecdh, Aes192 },
-        ["ECDH-ES+A256KW"] = new[] { Ecdh },
+        ["ECDH-ES+A256KW"] = new[] { Ecdh, Aes256 },
         ["A128KW"] = new[] { Aes128 },
         ["A192KW"] = new[] { Aes192 },
+        ["A256KW"] = new[] { Aes256 },
         ["A128GCM"] = new[] { Aes128 },
         ["A192GCM"] = new[] { Aes192 },
+        ["A256GCM"] = new[] { Aes256 },
         ["A128CBC-HS256"] = new[] { Aes128, Sha256 },
         ["A192CBC-HS384"] = new[] { Aes192, Sha384 },
+        ["A256CBC-HS512"] = new[] { Aes256, Sha512 },
     };
 
     private JoseAlgorithmTable()

@@ -17,6 +17,7 @@ Last changed: 2026-12-22 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 | [PQC014](PQC014.md) | DES, Triple DES and RC2 are not in CNSA 1.0 or 2.0 | not CNSA 1.0 | hidden | warning |
 | [PQC020](PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
 | [PQC021](PQC021.md) | PQC parameter set below CNSA 2.0, or SLH-DSA | not CNSA 2.0 | info | warning |
+| [PQC022](PQC022.md) | CNSA-approved algorithm present | CNSA-approved inventory | hidden | hidden |
 | [PQC900](PQC900.md) | User catalog entry cannot be used | none (configuration) | warning | warning |
 
 ## Categories
@@ -25,7 +26,7 @@ Each rule has one diagnostic category, so `dotnet_analyzer_diagnostic.category-<
 
 - `PqcReady.QuantumVulnerable`: PQC001, PQC002, PQC003, PQC006.
 - `PqcReady.LegacyTls`: PQC004.
-- `PqcReady.Inventory`: PQC005, PQC020.
+- `PqcReady.Inventory`: PQC005, PQC020, PQC022.
 - `PqcReady.NotCnsa1`: PQC010, PQC011, PQC012, PQC013, PQC014. PQC011 reports SHA-3 as not CNSA 2.0 under this category too.
 - `PqcReady.NotCnsa2`: PQC021.
 - `PqcReady.Configuration`: PQC900.

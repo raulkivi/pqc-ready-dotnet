@@ -18,7 +18,7 @@ public class ClassifierTests
     [Fact] public void EcdhP256() => Assert.Equal(new[] { "PQC001", "PQC012" }, Ids(new("ECDH", Curve: "P-256")));
     [Fact] public void RsaKeyTransport2048() => Assert.Equal(new[] { "PQC001", "PQC010" }, Ids(new("RSA-KeyTransport", KeySizeBits: 2048)));
     [Fact] public void Sha2_256() => Assert.Equal(new[] { "PQC011" }, Ids(new("SHA-2", HashOutputBits: 256)));
-    [Fact] public void Sha2_384() => Assert.Empty(Ids(new("SHA-2", HashOutputBits: 384)));
+    [Fact] public void Sha2_384() => Assert.Equal(new[] { "PQC022" }, Ids(new("SHA-2", HashOutputBits: 384)));
     [Fact] public void Sha3_256() => Assert.Equal(new[] { "PQC011" }, Ids(new("SHA-3", HashOutputBits: 256)));
     [Fact] public void Sha3_384() => Assert.Equal(new[] { "PQC011" }, Ids(new("SHA-3", HashOutputBits: 384)));
     [Fact] public void Sha3_512_IsNotCnsa2() => Assert.Equal(Classification.NotCnsa2, Classifier.Classify(new AlgorithmUse("SHA-3", HashOutputBits: 512)).Single().Classification);
@@ -30,7 +30,7 @@ public class ClassifierTests
     [Fact] public void Aes128_IsNotCnsa1() => Assert.Equal(Classification.NotCnsa1, Classifier.Classify(new AlgorithmUse("AES", KeySizeBits: 128)).Single().Classification);
     [Fact] public void Sha1RowDisallowedAfter2030() => Assert.Equal(2030, Catalog.Find("SHA-1")!.DisallowedAfter);
     [Fact] public void Aes128() => Assert.Equal(new[] { "PQC013" }, Ids(new("AES", KeySizeBits: 128)));
-    [Fact] public void Aes256() => Assert.Empty(Ids(new("AES", KeySizeBits: 256)));
+    [Fact] public void Aes256() => Assert.Equal(new[] { "PQC022" }, Ids(new("AES", KeySizeBits: 256)));
     [Fact] public void MlKem512() => Assert.Equal(new[] { "PQC020", "PQC021" }, Ids(new("ML-KEM", ParameterSet: "ML-KEM-512")));
     [Fact] public void MlKem1024() => Assert.Equal(new[] { "PQC020" }, Ids(new("ML-KEM", ParameterSet: "ML-KEM-1024")));
     [Fact] public void MlDsa87() => Assert.Equal(new[] { "PQC020" }, Ids(new("ML-DSA", ParameterSet: "ML-DSA-87")));
@@ -41,6 +41,20 @@ public class ClassifierTests
     [Fact] public void Xmss() => Assert.Equal(new[] { "PQC020" }, Ids(new("XMSS")));
     [Fact] public void Tls12() => Assert.Equal(new[] { "PQC004" }, Ids(new("TLS", ProtocolVersion: "1.2")));
     [Fact] public void Tls13() => Assert.Empty(Ids(new("TLS", ProtocolVersion: "1.3")));
+    [Fact] public void Sha2_512() => Assert.Equal(new[] { "PQC022" }, Ids(new("SHA-2", HashOutputBits: 512)));
+    [Fact] public void AesUnknownSize_IsNotCalledApproved() => Assert.Empty(Ids(new("AES")));
+    [Fact] public void Sha2UnknownBits_IsNotCalledApproved() => Assert.Empty(Ids(new("SHA-2")));
+
+    [Fact]
+    public void ApprovedFinding_CitesTheRequirementItMeets()
+    {
+        var finding = Classifier.Classify(new AlgorithmUse("AES", KeySizeBits: 256)).Single();
+
+        Assert.Equal("'AES' with 256-bit key is CNSA-approved (minimum 256 bits; inventory)", finding.Message);
+        Assert.Equal(new Citation(Sources.CnssPolicy15, "CNSA 1.0", "AES-256"), finding.Citation);
+        Assert.Equal("CnsaApproved", finding.Classification.ToString());
+    }
+
     [Fact] public void Unknown() => Assert.Empty(Classifier.Classify(new AlgorithmUse("Foo")));
 
     [Fact]

@@ -8,11 +8,19 @@ public abstract record ParameterRule(string RuleId, Classification WhenViolated,
 {
     /// <summary>True only when the relevant parameter is known and breaks the rule.</summary>
     public abstract bool IsViolatedBy(AlgorithmUse use);
+
+    /// <summary>
+    /// True only when the relevant parameter is known and is enough for approval. False by default: an unknown parameter approves
+    /// nothing, and a TLS version alone does not, because the approved profile also fixes the cipher suite.
+    /// </summary>
+    public virtual bool IsMetBy(AlgorithmUse use) => false;
 }
 
 public sealed record MinimumKeySize(string RuleId, int Bits, Classification WhenViolated, Citation Citation) : ParameterRule(RuleId, WhenViolated, Citation)
 {
     public override bool IsViolatedBy(AlgorithmUse use) => use.KeySizeBits is { } size && size < Bits;
+
+    public override bool IsMetBy(AlgorithmUse use) => use.KeySizeBits >= Bits;
 }
 
 /// <summary><paramref name="Note"/> names where the allowed list comes from, for the message.</summary>
@@ -25,6 +33,8 @@ public sealed record AllowedCurves(string RuleId, IReadOnlyCollection<string> Cu
 public sealed record MinimumHash(string RuleId, int OutputBits, Classification WhenViolated, Citation Citation) : ParameterRule(RuleId, WhenViolated, Citation)
 {
     public override bool IsViolatedBy(AlgorithmUse use) => use.HashOutputBits is { } bits && bits < OutputBits;
+
+    public override bool IsMetBy(AlgorithmUse use) => use.HashOutputBits >= OutputBits;
 }
 
 /// <summary><paramref name="Note"/> is extra context for the message, such as a different recommendation from another source.</summary>

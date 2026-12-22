@@ -73,7 +73,7 @@ Wrote scan/pqc-ready.md
 | `--catalog <file>` | none | A user catalog that names the crypto wrappers of your own libraries; repeatable. See [Your own wrappers](#your-own-wrappers). |
 | `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
 | `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. |
-| `--include-hidden` | off | Also show hidden-severity findings (PQC011, PQC013, PQC014 and PQC020 by default) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding. |
+| `--include-hidden` | off | Also show hidden-severity findings (PQC011, PQC013, PQC014, PQC020 and PQC022 by default) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding. |
 | `--fail-on-partial` | off | Exit 2 when coverage is partial: a project failed to load or was skipped, or references did not resolve. |
 | `--verbose` | off | Print the stack trace of an internal error. |
 | `--from-sources` | off | Treat `<path>` as a directory and compile its `*.cs` and `*.vb` files without MSBuild; see [.NET Framework](#net-framework). |
@@ -84,11 +84,11 @@ The file scan also reads `web.config`, `app.config`, `*.exe.config` and `*.dll.c
 
 | Construct | Finding |
 |---|---|
-| `<machineKey validation="...">` | `SHA1`, `MD5` and `HMACSHA256` give PQC011; `HMACSHA384` and `HMACSHA512` give nothing. `3DES` gives PQC014. |
+| `<machineKey validation="...">` | `SHA1`, `MD5` and `HMACSHA256` give PQC011; `HMACSHA384` and `HMACSHA512` are listed as PQC022. `3DES` gives PQC014. |
 | `<machineKey>` without `validation`, or `<authentication mode="Forms">` without a `<machineKey>` | The ASP.NET default gives PQC011: SHA-256 when `<compilation>` or `<httpRuntime>` has a `targetFramework`, SHA-1 otherwise. |
 | `<membership hashAlgorithmType="...">`, `<credentials passwordFormat="...">` | `SHA1`, `MD5` and `SHA256`, and their `HMAC` names, give PQC011. `<credentials>` with users and no `passwordFormat` gives SHA-1. |
 | `<machineKey decryption="...">` | `DES` and `3DES` give PQC014. |
-| WCF `<message algorithmSuite="...">` under `<security>` | An RSA key-transport use (PQC001), a SHA-1 or SHA-256 digest (PQC011) and, for `Basic128`, `Basic192` and `Basic256` suites, an AES use (PQC013 below 256 bits), or a Triple DES use (PQC014) for `TripleDes` suites. |
+| WCF `<message algorithmSuite="...">` under `<security>` | An RSA key-transport use (PQC001), a SHA-1 or SHA-256 digest (PQC011) and, for `Basic128`, `Basic192` and `Basic256` suites, an AES use (PQC013 below 256 bits, PQC022 at 256), or a Triple DES use (PQC014) for `TripleDes` suites. |
 | `<AppContextSwitchOverrides>` under `<runtime>` | `DontEnableSchUseStrongCrypto=true` or `DontEnableSystemDefaultTlsVersions=true` gives TLS 1.0 (PQC004). |
 | `<httpRuntime targetFramework="4.x">` | Below 4.7 gives TLS 1.0 (PQC004). |
 
@@ -184,6 +184,7 @@ The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-
 | [PQC014](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC014.md) | DES, Triple DES and RC2 are not in CNSA 1.0 or 2.0 | not CNSA 1.0 | hidden | warning |
 | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
 | [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | info | warning |
+| [PQC022](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC022.md) | CNSA-approved algorithm present | CNSA-approved inventory | hidden | hidden |
 | [PQC900](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC900.md) | User catalog entry cannot be used | none (configuration) | warning | warning |
 
 Each rule page gives the classification, why it matters and the fix.

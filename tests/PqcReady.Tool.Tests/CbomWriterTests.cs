@@ -56,7 +56,7 @@ public class CbomWriterTests
         Assert.Equal(
             [
                 "algorithm:AES-128", "algorithm:ECDSA-P-256", "algorithm:ECDSA-P-384", "algorithm:ML-DSA-87", "algorithm:ML-KEM-512",
-                "algorithm:RSA-2048", "algorithm:SHA-256", "algorithm:SHA256withRSA", "algorithm:SHA384withECDSA",
+                "algorithm:RSA-2048", "algorithm:SHA-256", "algorithm:SHA-384", "algorithm:SHA256withRSA", "algorithm:SHA384withECDSA",
                 "certificate:certs/locked.pfx", "certificate:sha256:" + new string('a', 64), "certificate:sha256:" + new string('b', 64),
                 "key:certs/client.pfx", "key:keys/encrypted.pem", "key:keys/legacy.key", "key:keys/signer.pub",
                 "protocol:TLS-1.2",

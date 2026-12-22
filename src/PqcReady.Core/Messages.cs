@@ -13,6 +13,9 @@ public static class Messages
 
     public static string PqcInventory(string algorithm) => $"'{algorithm}' is a post-quantum algorithm (inventory)";
 
+    public static string CnsaApproved(AlgorithmUse use, ParameterRule rule) =>
+        $"'{use.Algorithm}' with {Parameter(use, rule)} is CNSA-approved ({Requirement(rule)}; inventory)";
+
     public static string ForViolation(AlgorithmUse use, ParameterRule rule) => rule switch
     {
         MinimumTlsVersion tls => $"TLS {use.ProtocolVersion} is below TLS {tls.Version}{Note(tls.Note)}",

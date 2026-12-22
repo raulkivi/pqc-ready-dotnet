@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Operations;
 using PqcReady.Analyzers.Catalog;
 using PqcReady.Core;
 
@@ -40,62 +39,19 @@ public sealed class AesKeySizeAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var map = AlgorithmApiMap.For(start.Compilation);
-            HelperKeySizes.Register(start, map, HelperRule, "AES");
-            start.RegisterOperationAction(operation => AnalyzeAssignment(operation, map), OperationKind.SimpleAssignment);
-            start.RegisterOperationAction(operation => AnalyzeKeyArgument(operation, map), OperationKind.ObjectCreation);
-            start.RegisterOperationAction(operation => AnalyzeKeyArgument(operation, map), OperationKind.Invocation);
-            start.RegisterOperationAction(operation => AnalyzeBouncyCastle(operation, map), OperationKind.Invocation);
+            AesKeyUses.Register(start, map, Rule, HelperRule);
+            start.RegisterOperationAction(operation => AnalyzeName(operation, map), OperationKind.Invocation);
             AlgorithmConstantUses.Register(start, map, Rule);
             UserApiUses.Register(start, map, Rule);
         });
     }
 
-    private static void AnalyzeAssignment(OperationAnalysisContext context, AlgorithmApiMap map)
+    // A name such as "AES128" or an AES-128 OID states the size.
+    private static void AnalyzeName(OperationAnalysisContext context, AlgorithmApiMap map)
     {
-        var assignment = (IAssignmentOperation)context.Operation;
-        if (KeySizes.OfAssignment(assignment, map) is { } use)
+        foreach (var named in NamedAlgorithm.Find(context.Operation, map)?.Uses ?? Array.Empty<AlgorithmUse>())
         {
-            DiagnosticFactory.ReportIfClassified(context, Rule, use, assignment.Syntax);
-        }
-        else if (map.Find(assignment.Target, ApiRole.KeyBytes) is { Algorithm: { } algorithm })
-        {
-            ReportKeyBytes(context, algorithm, ConstantValues.ByteLengthOf(assignment.Value, map), assignment.Syntax);
-        }
-    }
-
-    private static void AnalyzeKeyArgument(OperationAnalysisContext context, AlgorithmApiMap map)
-    {
-        var call = context.Operation;
-
-        // By parameter name: a named argument may come after the tag size in source order.
-        if (map.Find(call, ApiRole.KeyBytes) is { Algorithm: { } algorithm, Parameter: { } parameter }
-            && OperationMethods.ArgumentNamed(call, parameter) is { } key)
-        {
-            ReportKeyBytes(context, algorithm, ConstantValues.ByteLengthOf(key.Value, map), key.Value.Syntax);
-        }
-    }
-
-    private static void AnalyzeBouncyCastle(OperationAnalysisContext context, AlgorithmApiMap map)
-    {
-        var call = (IInvocationOperation)context.Operation;
-        if (BouncyCastleKeys.Of(call, map) is var (use, location) && use.KeySizeBits is 128 or 192 or 256)
-        {
-            DiagnosticFactory.ReportIfClassified(context, Rule, use, location);
-        }
-
-        // A name such as "AES128" or an AES-128 OID states the size.
-        foreach (var named in NamedAlgorithm.Find(call, map)?.Uses ?? Array.Empty<AlgorithmUse>())
-        {
-            DiagnosticFactory.ReportIfClassified(context, Rule, named, call.Syntax);
-        }
-    }
-
-    // Only real AES sizes: any other length throws at runtime and says nothing about strength.
-    private static void ReportKeyBytes(OperationAnalysisContext context, string algorithm, int? bytes, SyntaxNode location)
-    {
-        if (bytes is 16 or 24 or 32)
-        {
-            DiagnosticFactory.ReportIfClassified(context, Rule, new AlgorithmUse(algorithm, KeySizeBits: bytes.Value * 8), location);
+            DiagnosticFactory.ReportIfClassified(context, Rule, named, context.Operation.Syntax);
         }
     }
 }

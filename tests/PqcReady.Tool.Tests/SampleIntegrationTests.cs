@@ -35,15 +35,15 @@ public sealed class SampleIntegrationTests : IDisposable
             .ToList();
 
     [Fact]
-    public async Task Cnsa2_sample_has_only_the_two_quantum_vulnerable_and_two_inventory_findings()
+    public async Task Cnsa2_sample_has_only_the_two_quantum_vulnerable_and_the_inventory_findings()
     {
         await RunAsync(Cnsa2Project, FailOn.None);
 
         const string program = "samples/Cnsa2/Program.cs";
         Assert.Equal(
-            [("PQC001", program, 11), ("PQC001", program, 12), ("PQC020", program, 17), ("PQC020", program, 18)],
+            [("PQC001", program, 11), ("PQC001", program, 12), ("PQC020", program, 17), ("PQC020", program, 18), ("PQC022", program, 13), ("PQC022", program, 15)],
             SarifResults());
-        Assert.Equal(["algorithm:ECDSA-P-384", "algorithm:ML-DSA-87", "algorithm:ML-KEM-1024", "algorithm:RSA-3072"], Refs());
+        Assert.Equal(["algorithm:AES-256", "algorithm:ECDSA-P-384", "algorithm:ML-DSA-87", "algorithm:ML-KEM-1024", "algorithm:RSA-3072", "algorithm:SHA-384"], Refs());
     }
 
     [Fact]

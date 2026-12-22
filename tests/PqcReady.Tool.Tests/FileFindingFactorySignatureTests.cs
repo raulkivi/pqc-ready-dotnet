@@ -36,11 +36,11 @@ public sealed class FileFindingFactorySignatureTests
     }
 
     [Fact]
-    public void Sha384_digest_gives_no_findings()
+    public void Sha384_digest_is_only_an_inventory_entry()
     {
         var record = new SignatureRecord(Location, SignatureFileScanner.Authenticode, new AlgorithmUse("SHA-2", HashOutputBits: 384));
 
-        Assert.Empty(Factory().ForSignature(record));
+        Assert.Equal(Classification.CnsaApproved, Assert.Single(Factory().ForSignature(record)).Classification);
     }
 
     [Fact]
