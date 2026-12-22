@@ -21,6 +21,8 @@ internal sealed class AlgorithmApiMap
     {
         IInvocationOperation invocation => RowsFor(invocation.TargetMethod, invocation.Instance?.Type),
         IObjectCreationOperation { Constructor: { } constructor } => RowsFor(constructor, null),
+        // A factory passed as a delegate ("MD5.Create") creates the same algorithm when it runs.
+        IMethodReferenceOperation group => RowsFor(group.Method, group.Instance?.Type),
         IPropertyReferenceOperation reference => RowsFor(reference.Property, reference.Instance?.Type),
         IFieldReferenceOperation reference => RowsFor(reference.Field, reference.Instance?.Type),
         _ => Array.Empty<ApiRow>(),

@@ -28,7 +28,8 @@ public sealed class HashStrengthAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var map = AlgorithmApiMap.For(start.Compilation);
-            start.RegisterOperationAction(operation => AnalyzeDirectUse(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
+            start.RegisterOperationAction(operation => AnalyzeDirectUse(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation, OperationKind.MethodReference);
+            XmlAlgorithmUses.Register(start, map, Rule);
             start.RegisterOperationAction(operation => AnalyzeHashName(operation, map), OperationKind.PropertyReference);
         });
     }

@@ -71,7 +71,7 @@ pqc-ready catalog <algorithm> [--key-size N] [--curve NAME] [--hash-bits N] [--p
 ```
 
 - `pqc-ready catalog` lists every catalog row.
-- Algorithm names are the catalog names: RSA, ECDSA, EdDSA, DSA, DH, ECDH, X25519, X448, RSA-KeyTransport, AES, DES, 3DES, SHA-2, SHA-3, SHA-1, MD5, ML-KEM, ML-DSA, SLH-DSA, LMS, XMSS, TLS.
+- Algorithm names are the catalog names: RSA, ECDSA, EdDSA, DSA, DH, ECDH, X25519, X448, RSA-KeyTransport, AES, DES, 3DES, RC2, SHA-2, SHA-3, SHA-1, MD5, ML-KEM, ML-DSA, SLH-DSA, LMS, XMSS, TLS.
 - An unknown algorithm exits 3.
 
 Examples:
@@ -108,7 +108,7 @@ Each rule page has the full finding, classification and limits.
 | PQC011 | Hash below SHA-384, in code (including HMAC and password-based key derivation), `web.config` or a certificate signature (SHA-1, MD5, SHA-2 below 384 bits are `not-cnsa1`; every SHA-3 use is `not-cnsa2`). | `not-cnsa1` or `not-cnsa2` | `SHA384.HashData(data)`; pass `HashAlgorithmName.SHA384` to signatures and certificate requests. | [PQC011](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC011.md) |
 | PQC012 | ECC curve other than P-384 or P-521 (ECDSA and ECDH). | `not-cnsa1` | `ECDsa.Create(ECCurve.NamedCurves.nistP384)`. P-384 is the CNSA 1.0 interim, deprecated after 2030; migrate to ML-DSA or ML-KEM. | [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md) |
 | PQC013 | AES key below 256 bits, through .NET or Bouncy Castle. | `not-cnsa1` | `aes.KeySize = 256`; for `AesGcm` and `AesCcm` use a 32-byte key (`RandomNumberGenerator.GetBytes(32)`). | [PQC013](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC013.md) |
-| PQC014 | DES or Triple DES, in code or in `web.config` (`machineKey`, WCF `algorithmSuite`). | `not-cnsa1` | `Aes.Create()` with `aes.KeySize = 256`; existing data must be decrypted and encrypted again. | [PQC014](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC014.md) |
+| PQC014 | DES, Triple DES or RC2, in code or in `web.config` (`machineKey`, WCF `algorithmSuite`). | `not-cnsa1` | `Aes.Create()` with `aes.KeySize = 256`; existing data must be decrypted and encrypted again. | [PQC014](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC014.md) |
 | PQC020 | Post-quantum algorithm present (`MLDsa`, `MLKem`, `SlhDsa`, `CompositeMLDsa`). | `pqc-inventory` | No fix; this is an inventory entry. The CBOM lists it regardless of severity. | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) |
 | PQC021 | ML-DSA or ML-KEM parameter set below the CNSA 2.0 set (`MLDsa44`, `MLDsa65`, `MLKem512`, `MLKem768`), and every SLH-DSA parameter set. | `pqc-below-cnsa2` or `not-cnsa2` | `MLKem.GenerateKey(MLKemAlgorithm.MLKem1024)` and `MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87)`. | [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) |
 

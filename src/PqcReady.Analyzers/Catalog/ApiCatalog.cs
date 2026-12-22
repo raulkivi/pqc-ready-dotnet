@@ -85,7 +85,11 @@ internal static class ApiCatalog
         // only static method that creates no key; the IsSupported properties of all four types are not factory members.
         Factory(Bcl + "CompositeMLDsa", "ML-DSA", except: "IsAlgorithmSupported"),
 
-        // DES and Triple DES (PQC014).
+        // DES, Triple DES and RC2 (PQC014).
+        Create(Bcl + "RC2", "RC2"),
+        Constructor(Bcl + "RC2CryptoServiceProvider", "RC2"),
+        Constructor(BcEngines + "RC2Engine", "RC2"),
+        Constructor(BcEngines + "RC2WrapEngine", "RC2"),
         Create(Bcl + "DES", "DES"),
         Constructor(Bcl + "DESCryptoServiceProvider", "DES"),
         Constructor(Bcl + "MACTripleDES", "3DES"),
@@ -196,6 +200,8 @@ internal static class ApiCatalog
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "TrySignData", ApiRole.HashConsumer),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "TrySignHash", ApiRole.HashConsumer),
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.HashConsumer),
+        new(Bcl + "IncrementalHash", ApiAccess.StaticMethod, "CreateHash", ApiRole.HashConsumer),
+        new(Bcl + "IncrementalHash", ApiAccess.StaticMethod, "CreateHMAC", ApiRole.HashConsumer),
         // Password-based key derivation. Overloads without a hash parameter use SHA-1; .NET Framework before 4.7.2 has no others.
         new(Bcl + "Rfc2898DeriveBytes", ApiAccess.Constructor, null, ApiRole.HashConsumer),
         new(Bcl + "Rfc2898DeriveBytes", ApiAccess.StaticMethod, "Pbkdf2", ApiRole.HashConsumer),
@@ -221,6 +227,14 @@ internal static class ApiCatalog
         HashNameParameter("DSACryptoServiceProvider", "VerifyHash", "str"),
         // Hashes the password itself, so the format is a direct hash use.
         new("System.Web.Security.FormsAuthentication", ApiAccess.StaticMethod, "HashPasswordForStoringInConfigFile", ApiRole.HashNameParameter, parameter: "passwordFormat"),
+
+        // XML Signature and XML Encryption select algorithms by URI (PQC001, PQC011, PQC013 and PQC014).
+        new(Bcl + "Xml.EncryptedXml", ApiAccess.Field, null, ApiRole.XmlAlgorithmName),
+        new(Bcl + "Xml.SignedXml", ApiAccess.Field, null, ApiRole.XmlAlgorithmName),
+        new(Bcl + "Xml.EncryptionMethod", ApiAccess.Constructor, null, ApiRole.XmlAlgorithmSelector, parameter: "algorithm"),
+        new(Bcl + "Xml.EncryptionMethod", ApiAccess.InstanceProperty, "KeyAlgorithm", ApiRole.XmlAlgorithmSelector),
+        new(Bcl + "Xml.SignedInfo", ApiAccess.InstanceProperty, "SignatureMethod", ApiRole.XmlAlgorithmSelector),
+        new(Bcl + "Xml.Reference", ApiAccess.InstanceProperty, "DigestMethod", ApiRole.XmlAlgorithmSelector),
 
         // Certificates (PQC002). Derived key types (RSACng) match through their base type.
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.CertificateRequest),

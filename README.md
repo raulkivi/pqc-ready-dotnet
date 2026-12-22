@@ -180,7 +180,7 @@ The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-
 | [PQC011](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC011.md) | Hash below SHA-384 | not CNSA 1.0 | hidden | warning |
 | [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |
 | [PQC013](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC013.md) | AES key below 256 bits | not CNSA 1.0 | hidden | warning |
-| [PQC014](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC014.md) | DES and Triple DES are not in CNSA 1.0 or 2.0 | not CNSA 1.0 | hidden | warning |
+| [PQC014](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC014.md) | DES, Triple DES and RC2 are not in CNSA 1.0 or 2.0 | not CNSA 1.0 | hidden | warning |
 | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
 | [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | info | warning |
 

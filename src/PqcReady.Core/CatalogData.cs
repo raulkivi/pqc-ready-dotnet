@@ -32,9 +32,10 @@ internal static class CatalogData
         new("X448", "ECDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC006, Cnsa1EcdhP384, null, null),
         new("RSA-KeyTransport", "RSAES-OAEP", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NistIr8547, "Table 4", "RSA [SP80056B]"), 2030, 2035),
         new("AES", "AES", Primitive.BlockCipher, null, null, new(Sources.NistIr8547, "Table 6", "AES"), null, null),
-        // IR 8547 Table 6 does not list DES or Triple DES; the rows cite the CNSA 1.0 cipher requirement they fail.
+        // IR 8547 Table 6 does not list DES, Triple DES or RC2; the rows cite the CNSA 1.0 cipher requirement they fail.
         new("DES", "DES", Primitive.BlockCipher, null, null, Cnsa1Aes256, null, null),
         new("3DES", "3DES", Primitive.BlockCipher, null, null, Cnsa1Aes256, null, null),
+        new("RC2", "RC2", Primitive.BlockCipher, null, null, Cnsa1Aes256, null, null),
         new("SHA-2", "SHA-2", Primitive.Hash, null, null, new(Sources.NistIr8547, "Table 8", "SHA-2"), null, null),
         new("SHA-3", "SHA-3", Primitive.Hash, null, null, new(Sources.NistIr8547, "Table 8", "SHA-3"), null, null),
         new("SHA-1", "SHA-1", Primitive.Hash, null, null, new(Sources.NistIr8547, "Table 8 footnote 4", "SHA-1"), null, 2030),
@@ -63,6 +64,7 @@ internal static class CatalogData
         ["AES"] = new MinimumKeySize(RuleIds.PQC013, 256, Classification.NotCnsa1, Cnsa1Aes256),
         ["DES"] = new NeverApproved(RuleIds.PQC014, "AES-256 is", Classification.NotCnsa1, Cnsa1Aes256),
         ["3DES"] = new NeverApproved(RuleIds.PQC014, "AES-256 is", Classification.NotCnsa1, Cnsa1Aes256),
+        ["RC2"] = new NeverApproved(RuleIds.PQC014, "AES-256 is", Classification.NotCnsa1, Cnsa1Aes256),
         ["ML-KEM"] = new AllowedParameterSets(
             RuleIds.PQC021,
             new[] { "ML-KEM-1024" },

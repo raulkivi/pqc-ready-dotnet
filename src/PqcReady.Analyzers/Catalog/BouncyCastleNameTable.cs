@@ -12,7 +12,7 @@ namespace PqcReady.Analyzers.Catalog;
 /// <c>BouncyCastleNameTableTests</c> checks every name against that assembly.
 /// Each name yields the uses the typed API gives for the same algorithm; a signer name also yields its digest, as
 /// "SHA256withRSA" builds <c>RsaDigestSigner</c> over <c>Sha256Digest</c>. Names of algorithms the catalog does not classify
-/// (GOST3410, SM2, ECNR, ElGamal, ECIES, X25519, X448, RIPEMD, Keccak, SHAKE, ciphers other than AES, DES and Triple DES) are left out and yield no use.
+/// (GOST3410, SM2, ECNR, ElGamal, ECIES, X25519, X448, RIPEMD, Keccak, SHAKE, ciphers other than AES, DES, Triple DES and RC2) are left out and yield no use.
 /// "AES" states no key size, so its use is one only with the size a key or the generator default adds; AES-256 names are left out.
 /// Matching ignores case, as Bouncy Castle does.
 /// </summary>
@@ -29,6 +29,7 @@ internal sealed class BouncyCastleNameTable : IAlgorithmNameTable
     private static readonly AlgorithmUse Aes192 = new("AES", KeySizeBits: 192);
     private static readonly AlgorithmUse Des = new("DES");
     private static readonly AlgorithmUse TripleDes = new("3DES");
+    private static readonly AlgorithmUse Rc2 = new("RC2");
 
     // NIST arc 2.16.840.1.101.3.4.1: ECB, CBC, OFB, CFB, GCM and CCM, then the key wraps 5 and 8. AES-192 adds 20.
     private static readonly int[] AesModeOids = { 1, 2, 3, 4, 6, 7 };
@@ -175,6 +176,7 @@ internal sealed class BouncyCastleNameTable : IAlgorithmNameTable
         table.Add(new[] { Des }, "DES");
         table.Add(new[] { Des }, DesModeOids);
         table.Add(new[] { TripleDes }, "DESEDE", "TDEA", "1.3.14.3.2.17", "1.2.840.113549.3.7");
+        table.Add(new[] { Rc2 }, "RC2", "1.2.840.113549.3.2");
         return table;
     }
 
@@ -198,6 +200,7 @@ internal sealed class BouncyCastleNameTable : IAlgorithmNameTable
         table.Add(new[] { Des }, "DES");
         table.Add(new[] { Des }, DesModeOids);
         table.Add(new[] { TripleDes }, "DESEDE", "DESEDEWRAP", "TDEA", "DESEDE3", "1.3.14.3.2.17", "1.2.840.113549.3.7", "1.2.840.113549.1.9.16.3.6");
+        table.Add(new[] { Rc2 }, "RC2", "1.2.840.113549.3.2");
         return table;
     }
 

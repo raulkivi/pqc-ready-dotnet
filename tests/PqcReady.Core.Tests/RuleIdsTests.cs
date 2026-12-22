@@ -37,6 +37,7 @@ public class RuleIdsTests
     [InlineData("AES", "PQC013")]
     [InlineData("3DES", "PQC014")]
     [InlineData("DES", "PQC014")]
+    [InlineData("RC2", "PQC014")]
     [InlineData("ML-KEM", "PQC021")]
     [InlineData("ML-DSA", "PQC021")]
     [InlineData("SLH-DSA", "PQC021")]

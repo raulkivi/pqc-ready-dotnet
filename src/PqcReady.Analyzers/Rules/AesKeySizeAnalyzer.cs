@@ -32,6 +32,7 @@ public sealed class AesKeySizeAnalyzer : DiagnosticAnalyzer
             start.RegisterOperationAction(operation => AnalyzeKeyArgument(operation, map), OperationKind.ObjectCreation);
             start.RegisterOperationAction(operation => AnalyzeKeyArgument(operation, map), OperationKind.Invocation);
             start.RegisterOperationAction(operation => AnalyzeBouncyCastle(operation, map), OperationKind.Invocation);
+            XmlAlgorithmUses.Register(start, map, Rule);
         });
     }
 

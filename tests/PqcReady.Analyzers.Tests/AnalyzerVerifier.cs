@@ -17,6 +17,9 @@ internal static class AnalyzerVerifier
     /// <summary>.NET Framework 4.8 with <c>System.Web</c>, which is not among the default references.</summary>
     internal static readonly ReferenceAssemblies Net48Web = Net48.AddAssemblies(ImmutableArray.Create("System.Web"));
 
+    /// <summary>.NET Framework 4.8 with <c>System.Security</c>, which holds XML signatures and XML encryption there.</summary>
+    internal static readonly ReferenceAssemblies Net48Xml = Net48.AddAssemblies(ImmutableArray.Create("System.Security"));
+
     /// <summary>Real .NET 10 reference pack: <c>MLDsa</c> overloads of <c>CertificateRequest</c> exist only there.</summary>
     internal static readonly ReferenceAssemblies Net100 = new(
         "net10.0",

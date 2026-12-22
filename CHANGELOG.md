@@ -8,12 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
-- PQC014: DES and Triple DES are not in CNSA 1.0 or 2.0. Reported from `DES` and `TripleDES` and their providers, the names `"DES"`, `"3DES"` and `"TripleDES"` in `SymmetricAlgorithm.Create` and `CryptoConfig.CreateFromName`, and the Bouncy Castle DES and Triple DES engines, key generators, names and OIDs. The tool also reports them from `machineKey` `validation` and `decryption` and from WCF `TripleDes` suites. The catalog rows `DES` and `3DES` cite the CNSA 1.0 AES-256 requirement and carry no NIST IR 8547 dates. Hidden by default, warning under `cnsa2-strict`.
+- PQC014: DES, Triple DES and RC2 are not in CNSA 1.0 or 2.0. Reported from `DES`, `TripleDES` and `RC2` and their providers, the names `"RC2"`, `"DES"`, `"3DES"` and `"TripleDES"` in `SymmetricAlgorithm.Create` and `CryptoConfig.CreateFromName`, and the Bouncy Castle DES, Triple DES and RC2 engines, key generators, names and OIDs. The tool also reports them from `machineKey` `validation` and `decryption` and from WCF `TripleDes` suites. The catalog rows `DES`, `3DES` and `RC2` cite the CNSA 1.0 AES-256 requirement and carry no NIST IR 8547 dates. Hidden by default, warning under `cnsa2-strict`.
 - PQC013 reports Bouncy Castle AES keys below 256 bits: a `KeyParameter` passed to `Init` of an AES engine, mode or named cipher, `ParameterUtilities.CreateKeyParameter("AES", key)`, AES-128 and AES-192 names and OIDs, and the 192-bit default of `GeneratorUtilities.GetKeyGenerator("AES")`. Bouncy Castle 1.x and 2.x are covered.
 - PQC011 reports the hash that `Rfc2898DeriveBytes`, `Rfc2898DeriveBytes.Pbkdf2` and `PasswordDeriveBytes` use, including the SHA-1 of overloads that name no hash.
 - The tool reports the ASP.NET default hash as PQC011 when `web.config` has a `machineKey` without `validation`, or forms authentication without a `machineKey`.
 - PQC011 reports HMAC types by their hash: `HMACSHA1`, `HMACMD5`, `HMACSHA256` and the SHA-3 HMACs, and their names in `HMAC.Create` and `KeyedHashAlgorithm.Create`. PQC014 reports `MACTripleDES`, and PQC005 a run-time name in the two factories.
 - The tool reports `membership` `hashAlgorithmType` and forms `credentials` `passwordFormat` in `web.config` as PQC011.
+- XML Signature and XML Encryption algorithms are reported by URI, from the `SignedXml` and `EncryptedXml` constants and from strings passed to `EncryptionMethod`, `SignedInfo.SignatureMethod` and `Reference.DigestMethod`: RSA, DSA and ECDSA as PQC001, digests as PQC011, AES-128 and AES-192 as PQC013, DES and Triple DES as PQC014.
+- PQC011 reports the hash passed to `IncrementalHash.CreateHash` and `CreateHMAC`; a run-time name there is a PQC005 finding.
+- A factory passed as a delegate (`Func<HashAlgorithm> f = MD5.Create`) is reported like the call.
 - PQC005 reports `GeneratorUtilities.GetKeyGenerator` and `WrapperUtilities.GetWrapper` with a name that is not a constant.
 - PQC005 reports `SymmetricAlgorithm.Create(name)` with a name that is not a constant.
 - PQC011 reports `FormsAuthentication.HashPasswordForStoringInConfigFile` with the format `"MD5"`, `"SHA1"` or `"SHA256"`; a format that is not a constant is a PQC005 finding.

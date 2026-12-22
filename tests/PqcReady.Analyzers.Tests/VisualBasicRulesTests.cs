@@ -39,10 +39,10 @@ public class VisualBasicRulesTests
         Warning(DiagnosticIds.PQC006, X25519X448AnalyzerTests.Text("X25519")).WithLocation(0));
 
     [Fact]
-    public Task Pqc014_TripleDes_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<DesAnalyzer>(
+    public Task Pqc014_TripleDes_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<LegacyBlockCipherAnalyzer>(
         Body("Imports System.Security.Cryptography\n", "Dim d = {|#0:TripleDES.Create()|}"),
         Net80,
-        Hidden(DiagnosticIds.PQC014, DesAnalyzerTests.Text).WithLocation(0));
+        Hidden(DiagnosticIds.PQC014, LegacyBlockCipherAnalyzerTests.Text).WithLocation(0));
 
     [Fact]
     public Task Pqc004_ProtocolInObjectInitializer_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<LegacyTlsProtocolAnalyzer>(

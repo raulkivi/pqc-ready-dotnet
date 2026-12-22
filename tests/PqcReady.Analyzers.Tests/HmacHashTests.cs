@@ -64,5 +64,5 @@ public class HmacHashTests
     [InlineData("var h = {|#0:new MACTripleDES(key)|};")]
     [InlineData("var h = {|#0:KeyedHashAlgorithm.Create(\"MACTripleDES\")|};")]
     public Task TheTripleDesMac_IsPqc014(string statement) =>
-        VerifyAsync<DesAnalyzer>(Source(statement), Net48, new DiagnosticResult(DiagnosticIds.PQC014, Microsoft.CodeAnalysis.DiagnosticSeverity.Hidden).WithLocation(0));
+        VerifyAsync<LegacyBlockCipherAnalyzer>(Source(statement), Net48, new DiagnosticResult(DiagnosticIds.PQC014, Microsoft.CodeAnalysis.DiagnosticSeverity.Hidden).WithLocation(0));
 }
