@@ -30,6 +30,10 @@ public sealed class MachineKeyConfigTests : IDisposable
     }
 
     [Fact]
+    public void DES_decryption_is_PQC014() =>
+        Assert.Equal(("PQC014", "DES"), Assert.Single(Scan("HMACSHA384", "DES")) is var finding ? (finding.RuleId, finding.Use.Algorithm) : default);
+
+    [Fact]
     public void Validation_and_decryption_are_reported_separately() =>
         Assert.Equal(["PQC011", "PQC014"], Scan("SHA1", "3DES").Select(f => f.RuleId).Order());
 
@@ -59,8 +63,7 @@ public sealed class MachineKeyConfigTests : IDisposable
 
     [Theory]
     [InlineData("AES")]
-    [InlineData("DES")]
     [InlineData("Auto")]
-    public void A_decryption_other_than_3DES_gives_nothing(string decryption) =>
+    public void A_decryption_other_than_DES_or_3DES_gives_nothing(string decryption) =>
         Assert.Empty(Scan("HMACSHA384", decryption));
 }

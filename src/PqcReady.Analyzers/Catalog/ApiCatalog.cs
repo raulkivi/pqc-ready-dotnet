@@ -85,7 +85,14 @@ internal static class ApiCatalog
         // only static method that creates no key; the IsSupported properties of all four types are not factory members.
         Factory(Bcl + "CompositeMLDsa", "ML-DSA", except: "IsAlgorithmSupported"),
 
-        // Triple DES (PQC014).
+        // DES and Triple DES (PQC014).
+        Create(Bcl + "DES", "DES"),
+        Constructor(Bcl + "DESCryptoServiceProvider", "DES"),
+        Constructor(BcEngines + "DesEngine", "DES"),
+        Constructor(BcGenerators + "DesKeyGenerator", "DES"),
+        Constructor(BcEngines + "DesEdeEngine", "3DES"),
+        Constructor(BcEngines + "DesEdeWrapEngine", "3DES"),
+        Constructor(BcGenerators + "DesEdeKeyGenerator", "3DES"),
         Create(Bcl + "TripleDES", "3DES"),
         Constructor(Bcl + "TripleDESCryptoServiceProvider", "3DES"),
         Constructor(Bcl + "TripleDESCng", "3DES"),
@@ -108,6 +115,19 @@ internal static class ApiCatalog
         new(Bcl + "Rijndael", ApiAccess.InstanceMethod, "CreateDecryptor", ApiRole.KeyBytes, "AES", parameter: "rgbKey"),
         new(Bcl + "Rijndael", ApiAccess.InstanceMethod, "SetKey", ApiRole.KeyBytes, "AES", parameter: "key"),
         new(Bcl + "RandomNumberGenerator", ApiAccess.StaticMethod, "GetBytes", ApiRole.SizedBytes, parameter: "count"),
+        new(BcSecurity + "SecureRandom", ApiAccess.StaticMethod, "GetNextBytes", ApiRole.SizedBytes, parameter: "length"),
+
+        // Bouncy Castle AES (PQC013): BouncyCastleKeys joins the engine and the key at Init. AesFastEngine exists in 1.x only.
+        AesEngine("AesEngine"),
+        AesEngine("AesFastEngine"),
+        AesEngine("AesLightEngine"),
+        AesEngine("AesWrapEngine"),
+        AesEngine("AesWrapPadEngine"),
+        AesEngine("RijndaelEngine"),
+        new("Org.BouncyCastle.Crypto.AesUtilities", ApiAccess.StaticMethod, "CreateEngine", ApiRole.CipherEngine, "AES"),
+        new("Org.BouncyCastle.Crypto.Parameters.KeyParameter", ApiAccess.Constructor, null, ApiRole.KeyMaterial, parameter: "key"),
+        new(BcSecurity + "ParameterUtilities", ApiAccess.StaticMethod, "CreateKeyParameter", ApiRole.KeyMaterial, parameter: "keyBytes", names: BouncyCastleNameTable.KeyGenerators),
+        new("Org.BouncyCastle.Crypto.KeyGenerationParameters", ApiAccess.Constructor, null, ApiRole.KeyStrength, parameter: "strength"),
 
         // Curves. Bouncy Castle lookups are reported as ECDSA: the algorithm is unknown there, and ECDSA and ECDH share the allowed curves.
         new(Bcl + "ECDsa", ApiAccess.InstanceMethod, "GenerateKey", ApiRole.CurveConsumer, "ECDSA"),
@@ -195,6 +215,9 @@ internal static class ApiCatalog
         BcName("DigestUtilities", "GetDigest", BouncyCastleNameTable.Digests),
         BcName("DigestUtilities", "CalculateDigest", BouncyCastleNameTable.Digests),
         BcName("CipherUtilities", "GetCipher", BouncyCastleNameTable.Ciphers),
+        BcName("WrapperUtilities", "GetWrapper", BouncyCastleNameTable.Wrappers),
+        // A generator named "AES" makes 192-bit keys (GeneratorUtilities.DefaultKeySizes).
+        BcName("GeneratorUtilities", "GetKeyGenerator", BouncyCastleNameTable.KeyGenerators, defaultBits: 192),
         BcName("GeneratorUtilities", "GetKeyPairGenerator", BouncyCastleNameTable.KeyPairGenerators),
         BcName("AgreementUtilities", "GetBasicAgreement", BouncyCastleNameTable.Agreements),
 
@@ -274,8 +297,11 @@ internal static class ApiCatalog
     private static ApiRow HashNameParameter(string type, string method, string parameter) =>
         new(Bcl + type, ApiAccess.InstanceMethod, method, ApiRole.HashNameParameter, parameter: parameter);
 
-    private static ApiRow BcName(string type, string method, IAlgorithmNameTable names) =>
-        new(BcSecurity + type, ApiAccess.StaticMethod, method, ApiRole.AlgorithmNameFactory, parameter: "algorithm", names: names);
+    private static ApiRow BcName(string type, string method, IAlgorithmNameTable names, int? defaultBits = null) =>
+        new(BcSecurity + type, ApiAccess.StaticMethod, method, ApiRole.AlgorithmNameFactory, parameter: "algorithm", defaultKeySizeBits: defaultBits, names: names);
+
+    private static ApiRow AesEngine(string type) =>
+        new(BcEngines + type, ApiAccess.Constructor, null, ApiRole.CipherEngine, "AES");
 
     private static ApiRow Protocol(string type, string field, string version, string label) =>
         new(type, ApiAccess.Field, field, ApiRole.ProtocolVersion, "TLS", label: label, uses: new AlgorithmUse("TLS", ProtocolVersion: version));

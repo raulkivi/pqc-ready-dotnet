@@ -31,6 +31,7 @@ public sealed class AesKeySizeAnalyzer : DiagnosticAnalyzer
             start.RegisterOperationAction(operation => AnalyzeAssignment(operation, map), OperationKind.SimpleAssignment);
             start.RegisterOperationAction(operation => AnalyzeKeyArgument(operation, map), OperationKind.ObjectCreation);
             start.RegisterOperationAction(operation => AnalyzeKeyArgument(operation, map), OperationKind.Invocation);
+            start.RegisterOperationAction(operation => AnalyzeBouncyCastle(operation, map), OperationKind.Invocation);
         });
     }
 
@@ -56,6 +57,21 @@ public sealed class AesKeySizeAnalyzer : DiagnosticAnalyzer
             && OperationMethods.ArgumentNamed(call, parameter) is { } key)
         {
             ReportKeyBytes(context, algorithm, ConstantValues.ByteLengthOf(key.Value, map), key.Value.Syntax);
+        }
+    }
+
+    private static void AnalyzeBouncyCastle(OperationAnalysisContext context, AlgorithmApiMap map)
+    {
+        var call = (IInvocationOperation)context.Operation;
+        if (BouncyCastleKeys.Of(call, map) is var (use, location) && use.KeySizeBits is 128 or 192 or 256)
+        {
+            DiagnosticFactory.ReportIfClassified(context, Rule, use, location);
+        }
+
+        // A name such as "AES128" or an AES-128 OID states the size.
+        foreach (var named in NamedAlgorithm.Find(call, map)?.Uses ?? Array.Empty<AlgorithmUse>())
+        {
+            DiagnosticFactory.ReportIfClassified(context, Rule, named, call.Syntax);
         }
     }
 

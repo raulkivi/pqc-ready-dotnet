@@ -42,6 +42,18 @@ internal enum ApiRole
     /// <summary>Carries key material whose length in bytes is the key size: the <see cref="ApiRow.Parameter"/> argument or the assigned value.</summary>
     KeyBytes,
 
+    /// <summary>A cipher that states no key size; the key reaches it through <c>Init</c>.</summary>
+    CipherEngine,
+
+    /// <summary>
+    /// Wraps key bytes, the <see cref="ApiRow.Parameter"/> argument, for a cipher's <c>Init</c>. A row with
+    /// <see cref="ApiRow.Names"/> also takes the cipher's name, so the key is a use by itself.
+    /// </summary>
+    KeyMaterial,
+
+    /// <summary>Carries the key size in bits, the <see cref="ApiRow.Parameter"/> argument, for a key generator's <c>Init</c>.</summary>
+    KeyStrength,
+
     /// <summary>Returns a new byte array as long as its <see cref="ApiRow.Parameter"/> argument.</summary>
     SizedBytes,
 

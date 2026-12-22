@@ -14,7 +14,7 @@ Last changed: 2026-12-22 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 | [PQC011](PQC011.md) | Hash below SHA-384 | not CNSA 1.0 (SHA-1, MD5, SHA-2); not CNSA 2.0 (SHA-3) | hidden | warning |
 | [PQC012](PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |
 | [PQC013](PQC013.md) | AES key below 256 bits | not CNSA 1.0 | hidden | warning |
-| [PQC014](PQC014.md) | Triple DES is not in CNSA 1.0 or 2.0 | not CNSA 1.0 | hidden | warning |
+| [PQC014](PQC014.md) | DES and Triple DES are not in CNSA 1.0 or 2.0 | not CNSA 1.0 | hidden | warning |
 | [PQC020](PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
 | [PQC021](PQC021.md) | PQC parameter set below CNSA 2.0, or SLH-DSA | not CNSA 2.0 | info | warning |
 

@@ -8,11 +8,12 @@ namespace PqcReady.Analyzers.Catalog;
 /// table per factory class because each reads its own names: "DSA" is SHA-1 with DSA to <c>SignerUtilities</c> but DSA alone to
 /// <c>GeneratorUtilities</c>.
 /// Source: BouncyCastle.Cryptography 2.4.0, the name and OID maps of those classes (<c>AlgorithmMap</c>, <c>AlgorithmOidMap</c>,
-/// <c>KpgAlgorithms</c>), the <c>DigestAlgorithm</c> enum and the mechanism names the factory methods compare.
+/// <c>KpgAlgorithms</c>, <c>KgAlgorithms</c>, <c>Algorithms</c>), the <c>DigestAlgorithm</c> enum and the mechanism names the factory methods compare.
 /// <c>BouncyCastleNameTableTests</c> checks every name against that assembly.
 /// Each name yields the uses the typed API gives for the same algorithm; a signer name also yields its digest, as
 /// "SHA256withRSA" builds <c>RsaDigestSigner</c> over <c>Sha256Digest</c>. Names of algorithms the catalog does not classify
-/// (GOST3410, SM2, ECNR, ElGamal, ECIES, X25519, X448, RIPEMD, Keccak, SHAKE, symmetric ciphers) are left out and yield no use.
+/// (GOST3410, SM2, ECNR, ElGamal, ECIES, X25519, X448, RIPEMD, Keccak, SHAKE, ciphers other than AES, DES and Triple DES) are left out and yield no use.
+/// "AES" states no key size, so its use is one only with the size a key or the generator default adds; AES-256 names are left out.
 /// Matching ignores case, as Bouncy Castle does.
 /// </summary>
 internal sealed class BouncyCastleNameTable : IAlgorithmNameTable
@@ -23,6 +24,16 @@ internal sealed class BouncyCastleNameTable : IAlgorithmNameTable
     private static readonly AlgorithmUse Ecdh = new("ECDH");
     private static readonly AlgorithmUse Dh = new("DH");
     private static readonly AlgorithmUse EdDsa = new("EdDSA");
+    private static readonly AlgorithmUse Aes = new("AES");
+    private static readonly AlgorithmUse Aes128 = new("AES", KeySizeBits: 128);
+    private static readonly AlgorithmUse Aes192 = new("AES", KeySizeBits: 192);
+    private static readonly AlgorithmUse Des = new("DES");
+    private static readonly AlgorithmUse TripleDes = new("3DES");
+
+    // NIST arc 2.16.840.1.101.3.4.1: ECB, CBC, OFB, CFB, GCM and CCM, then the key wraps 5 and 8. AES-192 adds 20.
+    private static readonly int[] AesModeOids = { 1, 2, 3, 4, 6, 7 };
+    private static readonly int[] AesWrapOids = { 5, 8 };
+    private static readonly string[] DesModeOids = { "1.3.14.3.2.6", "1.3.14.3.2.7", "1.3.14.3.2.8", "1.3.14.3.2.9" };
 
     // The spellings inside a signer name ("SHA256withRSA", "SHA-256withRSA"), then the ones DigestUtilities also accepts alone.
     private static readonly Digest Md5 = new(Hash("MD5", 128), new[] { "MD5" }, "1.2.840.113549.2.5");
@@ -51,6 +62,8 @@ internal sealed class BouncyCastleNameTable : IAlgorithmNameTable
     internal static readonly BouncyCastleNameTable Signers = SignerTable();
     internal static readonly BouncyCastleNameTable Digests = DigestTable();
     internal static readonly BouncyCastleNameTable Ciphers = CipherTable();
+    internal static readonly BouncyCastleNameTable Wrappers = WrapperTable();
+    internal static readonly BouncyCastleNameTable KeyGenerators = KeyGeneratorTable();
     internal static readonly BouncyCastleNameTable KeyPairGenerators = KeyPairGeneratorTable();
     internal static readonly BouncyCastleNameTable Agreements = AgreementTable();
 
@@ -157,6 +170,34 @@ internal sealed class BouncyCastleNameTable : IAlgorithmNameTable
     {
         var table = new BouncyCastleNameTable(AlgorithmPart);
         table.Add(new[] { Rsa }, "RSA", "1.2.840.113549.1.1.1", "1.2.840.113549.1.1.7");
+        table.Add(new[] { Aes }, "AES");
+        table.AddAesOids(AesModeOids);
+        table.Add(new[] { Des }, "DES");
+        table.Add(new[] { Des }, DesModeOids);
+        table.Add(new[] { TripleDes }, "DESEDE", "TDEA", "1.3.14.3.2.17", "1.2.840.113549.3.7");
+        return table;
+    }
+
+    private static BouncyCastleNameTable WrapperTable()
+    {
+        var table = new BouncyCastleNameTable();
+        table.Add(new[] { Aes }, "AESWRAP", "AESKW", "AESWRAPPAD", "AESKWP", "AESRFC5649WRAP");
+        table.AddAesOids(AesWrapOids);
+        table.Add(new[] { TripleDes }, "DESEDEWRAP", "TDEAWRAP", "DESEDERFC3217WRAP", "1.2.840.113549.1.9.16.3.6");
+        return table;
+    }
+
+    private static BouncyCastleNameTable KeyGeneratorTable()
+    {
+        var table = new BouncyCastleNameTable();
+        table.Add(new[] { Aes }, "AES", "AESWRAP", "RIJNDAEL");
+        table.Add(new[] { Aes128 }, "AES128");
+        table.Add(new[] { Aes192 }, "AES192");
+        table.AddAesOids(AesModeOids);
+        table.AddAesOids(AesWrapOids);
+        table.Add(new[] { Des }, "DES");
+        table.Add(new[] { Des }, DesModeOids);
+        table.Add(new[] { TripleDes }, "DESEDE", "DESEDEWRAP", "TDEA", "DESEDE3", "1.3.14.3.2.17", "1.2.840.113549.3.7", "1.2.840.113549.1.9.16.3.6");
         return table;
     }
 
@@ -219,6 +260,15 @@ internal sealed class BouncyCastleNameTable : IAlgorithmNameTable
         foreach (var name in names)
         {
             byName.Add(name, uses);
+        }
+    }
+
+    private void AddAesOids(int[] last)
+    {
+        foreach (var number in last)
+        {
+            Add(new[] { Aes128 }, "2.16.840.1.101.3.4.1." + number.ToString(CultureInfo.InvariantCulture));
+            Add(new[] { Aes192 }, "2.16.840.1.101.3.4.1." + (number + 20).ToString(CultureInfo.InvariantCulture));
         }
     }
 

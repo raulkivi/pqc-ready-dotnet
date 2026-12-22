@@ -32,7 +32,8 @@ internal static class CatalogData
         new("X448", "ECDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC006, Cnsa1EcdhP384, null, null),
         new("RSA-KeyTransport", "RSAES-OAEP", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NistIr8547, "Table 4", "RSA [SP80056B]"), 2030, 2035),
         new("AES", "AES", Primitive.BlockCipher, null, null, new(Sources.NistIr8547, "Table 6", "AES"), null, null),
-        // IR 8547 Table 6 does not list Triple DES; the row cites the CNSA 1.0 cipher requirement it fails.
+        // IR 8547 Table 6 does not list DES or Triple DES; the rows cite the CNSA 1.0 cipher requirement they fail.
+        new("DES", "DES", Primitive.BlockCipher, null, null, Cnsa1Aes256, null, null),
         new("3DES", "3DES", Primitive.BlockCipher, null, null, Cnsa1Aes256, null, null),
         new("SHA-2", "SHA-2", Primitive.Hash, null, null, new(Sources.NistIr8547, "Table 8", "SHA-2"), null, null),
         new("SHA-3", "SHA-3", Primitive.Hash, null, null, new(Sources.NistIr8547, "Table 8", "SHA-3"), null, null),
@@ -60,6 +61,7 @@ internal static class CatalogData
         // CNSA 2.0 allows SHA-3 only inside hardware integrity checks (FAQ v2.2, "Can I use SHA-3 as a hash?"), never in application code.
         ["SHA-3"] = new NeverApproved(RuleIds.PQC011, "SHA-384 and SHA-512 from FIPS 180-4 are", Classification.NotCnsa2, new(Sources.CnsaFaq22, "CNSA 2.0 algorithms", "SHA-384 / SHA-512 (FIPS 180-4)")),
         ["AES"] = new MinimumKeySize(RuleIds.PQC013, 256, Classification.NotCnsa1, Cnsa1Aes256),
+        ["DES"] = new NeverApproved(RuleIds.PQC014, "AES-256 is", Classification.NotCnsa1, Cnsa1Aes256),
         ["3DES"] = new NeverApproved(RuleIds.PQC014, "AES-256 is", Classification.NotCnsa1, Cnsa1Aes256),
         ["ML-KEM"] = new AllowedParameterSets(
             RuleIds.PQC021,

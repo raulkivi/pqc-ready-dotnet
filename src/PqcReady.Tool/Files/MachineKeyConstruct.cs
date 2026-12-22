@@ -5,7 +5,7 @@ namespace PqcReady.Tool.Files;
 
 /// <summary>
 /// <c>&lt;machineKey validation="..." decryption="..."&gt;</c>: the HMAC hash or cipher that protects view state and forms tickets.
-/// AES states no key size and DES is not in the catalog, so neither gives a use.
+/// AES states no key size, so it gives no use.
 /// </summary>
 public sealed class MachineKeyConstruct : IConfigConstruct
 {
@@ -22,6 +22,7 @@ public sealed class MachineKeyConstruct : IConfigConstruct
 
     private static readonly Dictionary<string, AlgorithmUse> Decryptions = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["DES"] = new("DES"),
         ["3DES"] = new("3DES"),
     };
 

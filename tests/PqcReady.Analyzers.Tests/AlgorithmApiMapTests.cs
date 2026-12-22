@@ -72,6 +72,7 @@ public class AlgorithmApiMapTests
         var bcl = await CompilationOf(Net100);
         var packages = await CompilationOf(EdDsaPackages);
         var frameworkOnly = await CompilationOf(Net48Web);
+        var bouncyCastle1 = await CompilationOf(BouncyCastle1);
 
         var missing = ApiCatalog.Rows.Select(row => row.Type).Distinct()
             .Where(name => CompilationFor(name).GetTypeByMetadataName(name) is null)
@@ -82,6 +83,7 @@ public class AlgorithmApiMapTests
         Compilation CompilationFor(string name) =>
             name.StartsWith("System.Web.", StringComparison.Ordinal) ? frameworkOnly
             : name.StartsWith("System.", StringComparison.Ordinal) ? bcl
+            : name.EndsWith(".AesFastEngine", StringComparison.Ordinal) ? bouncyCastle1
             : packages;
     }
 

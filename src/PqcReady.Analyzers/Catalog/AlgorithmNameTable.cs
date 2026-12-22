@@ -6,7 +6,7 @@ namespace PqcReady.Analyzers.Catalog;
 /// The algorithm a constant name selects, as <c>CryptoConfig.CreateFromName</c> and the other name-taking factories resolve it.
 /// Source: the default name map in dotnet/runtime <c>CryptoConfig.cs</c> (<c>DefaultNameHT</c>, <c>DefaultOidHT</c>), which holds the
 /// short names, the type full names and the OIDs. Only names of classified algorithms appear: "AES" and
-/// "Rijndael" yield no use because only the key size decides AES and a name carries none; Triple DES is reported at any size.
+/// "Rijndael" yield no use because only the key size decides AES and a name carries none; DES and Triple DES are reported at any size.
 /// A name carries no key size, so PQC010 never fires for it. Matching ignores case, as <c>CryptoConfig</c> does.
 /// </summary>
 internal sealed class AlgorithmNameTable : IAlgorithmNameTable
@@ -24,6 +24,7 @@ internal sealed class AlgorithmNameTable : IAlgorithmNameTable
         Add(new AlgorithmUse("ECDSA"), "ECDsa", "ECDsaCng", Bcl + "ECDsaCng");
         Add(new AlgorithmUse("ECDH"), "ECDH", "ECDiffieHellman", "ECDiffieHellmanCng", Bcl + "ECDiffieHellmanCng");
 
+        Add(new AlgorithmUse("DES"), "DES", Bcl + "DES");
         Add(new AlgorithmUse("3DES"), "3DES", "TripleDES", "Triple DES", Bcl + "TripleDES");
 
         // HashAlgorithm maps to SHA1 by default.

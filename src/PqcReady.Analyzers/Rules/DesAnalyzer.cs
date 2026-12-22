@@ -7,11 +7,11 @@ using PqcReady.Core;
 namespace PqcReady.Analyzers.Rules;
 
 [DiagnosticAnalyzer(LanguageNames.CSharp, LanguageNames.VisualBasic)]
-public sealed class TripleDesAnalyzer : DiagnosticAnalyzer
+public sealed class DesAnalyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor Rule = new(
         RuleIds.PQC014,
-        title: "Triple DES is not in CNSA 1.0 or 2.0",
+        title: "DES and Triple DES are not in CNSA 1.0 or 2.0",
         messageFormat: "{0}",
         category: "PqcReady.NotCnsa1",
         defaultSeverity: DiagnosticSeverity.Hidden,

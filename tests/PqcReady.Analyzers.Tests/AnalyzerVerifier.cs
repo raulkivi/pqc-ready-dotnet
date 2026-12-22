@@ -26,6 +26,10 @@ internal static class AnalyzerVerifier
     internal static readonly ReferenceAssemblies BouncyCastle = Net80.AddPackages(
         ImmutableArray.Create(new PackageIdentity("BouncyCastle.Cryptography", "2.4.0")));
 
+    /// <summary>The 1.x line that .NET Framework applications still reference; it has <c>AesFastEngine</c>, which 2.x removed.</summary>
+    internal static readonly ReferenceAssemblies BouncyCastle1 = Net48.AddPackages(
+        ImmutableArray.Create(new PackageIdentity("Portable.BouncyCastle", "1.9.0")));
+
     internal static readonly ReferenceAssemblies EdDsaPackages = Net80.AddPackages(
         ImmutableArray.Create(
             new PackageIdentity("BouncyCastle.Cryptography", "2.4.0"),
