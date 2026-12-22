@@ -106,11 +106,13 @@ public class SecurityAlgorithmsTests
     [InlineData("var c = new EncryptingCredentials(key, id, {|#0:SecurityAlgorithms.TripleDesEncryption|});")]
     [InlineData("var c = new EncryptingCredentials(key, id, {|#0:\"http://www.w3.org/2001/04/xmlenc#des-cbc\"|});")]
     [InlineData("var c = new X509EncryptingCredentials(cert, {|#0:SecurityAlgorithms.TripleDesKeyWrap|});")]
+    [InlineData("var c = new EncryptedKeyEncryptingCredentials(cert, \"http://www.w3.org/2001/04/xmlenc#rsa-1_5\", 192, {|#0:\"http://www.w3.org/2001/04/xmlenc#tripledes-cbc\"|});")]
     public Task AFrameworkLegacyCipher_IsPqc014(string statement) =>
         VerifyAsync<LegacyBlockCipherAnalyzer>(Framework(statement), Net48IdentityModel, At(DiagnosticIds.PQC014));
 
     [Theory]
     [InlineData("var c = new SigningCredentials(key, {|#0:SecurityAlgorithms.RsaSha1Signature|}, SecurityAlgorithms.Sha1Digest);")]
+    [InlineData("var c = new EncryptedKeyEncryptingCredentials(cert, {|#0:\"http://www.w3.org/2001/04/xmlenc#rsa-1_5\"|}, 256, SecurityAlgorithms.Aes256Encryption);")]
     [InlineData("var c = new X509SigningCredentials(cert, {|#0:\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"|}, \"http://www.w3.org/2001/04/xmlenc#sha256\");")]
     public Task AFrameworkSignature_IsPqc001(string statement) =>
         VerifyAsync<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(Framework(statement), Net48IdentityModel, At(DiagnosticIds.PQC001, DiagnosticSeverity.Warning));

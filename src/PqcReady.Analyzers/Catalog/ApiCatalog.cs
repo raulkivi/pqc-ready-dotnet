@@ -246,6 +246,8 @@ internal static class ApiCatalog
         Selector(WifTokens + "X509SigningCredentials", "digestAlgorithm", XmlAlgorithmTable.Instance),
         Selector(WifTokens + "EncryptingCredentials", "algorithm", XmlAlgorithmTable.Instance),
         Selector(WifTokens + "X509EncryptingCredentials", "keyWrappingAlgorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "EncryptedKeyEncryptingCredentials", "keyWrappingAlgorithm", XmlAlgorithmTable.Instance),
+        Selector(WifTokens + "EncryptedKeyEncryptingCredentials", "encryptionAlgorithm", XmlAlgorithmTable.Instance),
         new(MsTokens + "SecurityAlgorithms", ApiAccess.Field, null, ApiRole.AlgorithmConstant, names: JoseAlgorithmTable.Instance),
         Selector(MsTokens + "SigningCredentials", "algorithm", JoseAlgorithmTable.Instance),
         Selector(MsTokens + "SigningCredentials", "digest", JoseAlgorithmTable.Instance),
