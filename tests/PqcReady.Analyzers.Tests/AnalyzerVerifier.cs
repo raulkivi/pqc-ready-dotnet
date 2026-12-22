@@ -14,6 +14,9 @@ internal static class AnalyzerVerifier
     /// <summary>.NET Framework 4.8: <c>RSA</c> and <c>RSACryptoServiceProvider</c> live in <c>mscorlib</c> there, and the default key is 1024 bits.</summary>
     internal static readonly ReferenceAssemblies Net48 = ReferenceAssemblies.NetFramework.Net48.Default;
 
+    /// <summary>.NET Framework 4.8 with <c>System.Web</c>, which is not among the default references.</summary>
+    internal static readonly ReferenceAssemblies Net48Web = Net48.AddAssemblies(ImmutableArray.Create("System.Web"));
+
     /// <summary>Real .NET 10 reference pack: <c>MLDsa</c> overloads of <c>CertificateRequest</c> exist only there.</summary>
     internal static readonly ReferenceAssemblies Net100 = new(
         "net10.0",
@@ -22,6 +25,10 @@ internal static class AnalyzerVerifier
 
     internal static readonly ReferenceAssemblies BouncyCastle = Net80.AddPackages(
         ImmutableArray.Create(new PackageIdentity("BouncyCastle.Cryptography", "2.4.0")));
+
+    /// <summary>The 1.x line that .NET Framework applications still reference; it has <c>AesFastEngine</c>, which 2.x removed.</summary>
+    internal static readonly ReferenceAssemblies BouncyCastle1 = Net48.AddPackages(
+        ImmutableArray.Create(new PackageIdentity("Portable.BouncyCastle", "1.9.0")));
 
     internal static readonly ReferenceAssemblies EdDsaPackages = Net80.AddPackages(
         ImmutableArray.Create(

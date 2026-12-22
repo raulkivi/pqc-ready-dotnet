@@ -13,7 +13,7 @@ public sealed class WcfAlgorithmSuiteConstruct : IConfigConstruct
 
     // Source: System.ServiceModel.Security.SecurityAlgorithmSuite documentation (learn.microsoft.com) and WS-SecurityPolicy 1.2
     // section 6.1. Base suites digest with SHA-1, *Sha256 with SHA-256; *Rsa15 transports keys with RSA PKCS#1 v1.5, the others with
-    // RSA-OAEP. TripleDes suites use 3DES, which is not in the catalog, so they carry no cipher use. Default is documented as Basic256.
+    // RSA-OAEP. TripleDes suites have no AES size. Default is documented as Basic256.
     private static readonly Suite[] Suites =
     [
         new("Default", 256, 160, false),
@@ -50,9 +50,6 @@ public sealed class WcfAlgorithmSuiteConstruct : IConfigConstruct
         // The catalog's "RSA" row is the PKCS#1 one; "RSA-KeyTransport" is RSAES-OAEP.
         yield return new AlgorithmUse(suite.Rsa15 ? "RSA" : "RSA-KeyTransport");
         yield return suite.DigestBits == 160 ? new AlgorithmUse("SHA-1", HashOutputBits: 160) : new AlgorithmUse("SHA-2", HashOutputBits: suite.DigestBits);
-        if (suite.AesBits is { } bits)
-        {
-            yield return new AlgorithmUse("AES", KeySizeBits: bits);
-        }
+        yield return suite.AesBits is { } bits ? new AlgorithmUse("AES", KeySizeBits: bits) : new AlgorithmUse("3DES");
     }
 }

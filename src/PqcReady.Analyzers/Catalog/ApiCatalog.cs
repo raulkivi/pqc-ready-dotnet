@@ -85,6 +85,19 @@ internal static class ApiCatalog
         // only static method that creates no key; the IsSupported properties of all four types are not factory members.
         Factory(Bcl + "CompositeMLDsa", "ML-DSA", except: "IsAlgorithmSupported"),
 
+        // DES and Triple DES (PQC014).
+        Create(Bcl + "DES", "DES"),
+        Constructor(Bcl + "DESCryptoServiceProvider", "DES"),
+        Constructor(Bcl + "MACTripleDES", "3DES"),
+        Constructor(BcEngines + "DesEngine", "DES"),
+        Constructor(BcGenerators + "DesKeyGenerator", "DES"),
+        Constructor(BcEngines + "DesEdeEngine", "3DES"),
+        Constructor(BcEngines + "DesEdeWrapEngine", "3DES"),
+        Constructor(BcGenerators + "DesEdeKeyGenerator", "3DES"),
+        Create(Bcl + "TripleDES", "3DES"),
+        Constructor(Bcl + "TripleDESCryptoServiceProvider", "3DES"),
+        Constructor(Bcl + "TripleDESCng", "3DES"),
+
         // Key sizes outside a factory. RsaKeyGenerationParameters always feeds RsaKeyPairGenerator, which PQC001 reports.
         new("Org.BouncyCastle.Crypto.Parameters.RsaKeyGenerationParameters", ApiAccess.Constructor, null, ApiRole.KeyBits, "RSA", parameter: "strength"),
         new(Bcl + "RSA", ApiAccess.InstanceProperty, "KeySize", ApiRole.KeyBits, "RSA"),
@@ -96,7 +109,26 @@ internal static class ApiCatalog
         new(Bcl + "Aes", ApiAccess.InstanceMethod, "CreateEncryptor", ApiRole.KeyBytes, "AES", parameter: "rgbKey"),
         new(Bcl + "Aes", ApiAccess.InstanceMethod, "CreateDecryptor", ApiRole.KeyBytes, "AES", parameter: "rgbKey"),
         new(Bcl + "Aes", ApiAccess.InstanceMethod, "SetKey", ApiRole.KeyBytes, "AES", parameter: "key"),
+        // Rijndael with its default 128-bit block is AES; RijndaelManaged derives from Rijndael, not from Aes.
+        new(Bcl + "Rijndael", ApiAccess.InstanceProperty, "KeySize", ApiRole.KeyBits, "AES"),
+        new(Bcl + "Rijndael", ApiAccess.InstanceProperty, "Key", ApiRole.KeyBytes, "AES"),
+        new(Bcl + "Rijndael", ApiAccess.InstanceMethod, "CreateEncryptor", ApiRole.KeyBytes, "AES", parameter: "rgbKey"),
+        new(Bcl + "Rijndael", ApiAccess.InstanceMethod, "CreateDecryptor", ApiRole.KeyBytes, "AES", parameter: "rgbKey"),
+        new(Bcl + "Rijndael", ApiAccess.InstanceMethod, "SetKey", ApiRole.KeyBytes, "AES", parameter: "key"),
         new(Bcl + "RandomNumberGenerator", ApiAccess.StaticMethod, "GetBytes", ApiRole.SizedBytes, parameter: "count"),
+        new(BcSecurity + "SecureRandom", ApiAccess.StaticMethod, "GetNextBytes", ApiRole.SizedBytes, parameter: "length"),
+
+        // Bouncy Castle AES (PQC013): BouncyCastleKeys joins the engine and the key at Init. AesFastEngine exists in 1.x only.
+        AesEngine("AesEngine"),
+        AesEngine("AesFastEngine"),
+        AesEngine("AesLightEngine"),
+        AesEngine("AesWrapEngine"),
+        AesEngine("AesWrapPadEngine"),
+        AesEngine("RijndaelEngine"),
+        new("Org.BouncyCastle.Crypto.AesUtilities", ApiAccess.StaticMethod, "CreateEngine", ApiRole.CipherEngine, "AES"),
+        new("Org.BouncyCastle.Crypto.Parameters.KeyParameter", ApiAccess.Constructor, null, ApiRole.KeyMaterial, parameter: "key"),
+        new(BcSecurity + "ParameterUtilities", ApiAccess.StaticMethod, "CreateKeyParameter", ApiRole.KeyMaterial, parameter: "keyBytes", names: BouncyCastleNameTable.KeyGenerators),
+        new("Org.BouncyCastle.Crypto.KeyGenerationParameters", ApiAccess.Constructor, null, ApiRole.KeyStrength, parameter: "strength"),
 
         // Curves. Bouncy Castle lookups are reported as ECDSA: the algorithm is unknown there, and ECDSA and ECDH share the allowed curves.
         new(Bcl + "ECDsa", ApiAccess.InstanceMethod, "GenerateKey", ApiRole.CurveConsumer, "ECDSA"),
@@ -138,6 +170,17 @@ internal static class ApiCatalog
         HashProvider(Bcl + "SHA384Managed", "SHA-2", 384),
         HashProvider(Bcl + "SHA512CryptoServiceProvider", "SHA-2", 512),
         HashProvider(Bcl + "SHA512Managed", "SHA-2", 512),
+        HashType(Bcl + "HMACMD5", "MD5", 128),
+        HashType(Bcl + "HMACSHA1", "SHA-1", 160),
+        HashType(Bcl + "HMACSHA256", "SHA-2", 256),
+        HashType(Bcl + "HMACSHA384", "SHA-2", 384),
+        HashType(Bcl + "HMACSHA512", "SHA-2", 512),
+        HashType(Bcl + "HMACSHA3_256", "SHA-3", 256),
+        HashType(Bcl + "HMACSHA3_384", "SHA-3", 384),
+        HashType(Bcl + "HMACSHA3_512", "SHA-3", 512),
+        // The parameterless base factories create HMACSHA1.
+        new(Bcl + "HMAC", ApiAccess.StaticMethod, "Create", ApiRole.DefaultHash, parameter: "algorithmName", uses: new AlgorithmUse("SHA-1", HashOutputBits: 160)),
+        new(Bcl + "KeyedHashAlgorithm", ApiAccess.StaticMethod, "Create", ApiRole.DefaultHash, parameter: "algName", uses: new AlgorithmUse("SHA-1", HashOutputBits: 160)),
         HashName("MD5", "MD5", 128),
         HashName("SHA1", "SHA-1", 160),
         HashName("SHA256", "SHA-2", 256),
@@ -146,7 +189,6 @@ internal static class ApiCatalog
         HashName("SHA3_256", "SHA-3", 256),
         HashName("SHA3_384", "SHA-3", 384),
         HashName("SHA3_512", "SHA-3", 512),
-        // Signature methods only: other HashAlgorithmName consumers (HMAC, PBKDF2) are not what the rule covers.
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "SignData", ApiRole.HashConsumer),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "SignHash", ApiRole.HashConsumer),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "VerifyData", ApiRole.HashConsumer),
@@ -154,11 +196,20 @@ internal static class ApiCatalog
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "TrySignData", ApiRole.HashConsumer),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.InstanceMethod, "TrySignHash", ApiRole.HashConsumer),
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.HashConsumer),
+        // Password-based key derivation. Overloads without a hash parameter use SHA-1; .NET Framework before 4.7.2 has no others.
+        new(Bcl + "Rfc2898DeriveBytes", ApiAccess.Constructor, null, ApiRole.HashConsumer),
+        new(Bcl + "Rfc2898DeriveBytes", ApiAccess.StaticMethod, "Pbkdf2", ApiRole.HashConsumer),
+        DefaultSha1("Rfc2898DeriveBytes", "hashAlgorithm"),
+        DefaultSha1("PasswordDeriveBytes", "strHashName"),
+        new(Bcl + "PasswordDeriveBytes", ApiAccess.Constructor, null, ApiRole.HashNameParameter, parameter: "strHashName"),
 
-        // Algorithms chosen by name (PQC001 and PQC011 for a constant name, PQC005 otherwise).
+        // Algorithms chosen by name (PQC001, PQC011 and PQC014 for a constant name, PQC005 otherwise).
         new(Bcl + "CryptoConfig", ApiAccess.StaticMethod, "CreateFromName", ApiRole.AlgorithmNameFactory, parameter: "name"),
         new(Bcl + "AsymmetricAlgorithm", ApiAccess.StaticMethod, "Create", ApiRole.AlgorithmNameFactory, parameter: "algName"),
+        new(Bcl + "SymmetricAlgorithm", ApiAccess.StaticMethod, "Create", ApiRole.AlgorithmNameFactory, parameter: "algName"),
         new(Bcl + "HashAlgorithm", ApiAccess.StaticMethod, "Create", ApiRole.AlgorithmNameFactory, parameter: "hashName"),
+        new(Bcl + "HMAC", ApiAccess.StaticMethod, "Create", ApiRole.AlgorithmNameFactory, parameter: "algorithmName"),
+        new(Bcl + "KeyedHashAlgorithm", ApiAccess.StaticMethod, "Create", ApiRole.AlgorithmNameFactory, parameter: "algName"),
         new(Bcl + "HashAlgorithmName", ApiAccess.Constructor, null, ApiRole.HashNameWrapper, parameter: "name"),
         new(Bcl + "CryptoConfig", ApiAccess.StaticMethod, "MapNameToOID", ApiRole.HashNameWrapper, parameter: "name"),
         // The CSP overloads that predate HashAlgorithmName: halg is a name, a Type or a hash instance; str is a name or an OID.
@@ -168,6 +219,8 @@ internal static class ApiCatalog
         HashNameParameter("RSACryptoServiceProvider", "VerifyHash", "str"),
         HashNameParameter("DSACryptoServiceProvider", "SignHash", "str"),
         HashNameParameter("DSACryptoServiceProvider", "VerifyHash", "str"),
+        // Hashes the password itself, so the format is a direct hash use.
+        new("System.Web.Security.FormsAuthentication", ApiAccess.StaticMethod, "HashPasswordForStoringInConfigFile", ApiRole.HashNameParameter, parameter: "passwordFormat"),
 
         // Certificates (PQC002). Derived key types (RSACng) match through their base type.
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.CertificateRequest),
@@ -181,6 +234,9 @@ internal static class ApiCatalog
         BcName("DigestUtilities", "GetDigest", BouncyCastleNameTable.Digests),
         BcName("DigestUtilities", "CalculateDigest", BouncyCastleNameTable.Digests),
         BcName("CipherUtilities", "GetCipher", BouncyCastleNameTable.Ciphers),
+        BcName("WrapperUtilities", "GetWrapper", BouncyCastleNameTable.Wrappers),
+        // A generator named "AES" makes 192-bit keys (GeneratorUtilities.DefaultKeySizes).
+        BcName("GeneratorUtilities", "GetKeyGenerator", BouncyCastleNameTable.KeyGenerators, defaultBits: 192),
         BcName("GeneratorUtilities", "GetKeyPairGenerator", BouncyCastleNameTable.KeyPairGenerators),
         BcName("AgreementUtilities", "GetBasicAgreement", BouncyCastleNameTable.Agreements),
 
@@ -257,11 +313,17 @@ internal static class ApiCatalog
     private static ApiRow HashName(string property, string algorithm, int bits) =>
         new(Bcl + "HashAlgorithmName", ApiAccess.StaticProperty, property, ApiRole.HashName, uses: new AlgorithmUse(algorithm, HashOutputBits: bits));
 
+    private static ApiRow DefaultSha1(string type, string hashParameter) =>
+        new(Bcl + type, ApiAccess.Constructor, null, ApiRole.DefaultHash, parameter: hashParameter, uses: new AlgorithmUse("SHA-1", HashOutputBits: 160));
+
     private static ApiRow HashNameParameter(string type, string method, string parameter) =>
         new(Bcl + type, ApiAccess.InstanceMethod, method, ApiRole.HashNameParameter, parameter: parameter);
 
-    private static ApiRow BcName(string type, string method, IAlgorithmNameTable names) =>
-        new(BcSecurity + type, ApiAccess.StaticMethod, method, ApiRole.AlgorithmNameFactory, parameter: "algorithm", names: names);
+    private static ApiRow BcName(string type, string method, IAlgorithmNameTable names, int? defaultBits = null) =>
+        new(BcSecurity + type, ApiAccess.StaticMethod, method, ApiRole.AlgorithmNameFactory, parameter: "algorithm", defaultKeySizeBits: defaultBits, names: names);
+
+    private static ApiRow AesEngine(string type) =>
+        new(BcEngines + type, ApiAccess.Constructor, null, ApiRole.CipherEngine, "AES");
 
     private static ApiRow Protocol(string type, string field, string version, string label) =>
         new(type, ApiAccess.Field, field, ApiRole.ProtocolVersion, "TLS", label: label, uses: new AlgorithmUse("TLS", ProtocolVersion: version));

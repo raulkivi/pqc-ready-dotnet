@@ -18,6 +18,7 @@ public static class Messages
         MinimumTlsVersion tls => $"TLS {use.ProtocolVersion} is below TLS {tls.Version}{Note(tls.Note)}",
         AllowedParameterSets sets => $"'{use.ParameterSet}' is below the CNSA 2.0 parameter set ({string.Join(", ", sets.Sets)}){Note(sets.Note)}",
         AllowedCurves curves => $"'{use.Algorithm}' with curve {use.Curve} is outside {string.Join(" and ", curves.Curves)}{Note(curves.Note)}",
+        NeverApproved { WhenViolated: Classification.NotCnsa1 } never => $"'{use.Algorithm}' is not listed in CNSA 1.0 or 2.0 ({never.Listed})",
         NeverApproved never => $"'{use.Algorithm}' is not listed in CNSA 2.0 ({never.Listed})",
         _ when rule.WhenViolated == Classification.NotCnsa1 => $"'{use.Algorithm}' with {Parameter(use, rule)} is below the CNSA 1.0 interim ({Requirement(rule)})",
         _ => $"'{use.Algorithm}' with {Parameter(use, rule)} is not CNSA 2.0 ({Requirement(rule)})",

@@ -39,6 +39,12 @@ public class VisualBasicRulesTests
         Warning(DiagnosticIds.PQC006, X25519X448AnalyzerTests.Text("X25519")).WithLocation(0));
 
     [Fact]
+    public Task Pqc014_TripleDes_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<DesAnalyzer>(
+        Body("Imports System.Security.Cryptography\n", "Dim d = {|#0:TripleDES.Create()|}"),
+        Net80,
+        Hidden(DiagnosticIds.PQC014, DesAnalyzerTests.Text).WithLocation(0));
+
+    [Fact]
     public Task Pqc004_ProtocolInObjectInitializer_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<LegacyTlsProtocolAnalyzer>(
         Body("Imports System.Net.Http\nImports System.Security.Authentication\n", "Dim h = New HttpClientHandler With {.SslProtocols = {|#0:SslProtocols.Tls12|}}"),
         Net80,

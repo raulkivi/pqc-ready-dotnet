@@ -18,6 +18,26 @@ public sealed class MachineKeyConfigTests : IDisposable
             """);
 
     [Theory]
+    [InlineData("3DES", "AES", "validation")]
+    [InlineData("HMACSHA384", "3DES", "decryption")]
+    [InlineData("HMACSHA384", "3des", "decryption")]
+    public void Triple_DES_is_PQC014_and_names_its_attribute(string validation, string decryption, string attribute)
+    {
+        var finding = Assert.Single(Scan(validation, decryption));
+
+        Assert.Equal(("PQC014", "3DES", (int?)3), (finding.RuleId, finding.Use.Algorithm, finding.Location.Line));
+        Assert.Contains($"machineKey {attribute}=\"", finding.Finding.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DES_decryption_is_PQC014() =>
+        Assert.Equal(("PQC014", "DES"), Assert.Single(Scan("HMACSHA384", "DES")) is var finding ? (finding.RuleId, finding.Use.Algorithm) : default);
+
+    [Fact]
+    public void Validation_and_decryption_are_reported_separately() =>
+        Assert.Equal(["PQC011", "PQC014"], Scan("SHA1", "3DES").Select(f => f.RuleId).Order());
+
+    [Theory]
     [InlineData("SHA1", "SHA-1", 160)]
     [InlineData("MD5", "MD5", 128)]
     [InlineData("HMACSHA256", "SHA-2", 256)]
@@ -38,15 +58,12 @@ public sealed class MachineKeyConfigTests : IDisposable
     [InlineData("HMACSHA384")]
     [InlineData("HMACSHA512")]
     [InlineData("AES")]
-    [InlineData("3DES")]
     public void A_hash_at_384_bits_or_a_validation_without_a_stated_hash_gives_nothing(string validation) =>
         Assert.Empty(Scan(validation));
 
     [Theory]
     [InlineData("AES")]
-    [InlineData("3DES")]
-    [InlineData("DES")]
     [InlineData("Auto")]
-    public void The_decryption_attribute_gives_nothing(string decryption) =>
+    public void A_decryption_other_than_DES_or_3DES_gives_nothing(string decryption) =>
         Assert.Empty(Scan("HMACSHA384", decryption));
 }

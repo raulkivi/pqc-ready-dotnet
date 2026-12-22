@@ -15,6 +15,7 @@ public static class RuleIds
     public const string PQC011 = "PQC011";
     public const string PQC012 = "PQC012";
     public const string PQC013 = "PQC013";
+    public const string PQC014 = "PQC014";
     public const string PQC020 = "PQC020";
     public const string PQC021 = "PQC021";
 }

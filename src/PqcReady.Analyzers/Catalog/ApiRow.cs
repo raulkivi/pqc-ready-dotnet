@@ -33,7 +33,7 @@ internal enum ApiAccess
 /// <summary>What a matched API means to the rules.</summary>
 internal enum ApiRole
 {
-    /// <summary>Creates a key or an algorithm instance; PQC001, PQC003, PQC006 and PQC020 report it.</summary>
+    /// <summary>Creates a key or an algorithm instance; PQC001, PQC003, PQC006, PQC014 and PQC020 report it.</summary>
     KeyFactory,
 
     /// <summary>Carries a key size in bits without creating a key: the <see cref="ApiRow.Parameter"/> argument or the assigned value.</summary>
@@ -41,6 +41,18 @@ internal enum ApiRole
 
     /// <summary>Carries key material whose length in bytes is the key size: the <see cref="ApiRow.Parameter"/> argument or the assigned value.</summary>
     KeyBytes,
+
+    /// <summary>A cipher that states no key size; the key reaches it through <c>Init</c>.</summary>
+    CipherEngine,
+
+    /// <summary>
+    /// Wraps key bytes, the <see cref="ApiRow.Parameter"/> argument, for a cipher's <c>Init</c>. A row with
+    /// <see cref="ApiRow.Names"/> also takes the cipher's name, so the key is a use by itself.
+    /// </summary>
+    KeyMaterial,
+
+    /// <summary>Carries the key size in bits, the <see cref="ApiRow.Parameter"/> argument, for a key generator's <c>Init</c>.</summary>
+    KeyStrength,
 
     /// <summary>Returns a new byte array as long as its <see cref="ApiRow.Parameter"/> argument.</summary>
     SizedBytes,
@@ -66,8 +78,13 @@ internal enum ApiRole
     /// <summary>A <c>HashAlgorithmName</c> property; <see cref="ApiRow.Uses"/> holds the hash.</summary>
     HashName,
 
-    /// <summary>Signs, verifies or requests a certificate with a <c>HashAlgorithmName</c> argument.</summary>
+    /// <summary>Signs, verifies, requests a certificate or derives a key with a <c>HashAlgorithmName</c> argument.</summary>
     HashConsumer,
+
+    /// <summary>
+    /// Hashes with the hash in <see cref="ApiRow.Uses"/> when the bound overload has no <see cref="ApiRow.Parameter"/> to name another.
+    /// </summary>
+    DefaultHash,
 
     /// <summary>A protocol enum member; <see cref="ApiRow.Uses"/> holds the version the classifier compares, <see cref="ApiRow.Label"/> the name shown.</summary>
     ProtocolVersion,
@@ -89,8 +106,8 @@ internal enum ApiRole
     HashNameWrapper,
 
     /// <summary>
-    /// Signs or verifies with the hash named by the string in the <see cref="ApiRow.Parameter"/> argument: the
-    /// <c>object halg</c> and <c>string str</c> parameters of the CSP types. <see cref="AlgorithmNameTable"/> resolves a
+    /// Hashes, signs or verifies with the hash named by the string in the <see cref="ApiRow.Parameter"/> argument: the
+    /// <c>object halg</c> and <c>string str</c> parameters of the CSP types, a password format, or the hash of <c>PasswordDeriveBytes</c>. <see cref="AlgorithmNameTable"/> resolves a
     /// constant name or OID; an argument that is not a string (a hash instance, a <c>Type</c>) is not read.
     /// </summary>
     HashNameParameter,

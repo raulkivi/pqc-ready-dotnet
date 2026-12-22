@@ -1,0 +1,2 @@
+# False positive: a changelog line that named the .NET class Rfc2898DeriveBytes. The line is reworded; the pull request scan still reads the old commit.
+400967017b7ff9afcce5656a493c0bc408c85f8d:CHANGELOG.md:generic-api-key:13

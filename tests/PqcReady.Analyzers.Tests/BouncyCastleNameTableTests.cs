@@ -86,6 +86,23 @@ public class BouncyCastleNameTableTests
         Assert.Contains(BouncyCastleNameTable.Signers.Find(name), use => use.Algorithm == "SHA-1" && use.HashOutputBits == 160);
     }
 
+    [Fact]
+    public async Task KeyGeneratorSizes_AreTheOnesBouncyCastleGenerates()
+    {
+        var assembly = await LoadBouncyCastle();
+        var row = NameFactoryRows().Single(r => r.Member == "GetKeyGenerator");
+        var factory = assembly.GetType(row.Type, throwOnError: true)!.GetMethod(row.Member!, [typeof(string)])!;
+        var aes = ((BouncyCastleNameTable)row.Names!).Names.Where(name => row.Names!.Find(name)[0].Algorithm == "AES").ToList();
+
+        Assert.NotEmpty(aes);
+        Assert.All(aes, name =>
+        {
+            var generator = factory.Invoke(null, [name])!;
+            var key = (byte[])generator.GetType().GetMethod("GenerateKey", Type.EmptyTypes)!.Invoke(generator, null)!;
+            Assert.Equal(key.Length * 8, row.Names!.Find(name)[0].KeySizeBits ?? row.DefaultKeySizeBits);
+        });
+    }
+
     private static async Task<Assembly> LoadBouncyCastle()
     {
         var references = await BouncyCastle.ResolveAsync(LanguageNames.CSharp, CancellationToken.None);

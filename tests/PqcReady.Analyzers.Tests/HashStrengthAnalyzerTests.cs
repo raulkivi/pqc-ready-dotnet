@@ -58,7 +58,6 @@ public class HashStrengthAnalyzerTests
     [InlineData("var r = rsa.SignData(data, HashAlgorithmName.SHA512, RSASignaturePadding.Pss);")]
     [InlineData("var r = new HashAlgorithmName(\"SHA256\");")]
     [InlineData("var r = HashAlgorithmName.SHA256;")]
-    [InlineData("var r = new Rfc2898DeriveBytes(\"pw\", data, 1000, HashAlgorithmName.SHA256);")]
     [InlineData("using var h = SHA384.Create(); var r = h.ComputeHash(data);")]
     public Task StrongOrOutOfScope_ReportsNothing(string statement) => Verify(statement);
 
@@ -73,6 +72,34 @@ public class HashStrengthAnalyzerTests
     [InlineData("var r = rsa.SignData(data, {|#0:HashAlgorithmName.MD5|}, RSASignaturePadding.Pkcs1);", "MD5", 128)]
     public Task Sha1AndMd5_Report(string statement, string algorithm, int bits) =>
         Verify(statement, Hidden(DiagnosticIds.PQC011, $"'{algorithm}' with {bits}-bit output is below the CNSA 1.0 interim (minimum 384 bits)").WithLocation(0));
+
+    [Theory]
+    [InlineData("MD5", "MD5", 128)]
+    [InlineData("SHA1", "SHA-1", 160)]
+    [InlineData("sha1", "SHA-1", 160)]
+    [InlineData("SHA256", "SHA-2", 256)]
+    public Task FormsAuthenticationPasswordHash_Reports(string format, string algorithm, int bits) =>
+        VerifyAsync<HashStrengthAnalyzer>(
+            PasswordHash($"\"{format}\""),
+            Net48Web,
+            Hidden(DiagnosticIds.PQC011, $"'{algorithm}' with {bits}-bit output is below the CNSA 1.0 interim (minimum 384 bits)").WithLocation(0));
+
+    [Theory]
+    [InlineData("\"SHA512\"")]
+    [InlineData("\"Clear\"")]
+    [InlineData("format")]
+    public Task FormsAuthenticationStrongOrUnknownFormat_ReportsNothing(string format) =>
+        VerifyAsync<HashStrengthAnalyzer>(PasswordHash(format), Net48Web);
+
+    [Fact]
+    public Task FormsAuthenticationFormatNamedAtRunTime_IsPqc005() =>
+        VerifyAsync<RuntimeAlgorithmNameAnalyzer>(PasswordHash("format"), Net48Web, Info(DiagnosticIds.PQC005).WithLocation(0));
+
+    private static string PasswordHash(string format) =>
+        $$"""
+        using System.Web.Security;
+        class C { string M(string password, string format) { return {|#0:FormsAuthentication.HashPasswordForStoringInConfigFile(password, {{format}})|}; } }
+        """;
 
     [Fact]
     public Task UnrelatedHashNamedType_ReportsNothing() =>

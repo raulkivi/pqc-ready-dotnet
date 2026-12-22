@@ -66,6 +66,8 @@ public class RuntimeAlgorithmNameAnalyzerTests
     [InlineData("var r = {|#0:DigestUtilities.GetDigest(name)|};")]
     [InlineData("var r = {|#0:DigestUtilities.CalculateDigest(name, data)|};")]
     [InlineData("var r = {|#0:CipherUtilities.GetCipher(name)|};")]
+    [InlineData("var r = {|#0:GeneratorUtilities.GetKeyGenerator(name)|};")]
+    [InlineData("var r = {|#0:WrapperUtilities.GetWrapper(name)|};")]
     [InlineData("var r = {|#0:GeneratorUtilities.GetKeyPairGenerator(name)|};")]
     [InlineData("var r = {|#0:AgreementUtilities.GetBasicAgreement(name)|};")]
     public Task BouncyCastleNonConstantName_Reports(string body) => VerifyBouncyCastle(body, Runtime());

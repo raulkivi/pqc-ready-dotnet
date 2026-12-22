@@ -1,6 +1,6 @@
 # Changelog
 
-Last changed: 2026-12-07 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2026-12-22 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
@@ -8,11 +8,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- PQC014: DES and Triple DES are not in CNSA 1.0 or 2.0. Reported from `DES` and `TripleDES` and their providers, the names `"DES"`, `"3DES"` and `"TripleDES"` in `SymmetricAlgorithm.Create` and `CryptoConfig.CreateFromName`, and the Bouncy Castle DES and Triple DES engines, key generators, names and OIDs. The tool also reports them from `machineKey` `validation` and `decryption` and from WCF `TripleDes` suites. The catalog rows `DES` and `3DES` cite the CNSA 1.0 AES-256 requirement and carry no NIST IR 8547 dates. Hidden by default, warning under `cnsa2-strict`.
+- PQC013 reports Bouncy Castle AES keys below 256 bits: a `KeyParameter` passed to `Init` of an AES engine, mode or named cipher, `ParameterUtilities.CreateKeyParameter("AES", key)`, AES-128 and AES-192 names and OIDs, and the 192-bit default of `GeneratorUtilities.GetKeyGenerator("AES")`. Bouncy Castle 1.x and 2.x are covered.
+- PQC011 reports the hash that `Rfc2898DeriveBytes`, `Rfc2898DeriveBytes.Pbkdf2` and `PasswordDeriveBytes` use, including the SHA-1 of overloads that name no hash.
+- The tool reports the ASP.NET default hash as PQC011 when `web.config` has a `machineKey` without `validation`, or forms authentication without a `machineKey`.
+- PQC011 reports HMAC types by their hash: `HMACSHA1`, `HMACMD5`, `HMACSHA256` and the SHA-3 HMACs, and their names in `HMAC.Create` and `KeyedHashAlgorithm.Create`. PQC014 reports `MACTripleDES`, and PQC005 a run-time name in the two factories.
+- The tool reports `membership` `hashAlgorithmType` and forms `credentials` `passwordFormat` in `web.config` as PQC011.
+- PQC005 reports `GeneratorUtilities.GetKeyGenerator` and `WrapperUtilities.GetWrapper` with a name that is not a constant.
+- PQC005 reports `SymmetricAlgorithm.Create(name)` with a name that is not a constant.
+- PQC011 reports `FormsAuthentication.HashPasswordForStoringInConfigFile` with the format `"MD5"`, `"SHA1"` or `"SHA256"`; a format that is not a constant is a PQC005 finding.
 - Bouncy Castle algorithms chosen by name are reported: a constant name in `SignerUtilities.GetSigner` or `InitSigner`, `DigestUtilities.GetDigest` or `CalculateDigest`, `CipherUtilities.GetCipher`, `GeneratorUtilities.GetKeyPairGenerator` or `AgreementUtilities.GetBasicAgreement` gets the PQC001, PQC003 or PQC011 the typed API gives, and a signer name such as `"SHA256withRSA"` gets both PQC001 and PQC011; a name that is not a compile-time constant gets PQC005.
 - PQC001 reports Bouncy Castle `ECMqvBasicAgreement` as ECDH, as it does `ECDHBasicAgreement` and `ECDHCBasicAgreement`.
 - PQC006: X25519 and X448 key agreement (NSec `KeyAgreementAlgorithm.X25519` and `X25519`, Bouncy Castle `X25519Agreement`, `X448Agreement`, `X25519KeyPairGenerator`, `X448KeyPairGenerator`, `Chaos.NaCl` `MontgomeryCurve25519`) is quantum-vulnerable and not in CNSA 1.0 or 2.0. The catalog rows `X25519` and `X448` cite the CNSA 1.0 ECDH P-384 requirement and carry no NIST IR 8547 dates; PQC001 and PQC012 do not report them.
 
 ### Fixed
+- PQC013 reports `RijndaelManaged` and `Rijndael` with a key below 256 bits as AES, as it does for `Aes`: through `KeySize`, `Key`, `CreateEncryptor`, `CreateDecryptor` and `SetKey`.
 - PQC013 reports a 16- or 24-byte AES key passed to `CreateEncryptor`, `CreateDecryptor` or `SetKey`, as it does for the `Key` setter.
 - PQC011 reports a hash named by a constant string in the `RSACryptoServiceProvider` and `DSACryptoServiceProvider` overloads `SignData`, `VerifyData`, `SignHash` and `VerifyHash` (`rsa.SignData(data, "SHA1")`), and through `CryptoConfig.MapNameToOID("SHA1")`. A name that is not a constant there is a PQC005 finding.
 - PQC010 reports a size-less `RSA.Create()` on .NET Framework with its real default of 1024 bits instead of 2048, in the message and in `pqc.keySizeBits` of the CBOM; on .NET Core and later it stays 2048.

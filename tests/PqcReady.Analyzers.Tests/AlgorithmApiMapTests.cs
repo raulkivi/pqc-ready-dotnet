@@ -31,10 +31,20 @@ public class AlgorithmApiMapTests
         Assert.NotNull(CoreCatalog.Find(algorithm));
 
     [Fact]
-    public void ClassicalKeyFactories_AreQuantumVulnerable() =>
+    public void ClassicalAsymmetricKeyFactories_AreQuantumVulnerable() =>
         Assert.All(
-            ApiCatalog.Rows.Where(row => row.Role == ApiRole.KeyFactory && CoreCatalog.Find(row.Algorithm!)!.Classification != Classification.PqcInventory),
+            KeyFactories(row => row.Classification != Classification.PqcInventory && row.Primitive != Primitive.BlockCipher),
             row => Assert.Equal(Classification.QuantumVulnerable, Classifier.Classify(new AlgorithmUse(row.Algorithm!)).First().Classification));
+
+    // A factory row states no key size, so a cipher that only its key size decides (AES) could never report.
+    [Fact]
+    public void BlockCipherFactories_AreNotCnsa1AtAnyKeySize() =>
+        Assert.All(
+            KeyFactories(row => row.Primitive == Primitive.BlockCipher),
+            row => Assert.Equal(Classification.NotCnsa1, Classifier.Classify(new AlgorithmUse(row.Algorithm!)).Single().Classification));
+
+    private static IEnumerable<ApiRow> KeyFactories(Func<AlgorithmRow, bool> filter) =>
+        ApiCatalog.Rows.Where(row => row.Role == ApiRole.KeyFactory && filter(CoreCatalog.Find(row.Algorithm!)!));
 
     // A key-size row for an algorithm without a key-size rule could never report (the old DSA KeySize branch).
     [Fact]
@@ -61,12 +71,20 @@ public class AlgorithmApiMapTests
     {
         var bcl = await CompilationOf(Net100);
         var packages = await CompilationOf(EdDsaPackages);
+        var frameworkOnly = await CompilationOf(Net48Web);
+        var bouncyCastle1 = await CompilationOf(BouncyCastle1);
 
         var missing = ApiCatalog.Rows.Select(row => row.Type).Distinct()
-            .Where(name => (name.StartsWith("System.", StringComparison.Ordinal) ? bcl : packages).GetTypeByMetadataName(name) is null)
+            .Where(name => CompilationFor(name).GetTypeByMetadataName(name) is null)
             .ToList();
 
         Assert.Empty(missing);
+
+        Compilation CompilationFor(string name) =>
+            name.StartsWith("System.Web.", StringComparison.Ordinal) || name.EndsWith(".MACTripleDES", StringComparison.Ordinal) ? frameworkOnly
+            : name.StartsWith("System.", StringComparison.Ordinal) ? bcl
+            : name.EndsWith(".AesFastEngine", StringComparison.Ordinal) ? bouncyCastle1
+            : packages;
     }
 
     private static async Task<Compilation> CompilationOf(ReferenceAssemblies references) =>
