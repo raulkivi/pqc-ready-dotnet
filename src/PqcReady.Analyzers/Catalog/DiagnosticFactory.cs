@@ -33,9 +33,23 @@ internal static class DiagnosticFactory
     /// </summary>
     internal static void ReportIfClassified(OperationAnalysisContext context, DiagnosticDescriptor rule, AlgorithmUse use, SyntaxNode location)
     {
-        if (FindingLookup.For(use, rule.Id) is { } finding)
+        if (CreateIfClassified(rule, use, location) is { } diagnostic)
         {
-            context.ReportDiagnostic(Create(rule, location.GetLocation(), finding, use, finding.Message));
+            context.ReportDiagnostic(diagnostic);
         }
     }
+
+    /// <inheritdoc cref="ReportIfClassified(OperationAnalysisContext, DiagnosticDescriptor, AlgorithmUse, SyntaxNode)"/>
+    internal static void ReportIfClassified(CompilationAnalysisContext context, DiagnosticDescriptor rule, AlgorithmUse use, SyntaxNode location)
+    {
+        if (CreateIfClassified(rule, use, location) is { } diagnostic)
+        {
+            context.ReportDiagnostic(diagnostic);
+        }
+    }
+
+    private static Diagnostic? CreateIfClassified(DiagnosticDescriptor rule, AlgorithmUse use, SyntaxNode location) =>
+        FindingLookup.For(use, rule.Id) is { } finding
+            ? Create(rule, location.GetLocation(), finding, use, finding.Message)
+            : null;
 }

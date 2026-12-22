@@ -19,7 +19,19 @@ public sealed class RsaKeySizeAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         helpLinkUri: "https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC010.md");
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+    // The same rule for a size passed to a helper. The compilation-end tag tells the IDE that a finding appears only in a
+    // build, so it must not cover the findings that Rule gives live.
+    internal static readonly DiagnosticDescriptor HelperRule = new(
+        RuleIds.PQC010,
+        title: "RSA modulus below 3072 bits",
+        messageFormat: "{0}",
+        category: "PqcReady.NotCnsa1",
+        defaultSeverity: DiagnosticSeverity.Info,
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC010.md",
+        customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule, HelperRule);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -28,6 +40,7 @@ public sealed class RsaKeySizeAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var map = AlgorithmApiMap.For(start.Compilation);
+            HelperKeySizes.Register(start, map, HelperRule, "RSA");
             start.RegisterOperationAction(operation => AnalyzeApi(operation, map), OperationKind.Invocation, OperationKind.ObjectCreation);
             start.RegisterOperationAction(operation => AnalyzeAssignment(operation, map), OperationKind.SimpleAssignment);
             start.RegisterOperationAction(operation => ParameterSetUses.Report(operation, map, Rule), OperationKind.PropertyReference);

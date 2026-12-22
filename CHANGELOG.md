@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- PQC010 and PQC013 report a constant key size passed to a helper: `NewKey(1024)` where `NewKey(int bits)` calls `RSA.Create(bits)` or sets `KeySize`. The helper may be in another type or file of the project. A helper that tests or changes the size, or creates the key only in a branch, is not followed. The finding appears in builds and in the tool, not live in the IDE.
 - PQC014: DES, Triple DES and RC2 are not in CNSA 1.0 or 2.0. Reported from `DES`, `TripleDES` and `RC2` and their providers, the names `"RC2"`, `"DES"`, `"3DES"` and `"TripleDES"` in `SymmetricAlgorithm.Create` and `CryptoConfig.CreateFromName`, and the Bouncy Castle DES, Triple DES and RC2 engines, key generators, names and OIDs. The tool also reports them from `machineKey` `validation` and `decryption` and from WCF `TripleDes` suites. The catalog rows `DES`, `3DES` and `RC2` cite the CNSA 1.0 AES-256 requirement and carry no NIST IR 8547 dates. Hidden by default, warning under `cnsa2-strict`.
 - PQC013 reports Bouncy Castle AES keys below 256 bits: a `KeyParameter` passed to `Init` of an AES engine, mode or named cipher, `ParameterUtilities.CreateKeyParameter("AES", key)`, AES-128 and AES-192 names and OIDs, and the 192-bit default of `GeneratorUtilities.GetKeyGenerator("AES")`. Bouncy Castle 1.x and 2.x are covered.
 - PQC011 reports the hash that `Rfc2898DeriveBytes`, `Rfc2898DeriveBytes.Pbkdf2` and `PasswordDeriveBytes` use, including the SHA-1 of overloads that name no hash.
