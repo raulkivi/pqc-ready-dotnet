@@ -57,6 +57,9 @@ internal enum ApiRole
     /// <summary>A string constant of a library that may hold an algorithm name or URI; <see cref="ApiRow.Names"/> resolves its value.</summary>
     AlgorithmConstant,
 
+    /// <summary>A static property that stands for a fixed set of algorithms; <see cref="ApiRow.Names"/> resolves the property's name.</summary>
+    AlgorithmSuite,
+
     /// <summary>Selects an algorithm by a name or URI that <see cref="ApiRow.Names"/> resolves: the <see cref="ApiRow.Parameter"/> argument or the assigned value.</summary>
     AlgorithmSelector,
 

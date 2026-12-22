@@ -23,6 +23,9 @@ internal static class AnalyzerVerifier
     /// <summary>.NET Framework 4.8 with <c>System.IdentityModel</c>, the Windows Identity Foundation types.</summary>
     internal static readonly ReferenceAssemblies Net48IdentityModel = Net48.AddAssemblies(ImmutableArray.Create("System.IdentityModel"));
 
+    /// <summary>.NET Framework 4.8 with <c>System.ServiceModel</c>, which holds WCF.</summary>
+    internal static readonly ReferenceAssemblies Net48ServiceModel = Net48.AddAssemblies(ImmutableArray.Create("System.ServiceModel"));
+
     internal static readonly ReferenceAssemblies IdentityModelTokens = Net80.AddPackages(
         ImmutableArray.Create(new PackageIdentity("Microsoft.IdentityModel.Tokens", "8.0.1")));
 
