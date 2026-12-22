@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - PQC022: CNSA-approved algorithms are listed as inventory: AES-256, SHA-384 and SHA-512, from code (including XML, JWT and Bouncy Castle names), `web.config` and signatures. The CBOM and the Markdown report include them under the new classification `cnsa-approved`. They are hidden on the console, in SARIF and in the IDE, and never fail a scan.
+- `pqc-ready scan --write-baseline <file>` records the current findings, and `--baseline <file>` leaves them out of the console, SARIF and the exit code, so a build fails only on new ones. The CBOM and the Markdown report still list everything. See "Baseline" in the README.
 - User catalog: `pqc-ready.catalog.xml` names the crypto wrappers of your own libraries, and their calls are reported like the built-in APIs. The analyzers read it from `AdditionalFiles`, the tool also from `--catalog <file>`. The Markdown report and the CBOM mark these findings. See `docs/custom-catalog.md`.
 - PQC900: a user catalog entry that cannot be used, such as an unknown algorithm or a member that the type does not have.
 - PQC010 and PQC013 report a constant key size passed to a helper: `NewKey(1024)` where `NewKey(int bits)` calls `RSA.Create(bits)` or sets `KeySize`. The helper may be in another type or file of the project. A helper that tests or changes the size, or creates the key only in a branch, is not followed. The finding appears in builds and in the tool, not live in the IDE.
