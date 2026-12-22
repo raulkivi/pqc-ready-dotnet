@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Docs: the README names all four documents that classifications come from: CNSS Policy 15, NIST IR 8547, the NSA advisory PP-26-4956 and the NSA CNSA 2.0 FAQ. The catalog already cited them; no classification changed. The component and scan sequence diagrams show the user catalog and the baseline.
+
 ## [0.1.0-alpha.4] - 2026-12-22
 
 ### Added
