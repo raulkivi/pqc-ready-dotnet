@@ -96,6 +96,12 @@ internal static class ApiCatalog
         new(Bcl + "Aes", ApiAccess.InstanceMethod, "CreateEncryptor", ApiRole.KeyBytes, "AES", parameter: "rgbKey"),
         new(Bcl + "Aes", ApiAccess.InstanceMethod, "CreateDecryptor", ApiRole.KeyBytes, "AES", parameter: "rgbKey"),
         new(Bcl + "Aes", ApiAccess.InstanceMethod, "SetKey", ApiRole.KeyBytes, "AES", parameter: "key"),
+        // Rijndael with its default 128-bit block is AES; RijndaelManaged derives from Rijndael, not from Aes.
+        new(Bcl + "Rijndael", ApiAccess.InstanceProperty, "KeySize", ApiRole.KeyBits, "AES"),
+        new(Bcl + "Rijndael", ApiAccess.InstanceProperty, "Key", ApiRole.KeyBytes, "AES"),
+        new(Bcl + "Rijndael", ApiAccess.InstanceMethod, "CreateEncryptor", ApiRole.KeyBytes, "AES", parameter: "rgbKey"),
+        new(Bcl + "Rijndael", ApiAccess.InstanceMethod, "CreateDecryptor", ApiRole.KeyBytes, "AES", parameter: "rgbKey"),
+        new(Bcl + "Rijndael", ApiAccess.InstanceMethod, "SetKey", ApiRole.KeyBytes, "AES", parameter: "key"),
         new(Bcl + "RandomNumberGenerator", ApiAccess.StaticMethod, "GetBytes", ApiRole.SizedBytes, parameter: "count"),
 
         // Curves. Bouncy Castle lookups are reported as ECDSA: the algorithm is unknown there, and ECDSA and ECDH share the allowed curves.

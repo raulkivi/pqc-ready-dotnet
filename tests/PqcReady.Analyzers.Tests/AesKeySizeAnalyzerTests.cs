@@ -46,6 +46,12 @@ public class AesKeySizeAnalyzerTests
         "var key = new byte[16]; var a = Aes.Create(); a.CreateEncryptor({|#0:key|}, new byte[16]);",
         "var a = new AesManaged(); a.CreateEncryptor({|#0:new byte[16]|}, new byte[16]);",
         "var a = new AesCryptoServiceProvider(); a.CreateDecryptor({|#0:new byte[16]|}, new byte[16]);",
+        "var a = new RijndaelManaged(); {|#0:a.KeySize = 128|};",
+        "var a = new RijndaelManaged { {|#0:KeySize = 128|} };",
+        "var a = Rijndael.Create(); {|#0:a.KeySize = 128|};",
+        "var a = new RijndaelManaged(); {|#0:a.Key = new byte[16]|};",
+        "var a = new RijndaelManaged(); a.CreateEncryptor({|#0:new byte[16]|}, new byte[16]);",
+        "var a = new RijndaelManaged(); a.CreateDecryptor({|#0:new byte[16]|}, new byte[16]);",
     };
 
     [Theory, MemberData(nameof(ReportedStatements))]
@@ -79,6 +85,12 @@ public class AesKeySizeAnalyzerTests
     [InlineData("var a = Aes.Create(); a.CreateEncryptor(Key, new byte[16]);")]
     [InlineData("var a = Aes.Create(); a.CreateEncryptor();")]
     [InlineData("var d = DES.Create(); d.CreateEncryptor(new byte[8], new byte[8]);")]
+    [InlineData("var a = new RijndaelManaged();")]
+    [InlineData("var a = new RijndaelManaged(); a.KeySize = 256;")]
+    [InlineData("var a = new RijndaelManaged(); a.KeySize = Runtime;")]
+    [InlineData("var a = new RijndaelManaged(); a.Key = new byte[32];")]
+    [InlineData("var a = new RijndaelManaged(); a.CreateEncryptor(new byte[32], new byte[16]);")]
+    [InlineData("var d = TripleDES.Create(); d.CreateEncryptor(new byte[16], new byte[8]);")]
     [InlineData("var g = new AesGcm(stackalloc byte[32], 16);")]
     [InlineData("var g = new AesGcm(stackalloc byte[Runtime], 16);")]
     [InlineData("System.Span<byte> key = stackalloc byte[16]; key = stackalloc byte[32]; var g = new AesGcm(key, 16);")]
@@ -100,6 +112,17 @@ public class AesKeySizeAnalyzerTests
             """,
             Net100,
             reported ? [Hidden(DiagnosticIds.PQC013, Below256).WithLocation(0)] : []);
+
+    [Fact]
+    public Task RijndaelSetKeyBelow256_Reports() =>
+        VerifyAsync<AesKeySizeAnalyzer>(
+            """
+            #pragma warning disable SYSLIB0022
+            using System.Security.Cryptography;
+            class C { void M() { var a = new RijndaelManaged(); a.SetKey({|#0:new byte[16]|}); } }
+            """,
+            Net100,
+            Hidden(DiagnosticIds.PQC013, Below256).WithLocation(0));
 
     // Binds with a compiler error; following the initializer must stop instead of overflowing the stack.
     [Theory]
