@@ -33,6 +33,10 @@ internal static class OperationMethods
         _ => ImmutableArray<IArgumentOperation>.Empty,
     };
 
+    /// <summary>Whether the bound overload declares <paramref name="name"/>; an overload without it leaves the value to the library.</summary>
+    internal static bool HasParameter(IOperation operation, string? name) =>
+        TargetOf(operation) is IMethodSymbol method && method.Parameters.Any(parameter => parameter.Name == name);
+
     /// <summary>The argument bound to <paramref name="parameter"/>, whatever its position in source.</summary>
     internal static IArgumentOperation? ArgumentNamed(IOperation operation, string parameter) =>
         ArgumentsOf(operation).FirstOrDefault(argument => argument.Parameter?.Name == parameter);

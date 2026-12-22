@@ -21,6 +21,7 @@ internal static class AlgorithmConstantUses
     {
         start.RegisterOperationAction(operation => AnalyzeConstant(operation, map, rule), OperationKind.FieldReference);
         start.RegisterOperationAction(operation => AnalyzeSelector(operation, map, rule), OperationKind.ObjectCreation, OperationKind.SimpleAssignment);
+        DefaultAlgorithmUses.Register(start, map, rule);
     }
 
     private static void AnalyzeConstant(OperationAnalysisContext context, AlgorithmApiMap map, DiagnosticDescriptor rule)

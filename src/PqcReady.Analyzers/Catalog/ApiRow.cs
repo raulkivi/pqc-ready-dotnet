@@ -60,6 +60,11 @@ internal enum ApiRole
     /// <summary>Selects an algorithm by a name or URI that <see cref="ApiRow.Names"/> resolves: the <see cref="ApiRow.Parameter"/> argument or the assigned value.</summary>
     AlgorithmSelector,
 
+    /// <summary>
+    /// Uses the algorithms in <see cref="ApiRow.Uses"/> when the bound constructor has no <see cref="ApiRow.Parameter"/> to name others.
+    /// </summary>
+    DefaultAlgorithm,
+
     /// <summary>Returns a new byte array as long as its <see cref="ApiRow.Parameter"/> argument.</summary>
     SizedBytes,
 

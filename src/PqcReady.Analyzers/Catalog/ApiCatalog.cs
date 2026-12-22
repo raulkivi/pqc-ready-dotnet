@@ -255,6 +255,16 @@ internal static class ApiCatalog
         Selector(MsTokens + "X509EncryptingCredentials", "keyWrapAlgorithm", JoseAlgorithmTable.Instance),
         Selector(MsTokens + "X509EncryptingCredentials", "dataEncryptionAlgorithm", JoseAlgorithmTable.Instance),
 
+        // Credentials created without an algorithm name. Windows Identity Foundation takes the Default* constants of its SecurityAlgorithms.
+        // Its default digest is SHA-256 too, which the signature already states. EncryptedKeyEncryptingCredentials encrypts data with
+        // AES-256, which gives no finding; its overloads with an encryptionAlgorithm get the key wrap from the caller.
+        Default(WifTokens + "X509SigningCredentials", "signatureAlgorithm", XmlAlgorithmTable.Instance, "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"),
+        Default(WifTokens + "X509EncryptingCredentials", "keyWrappingAlgorithm", XmlAlgorithmTable.Instance, "http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p"),
+        Default(WifTokens + "EncryptedKeyEncryptingCredentials", "encryptionAlgorithm", XmlAlgorithmTable.Instance, "http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p"),
+        Default(MsTokens + "X509SigningCredentials", "algorithm", JoseAlgorithmTable.Instance, "RS256"),
+        Default(MsTokens + "X509EncryptingCredentials", "keyWrapAlgorithm", JoseAlgorithmTable.Instance, "RSA-OAEP"),
+        Default(MsTokens + "X509EncryptingCredentials", "dataEncryptionAlgorithm", JoseAlgorithmTable.Instance, "A128CBC-HS256"),
+
         // Certificates (PQC002). Derived key types (RSACng) match through their base type.
         new(Bcl + "X509Certificates.CertificateRequest", ApiAccess.Constructor, null, ApiRole.CertificateRequest),
         new(Bcl + "RSA", ApiAccess.Type, null, ApiRole.CertificateKey, "RSA"),
@@ -333,6 +343,9 @@ internal static class ApiCatalog
 
     private static ApiRow Selector(string type, string parameter, IAlgorithmNameTable names) =>
         new(type, ApiAccess.Constructor, null, ApiRole.AlgorithmSelector, parameter: parameter, names: names);
+
+    private static ApiRow Default(string type, string parameter, IAlgorithmNameTable names, string name) =>
+        new(type, ApiAccess.Constructor, null, ApiRole.DefaultAlgorithm, parameter: parameter, uses: names.Find(name).ToArray());
 
     private static ApiRow Constructor(string type, string algorithm, int? defaultBits = null) =>
         new(type, ApiAccess.Constructor, null, ApiRole.KeyFactory, algorithm, defaultKeySizeBits: defaultBits);
