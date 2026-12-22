@@ -81,7 +81,7 @@ public class AlgorithmApiMapTests
         Assert.Empty(missing);
 
         Compilation CompilationFor(string name) =>
-            name.StartsWith("System.Web.", StringComparison.Ordinal) ? frameworkOnly
+            name.StartsWith("System.Web.", StringComparison.Ordinal) || name.EndsWith(".MACTripleDES", StringComparison.Ordinal) ? frameworkOnly
             : name.StartsWith("System.", StringComparison.Ordinal) ? bcl
             : name.EndsWith(".AesFastEngine", StringComparison.Ordinal) ? bouncyCastle1
             : packages;

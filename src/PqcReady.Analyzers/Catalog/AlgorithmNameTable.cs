@@ -25,7 +25,7 @@ internal sealed class AlgorithmNameTable : IAlgorithmNameTable
         Add(new AlgorithmUse("ECDH"), "ECDH", "ECDiffieHellman", "ECDiffieHellmanCng", Bcl + "ECDiffieHellmanCng");
 
         Add(new AlgorithmUse("DES"), "DES", Bcl + "DES");
-        Add(new AlgorithmUse("3DES"), "3DES", "TripleDES", "Triple DES", Bcl + "TripleDES");
+        Add(new AlgorithmUse("3DES"), "3DES", "TripleDES", "Triple DES", Bcl + "TripleDES", "MACTripleDES", Bcl + "MACTripleDES");
 
         // HashAlgorithm maps to SHA1 by default.
         Add(Hash("SHA-1", 160), "SHA", "SHA1", Bcl + "SHA1", Bcl + "HashAlgorithm", "1.3.14.3.2.26");
@@ -33,6 +33,13 @@ internal sealed class AlgorithmNameTable : IAlgorithmNameTable
         Add(Hash("SHA-2", 256), "SHA256", "SHA-256", Bcl + "SHA256", "2.16.840.1.101.3.4.2.1");
         Add(Hash("SHA-2", 384), "SHA384", "SHA-384", Bcl + "SHA384", "2.16.840.1.101.3.4.2.2");
         Add(Hash("SHA-2", 512), "SHA512", "SHA-512", Bcl + "SHA512", "2.16.840.1.101.3.4.2.3");
+
+        // HMAC and KeyedHashAlgorithm map to HMACSHA1 by default.
+        Add(Hash("SHA-1", 160), "HMACSHA1", Bcl + "HMACSHA1", Bcl + "HMAC", Bcl + "KeyedHashAlgorithm");
+        Add(Hash("MD5", 128), "HMACMD5", Bcl + "HMACMD5");
+        Add(Hash("SHA-2", 256), "HMACSHA256", Bcl + "HMACSHA256");
+        Add(Hash("SHA-2", 384), "HMACSHA384", Bcl + "HMACSHA384");
+        Add(Hash("SHA-2", 512), "HMACSHA512", Bcl + "HMACSHA512");
     }
 
     private AlgorithmNameTable()

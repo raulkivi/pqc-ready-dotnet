@@ -85,6 +85,7 @@ The file scan also reads `web.config`, `app.config`, `*.exe.config` and `*.dll.c
 |---|---|
 | `<machineKey validation="...">` | `SHA1`, `MD5` and `HMACSHA256` give PQC011; `HMACSHA384` and `HMACSHA512` give nothing. `3DES` gives PQC014. |
 | `<machineKey>` without `validation`, or `<authentication mode="Forms">` without a `<machineKey>` | The ASP.NET default gives PQC011: SHA-256 when `<compilation>` or `<httpRuntime>` has a `targetFramework`, SHA-1 otherwise. |
+| `<membership hashAlgorithmType="...">`, `<credentials passwordFormat="...">` | `SHA1`, `MD5` and `SHA256`, and their `HMAC` names, give PQC011. `<credentials>` with users and no `passwordFormat` gives SHA-1. |
 | `<machineKey decryption="...">` | `DES` and `3DES` give PQC014. |
 | WCF `<message algorithmSuite="...">` under `<security>` | An RSA key-transport use (PQC001), a SHA-1 or SHA-256 digest (PQC011) and, for `Basic128`, `Basic192` and `Basic256` suites, an AES use (PQC013 below 256 bits), or a Triple DES use (PQC014) for `TripleDes` suites. |
 | `<AppContextSwitchOverrides>` under `<runtime>` | `DontEnableSchUseStrongCrypto=true` or `DontEnableSystemDefaultTlsVersions=true` gives TLS 1.0 (PQC004). |

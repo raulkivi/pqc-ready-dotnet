@@ -13,6 +13,7 @@ public static class ConfigFileScanner
     [
         new MachineKeyConstruct(),
         new MachineKeyDefaultConstruct(),
+        new PasswordHashConstruct(),
         new WcfAlgorithmSuiteConstruct(),
         new AppContextSwitchConstruct(),
         new HttpRuntimeConstruct(),
