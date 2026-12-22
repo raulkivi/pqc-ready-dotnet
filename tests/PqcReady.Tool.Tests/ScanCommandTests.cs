@@ -285,6 +285,34 @@ public sealed class ScanCommandTests : IDisposable
     }
 
     [Fact]
+    public void Baseline_options_become_full_paths()
+    {
+        var file = CatalogFile("known.json", "{\"version\":1,\"findings\":[]}");
+
+        Assert.Equal(file, Bound(project, "--baseline", file).Baseline);
+        Assert.Equal(Path.GetFullPath("new.json"), Bound(project, "--write-baseline", "new.json").WriteBaseline);
+        Assert.Null(Bound(project).Baseline);
+        Assert.Null(Bound(project).WriteBaseline);
+    }
+
+    [Fact]
+    public void A_missing_or_wrong_baseline_is_an_error_that_names_the_file()
+    {
+        var wrong = CatalogFile("wrong.json", "{}");
+
+        Assert.Contains(wrong, Assert.Single(Parse(project, "--baseline", wrong).Result.Errors).Message, StringComparison.Ordinal);
+        Assert.Contains("Baseline not found", Assert.Single(Parse(project, "--baseline", temp.File("none.json")).Result.Errors).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Reading_and_writing_a_baseline_in_one_scan_is_an_error()
+    {
+        var file = CatalogFile("known.json", "{\"version\":1,\"findings\":[]}");
+
+        Assert.Contains("--write-baseline", Assert.Single(Parse(project, "--baseline", file, "--write-baseline", file).Result.Errors).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Catalogs_are_repeatable_in_both_scan_modes()
     {
         var first = CatalogFile("a/pqc-ready.catalog.xml", "<pqcReadyCatalog version=\"1\" />");

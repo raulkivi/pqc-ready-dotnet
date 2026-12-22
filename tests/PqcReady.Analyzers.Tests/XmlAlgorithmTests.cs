@@ -99,8 +99,8 @@ public class XmlAlgorithmTests
             .Select(field => field.Name)
             .ToHashSet();
 
-        // Transforms, namespaces and element types are not algorithms; AES-256, SHA-384 and SHA-512 are approved.
-        string[] expected = ["Transform", "Namespace", "XmlEncElement", "XmlEncEncryptedKeyUrl", "Canonicalization", "AES256", "XmlDsigSHA384Url", "XmlDsigSHA512Url", "XmlEncSHA512Url"];
+        // Transforms, namespaces and element types are not algorithms.
+        string[] expected = ["Transform", "Namespace", "XmlEncElement", "XmlEncEncryptedKeyUrl", "Canonicalization"];
         unknown.RemoveWhere(name => expected.Any(part => name.Contains(part, StringComparison.Ordinal)));
         Assert.Empty(unknown);
     }

@@ -13,6 +13,7 @@ public static class ClassificationNames
         Classification.NotCnsa2,
         Classification.PqcBelowCnsa2,
         Classification.PqcInventory,
+        Classification.CnsaApproved,
         Classification.Unknown,
     ];
 
@@ -25,6 +26,7 @@ public static class ClassificationNames
         Classification.NotCnsa2 => "not-cnsa2",
         Classification.PqcBelowCnsa2 => "pqc-below-cnsa2",
         Classification.PqcInventory => "pqc-inventory",
+        Classification.CnsaApproved => "cnsa-approved",
         Classification.Unknown => "unknown",
         _ => classification.ToString(),
     };
@@ -37,6 +39,7 @@ public static class ClassificationNames
         Classification.NotCnsa2 => "Not CNSA 2.0",
         Classification.PqcBelowCnsa2 => "Post-quantum, below the CNSA 2.0 parameter set",
         Classification.PqcInventory => "Post-quantum inventory",
+        Classification.CnsaApproved => "CNSA-approved inventory",
         Classification.Unknown => "Unclassified (no structured properties)",
         _ => classification.ToString(),
     };

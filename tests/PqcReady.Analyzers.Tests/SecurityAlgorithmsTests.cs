@@ -125,12 +125,11 @@ public class SecurityAlgorithmsTests
             At(DiagnosticIds.PQC011),
             new DiagnosticResult(DiagnosticIds.PQC011, DiagnosticSeverity.Hidden).WithLocation(1));
 
-    // Every constant of both classes is in a table or named here as approved, unclassified or not an algorithm.
+    // Every constant of both classes is in a table or named here as unclassified or not an algorithm.
     [Fact]
     public async Task EveryConstant_IsKnown()
     {
-        string[] expected = ["Aes256", "Sha384", "Sha512", "HmacSha384", "HmacSha512", "Sha384Digest", "Sha512Digest", "HmacSha384Signature", "HmacSha512Signature",
-            "Aes256Encryption", "Aes256KeyWrap", "Aes256KW", "Aes256CbcHmacSha512", "Aes256Gcm", "Ripemd160Digest", "None", "ExclusiveC14n", "ExclusiveC14nWithComments",
+        string[] expected = ["Ripemd160Digest", "None", "ExclusiveC14n", "ExclusiveC14nWithComments",
             "EnvelopedSignature", "StrTransform", "Psha1KeyDerivation", "Psha1KeyDerivationDec2005", "TlsSspiKeyWrap", "WindowsSspiKeyWrap"];
 
         var unknown = await UnknownConstants("System.IdentityModel.Tokens.SecurityAlgorithms", Net48IdentityModel);

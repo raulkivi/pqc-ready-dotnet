@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis.Diagnostics;
 using PqcReady.Tool.Analysis;
+using PqcReady.Tool.Baselines;
 using PqcReady.Tool.Cbom;
 using PqcReady.Tool.Files;
 using PqcReady.Tool.Model;
@@ -69,15 +70,21 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             files.Keys,
             loadFailures,
             code.Coverage);
-        var findings = all.Findings
-            .Where(f => options.IncludeHidden || (f.Severity != FindingSeverity.Hidden && !f.IsSuppressed))
-            .ToList();
+        // The baseline is compared before the filter, because it is written from all findings whatever --include-hidden says.
+        var comparison = options.Baseline is { } known ? BaselineFile.Parse(File.ReadAllText(known)).Compare(all.Findings) : null;
+        var findings = (comparison?.Remaining ?? all.Findings).Where(IsVisible).ToList();
+        var baseline = comparison is null ? null : new BaselineSummary(all.Findings.Count(IsVisible) - findings.Count, comparison.Resolved);
+        var incomplete = ExitCodes.IsIncomplete(code.LoadFailures.Count > 0, code.Coverage, options.FailOnPartial);
         var result = all with { Findings = findings };
 
         Directory.CreateDirectory(options.OutputDirectory);
         var written = WriteOutputs(all, result.Findings, AnalyzerDiscovery.RuleTitles(analyzers), options);
+        if (options.WriteBaseline is { } target && !incomplete)
+        {
+            written.Add(WriteBaseline(target, all.Findings));
+        }
 
-        ConsoleSummary.Write(result, output);
+        ConsoleSummary.Write(result, output, baseline);
         output.WriteLine();
         foreach (var path in written)
         {
@@ -113,8 +120,27 @@ public sealed class ScanRunner(TextWriter output, TextWriter error, TimeProvider
             error.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Skipped {skipped.Count} linked {(skipped.Count == 1 ? "entry" : "entries")}."));
         }
 
+        if (options.WriteBaseline is not null)
+        {
+            if (incomplete)
+            {
+                error.WriteLine("error: baseline not written: the scan is incomplete");
+            }
+
+            return incomplete ? ExitCodes.IncompleteScan : ExitCodes.Success;
+        }
+
         // A finding suppressed in source is shown on request but is a decision the team already took, so it never fails the scan.
-        return ExitCodes.For(findings.Where(f => !f.IsSuppressed).Select(f => f.Classification), options.FailOn, ExitCodes.IsIncomplete(code.LoadFailures.Count > 0, code.Coverage, options.FailOnPartial));
+        return ExitCodes.For(findings.Where(f => !f.IsSuppressed).Select(f => f.Classification), options.FailOn, incomplete);
+
+        bool IsVisible(LocatedFinding f) => options.IncludeHidden || (f.Severity != FindingSeverity.Hidden && !f.IsSuppressed);
+    }
+
+    private static string WriteBaseline(string path, IReadOnlyList<LocatedFinding> findings)
+    {
+        var directory = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(directory);
+        return OutputFile.Write(directory, Path.GetFileName(path), BaselineFile.Serialize(Baseline.From(findings)));
     }
 
     private static FileScanResult Merge(FileScanResult files, FileScanResult signatures) =>

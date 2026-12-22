@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.CommandLine.Parsing;
 using PqcReady.Core;
 using PqcReady.Tool.Analysis;
+using PqcReady.Tool.Baselines;
 using PqcReady.Tool.Model;
 
 namespace PqcReady.Tool.Commands;
@@ -100,6 +101,16 @@ public sealed class ScanCommand
         Description = $"A user catalog that names the crypto wrappers of your own libraries. The file name is {UserCatalog.FileName} or ends with .{UserCatalog.FileName}. Repeatable.",
     };
 
+    private readonly Option<string?> baseline = new("--baseline")
+    {
+        Description = "Leave the findings recorded in this file out of the console, SARIF and the exit code, so only new ones fail; the CBOM and Markdown keep them.",
+    };
+
+    private readonly Option<string?> writeBaseline = new("--write-baseline")
+    {
+        Description = "Record the current findings in this file for --baseline, and exit with 0 unless the scan is incomplete.",
+    };
+
     public ScanCommand(Func<ScanOptions, CancellationToken, Task<int>> handler)
     {
         filesRoot.AcceptExistingOnly();
@@ -109,6 +120,7 @@ public sealed class ScanCommand
         reference.Validators.Add(ValidateReferences);
         signatures.Validators.Add(ValidateSignaturesPath);
         catalog.Validators.Add(ValidateCatalogs);
+        baseline.Validators.Add(ValidateBaseline);
 
         Command = new Command("scan", "Scan a solution or project, and the certificate and key files in its directory (see --files-root). "
             + "With --from-sources, scan a directory of .NET Framework sources instead.\n\n"
@@ -119,7 +131,7 @@ public sealed class ScanCommand
             + "  3  usage error\n"
             + "  4  internal error")
         {
-            target, output, filesRoot, cbomVersion, sarif, failOn, includeHidden, failOnPartial, verbose, fromSources, framework, reference, signatures, catalog,
+            target, output, filesRoot, cbomVersion, sarif, failOn, includeHidden, failOnPartial, verbose, fromSources, framework, reference, signatures, catalog, baseline, writeBaseline,
         };
         Command.Validators.Add(ValidateTarget);
         Command.SetAction((parseResult, cancellationToken) => handler(Bind(parseResult), cancellationToken));
@@ -145,7 +157,11 @@ public sealed class ScanCommand
                     [.. (parseResult.GetValue(reference) ?? []).Select(Path.GetFullPath)])
                 : null,
             BindSignatures(parseResult),
-            parseResult.GetValue(catalog) is { Length: > 0 } catalogs ? [.. catalogs.Select(Path.GetFullPath)] : null);
+            parseResult.GetValue(catalog) is { Length: > 0 } catalogs ? [.. catalogs.Select(Path.GetFullPath)] : null,
+            FullPath(parseResult.GetValue(baseline)),
+            FullPath(parseResult.GetValue(writeBaseline)));
+
+    private static string? FullPath(string? path) => path is null ? null : Path.GetFullPath(path);
 
     private SignatureOptions? BindSignatures(ParseResult parseResult) =>
         parseResult.GetResult(signatures) is null
@@ -160,6 +176,11 @@ public sealed class ScanCommand
         if (result.GetValue(target) is not { Length: > 0 } path)
         {
             return;
+        }
+
+        if (result.GetResult(baseline) is not null && result.GetResult(writeBaseline) is not null)
+        {
+            result.AddError("Use --baseline or --write-baseline, not both.");
         }
 
         var full = Path.GetFullPath(path);
@@ -221,6 +242,30 @@ public sealed class ScanCommand
                     result.AddError(UserCatalogFiles.Message(path, error));
                 }
             }
+        }
+    }
+
+    // A wrong baseline stops the scan here, before a long analysis.
+    private static void ValidateBaseline(OptionResult result)
+    {
+        if (FullPath(result.GetValueOrDefault<string?>()) is not { } path)
+        {
+            return;
+        }
+
+        if (!File.Exists(path))
+        {
+            result.AddError($"Baseline not found: {path}");
+            return;
+        }
+
+        try
+        {
+            BaselineFile.Parse(File.ReadAllText(path));
+        }
+        catch (FormatException exception)
+        {
+            result.AddError($"{path}: {exception.Message}");
         }
     }
 

@@ -1,4 +1,4 @@
-# Strict CNSA 2.0 profile: every rule except the PQC020 inventory warns.
+# Strict CNSA 2.0 profile: every rule except the PQC020 and PQC022 inventories warns.
 # Package-shipped levels sit below the consumer's (100) so a consumer's own config wins.
 is_global = true
 global_level = 50
@@ -16,4 +16,5 @@ dotnet_diagnostic.PQC013.severity = warning
 dotnet_diagnostic.PQC014.severity = warning
 dotnet_diagnostic.PQC020.severity = silent
 dotnet_diagnostic.PQC021.severity = warning
+dotnet_diagnostic.PQC022.severity = silent
 dotnet_diagnostic.PQC900.severity = warning

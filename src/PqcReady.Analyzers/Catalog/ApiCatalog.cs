@@ -230,7 +230,7 @@ internal static class ApiCatalog
         // Hashes the password itself, so the format is a direct hash use.
         new("System.Web.Security.FormsAuthentication", ApiAccess.StaticMethod, "HashPasswordForStoringInConfigFile", ApiRole.HashNameParameter, parameter: "passwordFormat"),
 
-        // XML Signature and XML Encryption select algorithms by URI (PQC001, PQC011, PQC013 and PQC014).
+        // XML Signature and XML Encryption select algorithms by URI (PQC001, PQC011, PQC013, PQC014 and PQC022).
         new(Bcl + "Xml.EncryptedXml", ApiAccess.Field, null, ApiRole.AlgorithmConstant, names: XmlAlgorithmTable.Instance),
         new(Bcl + "Xml.SignedXml", ApiAccess.Field, null, ApiRole.AlgorithmConstant, names: XmlAlgorithmTable.Instance),
         new(Bcl + "Xml.EncryptionMethod", ApiAccess.Constructor, null, ApiRole.AlgorithmSelector, parameter: "algorithm", names: XmlAlgorithmTable.Instance),
@@ -259,15 +259,16 @@ internal static class ApiCatalog
 
         // Credentials created without an algorithm name. Windows Identity Foundation takes the Default* constants of its SecurityAlgorithms.
         // Its default digest is SHA-256 too, which the signature already states. EncryptedKeyEncryptingCredentials encrypts data with
-        // AES-256, which gives no finding; its overloads with an encryptionAlgorithm get the key wrap from the caller.
+        // AES-256; its overloads with an encryptionAlgorithm get the key wrap from the caller.
         Default(WifTokens + "X509SigningCredentials", "signatureAlgorithm", XmlAlgorithmTable.Instance, "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"),
         Default(WifTokens + "X509EncryptingCredentials", "keyWrappingAlgorithm", XmlAlgorithmTable.Instance, "http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p"),
         Default(WifTokens + "EncryptedKeyEncryptingCredentials", "encryptionAlgorithm", XmlAlgorithmTable.Instance, "http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p"),
+        Default(WifTokens + "EncryptedKeyEncryptingCredentials", "encryptionAlgorithm", XmlAlgorithmTable.Instance, "http://www.w3.org/2001/04/xmlenc#aes256-cbc"),
         Default(MsTokens + "X509SigningCredentials", "algorithm", JoseAlgorithmTable.Instance, "RS256"),
         Default(MsTokens + "X509EncryptingCredentials", "keyWrapAlgorithm", JoseAlgorithmTable.Instance, "RSA-OAEP"),
         Default(MsTokens + "X509EncryptingCredentials", "dataEncryptionAlgorithm", JoseAlgorithmTable.Instance, "A128CBC-HS256"),
 
-        // WCF algorithm suites: each property fixes a key transport, a digest and a cipher (PQC001, PQC011, PQC013 and PQC014).
+        // WCF algorithm suites: each property fixes a key transport, a digest and a cipher (PQC001, PQC011, PQC013, PQC014 and PQC022).
         new("System.ServiceModel.Security.SecurityAlgorithmSuite", ApiAccess.StaticProperty, null, ApiRole.AlgorithmSuite, names: WcfAlgorithmSuiteTable.Instance),
 
         // Certificates (PQC002). Derived key types (RSACng) match through their base type.

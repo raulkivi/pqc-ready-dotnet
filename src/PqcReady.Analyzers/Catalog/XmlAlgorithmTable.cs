@@ -4,8 +4,7 @@ namespace PqcReady.Analyzers.Catalog;
 
 /// <summary>
 /// The algorithms behind the URIs that XML Signature and XML Encryption use. Sources: W3C "XML Encryption Syntax and Processing"
-/// 1.1, W3C "XML Signature Syntax and Processing" 1.1 and RFC 6931. AES-256 and hashes of 384 bits and more are listed only as part
-/// of a signature, because alone they give no finding. Matching is exact: a URI is case-sensitive.
+/// 1.1, W3C "XML Signature Syntax and Processing" 1.1 and RFC 6931. Matching is exact: a URI is case-sensitive.
 /// </summary>
 internal sealed class XmlAlgorithmTable : IAlgorithmNameTable
 {
@@ -26,6 +25,7 @@ internal sealed class XmlAlgorithmTable : IAlgorithmNameTable
     private static readonly AlgorithmUse Ecdsa = new("ECDSA");
     private static readonly AlgorithmUse Aes128 = new("AES", KeySizeBits: 128);
     private static readonly AlgorithmUse Aes192 = new("AES", KeySizeBits: 192);
+    private static readonly AlgorithmUse Aes256 = new("AES", KeySizeBits: 256);
     private static readonly AlgorithmUse TripleDes = new("3DES");
 
     // The catalog's "RSA" row is the PKCS#1 one; "RSA-KeyTransport" is RSAES-OAEP.
@@ -38,10 +38,13 @@ internal sealed class XmlAlgorithmTable : IAlgorithmNameTable
         [Enc + "kw-tripledes"] = new[] { TripleDes },
         [Enc + "aes128-cbc"] = new[] { Aes128 },
         [Enc + "aes192-cbc"] = new[] { Aes192 },
+        [Enc + "aes256-cbc"] = new[] { Aes256 },
         [Enc + "kw-aes128"] = new[] { Aes128 },
         [Enc + "kw-aes192"] = new[] { Aes192 },
+        [Enc + "kw-aes256"] = new[] { Aes256 },
         [Enc11 + "aes128-gcm"] = new[] { Aes128 },
         [Enc11 + "aes192-gcm"] = new[] { Aes192 },
+        [Enc11 + "aes256-gcm"] = new[] { Aes256 },
         [Enc + "rsa-1_5"] = new[] { Rsa },
         [Enc + "rsa-oaep-mgf1p"] = new[] { RsaOaep },
 
@@ -49,11 +52,15 @@ internal sealed class XmlAlgorithmTable : IAlgorithmNameTable
         [Enc + "rsa-oaep"] = new[] { RsaOaep },
         [Enc11 + "rsa-oaep"] = new[] { RsaOaep },
         [Enc + "sha256"] = new[] { Sha256 },
+        [DsigMore + "sha384"] = new[] { Sha384 },
+        [Enc + "sha512"] = new[] { Sha512 },
         [Dsig + "sha1"] = new[] { Sha1 },
         [DsigMore + "md5"] = new[] { Md5 },
         [Dsig + "hmac-sha1"] = new[] { Sha1 },
         [DsigMore + "hmac-md5"] = new[] { Md5 },
         [DsigMore + "hmac-sha256"] = new[] { Sha256 },
+        [DsigMore + "hmac-sha384"] = new[] { Sha384 },
+        [DsigMore + "hmac-sha512"] = new[] { Sha512 },
         [Dsig + "dsa-sha1"] = new[] { new AlgorithmUse("DSA"), Sha1 },
         [Dsig + "rsa-sha1"] = new[] { Rsa, Sha1 },
         [DsigMore + "rsa-md5"] = new[] { Rsa, Md5 },

@@ -71,9 +71,11 @@ Wrote scan/pqc-ready.md
 | `--signatures [<path>]` | off | Read Authenticode and NuGet package signatures: the file at `<path>`, every `.dll`, `.exe` and `.nupkg` under a directory, or without a path the own assembly and packages under `bin/` of each project under the files root. See [Signatures](#signatures). |
 | `--cbom-version <1.6\|1.7>` | `1.7` | CycloneDX version; `1.6` drops the 1.7-only fields. |
 | `--catalog <file>` | none | A user catalog that names the crypto wrappers of your own libraries; repeatable. See [Your own wrappers](#your-own-wrappers). |
+| `--write-baseline <file>` | none | Record the current findings in this file, then exit 0 unless the scan is incomplete. See [Baseline](#baseline). |
+| `--baseline <file>` | none | Leave the recorded findings out of the console, SARIF and the exit code, so only new ones fail. |
 | `--sarif` | off | Also write `pqc-ready.sarif` (SARIF 2.1.0). |
 | `--fail-on <class>` | `quantum-vulnerable` | Exit 1 at or above `quantum-vulnerable`, `legacy-tls`, `not-cnsa1` or `not-cnsa2`; `none` never fails. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. |
-| `--include-hidden` | off | Also show hidden-severity findings (PQC011, PQC013, PQC014 and PQC020 by default) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding. |
+| `--include-hidden` | off | Also show hidden-severity findings (PQC011, PQC013, PQC014, PQC020 and PQC022 by default) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding. |
 | `--fail-on-partial` | off | Exit 2 when coverage is partial: a project failed to load or was skipped, or references did not resolve. |
 | `--verbose` | off | Print the stack trace of an internal error. |
 | `--from-sources` | off | Treat `<path>` as a directory and compile its `*.cs` and `*.vb` files without MSBuild; see [.NET Framework](#net-framework). |
@@ -84,11 +86,11 @@ The file scan also reads `web.config`, `app.config`, `*.exe.config` and `*.dll.c
 
 | Construct | Finding |
 |---|---|
-| `<machineKey validation="...">` | `SHA1`, `MD5` and `HMACSHA256` give PQC011; `HMACSHA384` and `HMACSHA512` give nothing. `3DES` gives PQC014. |
+| `<machineKey validation="...">` | `SHA1`, `MD5` and `HMACSHA256` give PQC011; `HMACSHA384` and `HMACSHA512` are listed as PQC022. `3DES` gives PQC014. |
 | `<machineKey>` without `validation`, or `<authentication mode="Forms">` without a `<machineKey>` | The ASP.NET default gives PQC011: SHA-256 when `<compilation>` or `<httpRuntime>` has a `targetFramework`, SHA-1 otherwise. |
 | `<membership hashAlgorithmType="...">`, `<credentials passwordFormat="...">` | `SHA1`, `MD5` and `SHA256`, and their `HMAC` names, give PQC011. `<credentials>` with users and no `passwordFormat` gives SHA-1. |
 | `<machineKey decryption="...">` | `DES` and `3DES` give PQC014. |
-| WCF `<message algorithmSuite="...">` under `<security>` | An RSA key-transport use (PQC001), a SHA-1 or SHA-256 digest (PQC011) and, for `Basic128`, `Basic192` and `Basic256` suites, an AES use (PQC013 below 256 bits), or a Triple DES use (PQC014) for `TripleDes` suites. |
+| WCF `<message algorithmSuite="...">` under `<security>` | An RSA key-transport use (PQC001), a SHA-1 or SHA-256 digest (PQC011) and, for `Basic128`, `Basic192` and `Basic256` suites, an AES use (PQC013 below 256 bits, PQC022 at 256), or a Triple DES use (PQC014) for `TripleDes` suites. |
 | `<AppContextSwitchOverrides>` under `<runtime>` | `DontEnableSchUseStrongCrypto=true` or `DontEnableSystemDefaultTlsVersions=true` gives TLS 1.0 (PQC004). |
 | `<httpRuntime targetFramework="4.x">` | Below 4.7 gives TLS 1.0 (PQC004). |
 
@@ -112,6 +114,24 @@ A project that fails to load, is skipped or compiles with unresolved references 
 - The CBOM has `metadata.properties` entries `pqc-ready:coverage:projectsAnalyzed`, `pqc-ready:coverage:projectsFailed`, `pqc-ready:coverage:projectsSkipped`, `pqc-ready:coverage:sourceFiles`, `pqc-ready:coverage:unresolvedReferences` and `pqc-ready:coverage:partial` (`true` or `false`).
 
 Paths outside the repository root appear as `<external>/<file name>` in every output. The repository root is the nearest directory above the scanned one that holds a `.git` directory or file; without one, paths are relative to the scanned directory and stderr gets a `warning:` line. A source file the scan cannot read is left out of a `--from-sources` scan with the warning `<path>: unreadable source file, skipped`; coverage does not count that as partial. The file and source scans do not follow symbolic links or junctions. When they skip any, stderr gets one line, `Skipped N linked entries.` (`1 linked entry` for exactly one); a link seen by both scans counts once. A cloud placeholder (OneDrive and similar) is not a link and is scanned like a regular file.
+
+### Baseline
+
+An existing application can start with hundreds of findings. Record them once, commit the file, and let the build fail only on what is added:
+
+```sh
+pqc-ready scan MySolution.sln --write-baseline pqc-ready.baseline.json
+pqc-ready scan MySolution.sln --baseline pqc-ready.baseline.json
+```
+
+- The file counts findings by rule, algorithm and file. It has no line numbers, so an edit above a finding does not make it new.
+- When a file has more of a finding than recorded, all of that finding's places in the file are shown, because the count does not tell which one is new. Replacing one use with another of the same rule and algorithm in the same file is not noticed.
+- A renamed or moved file counts as new.
+- The CBOM and the Markdown report still list every finding.
+- Hidden-severity findings are recorded too. Inventory entries (PQC020, PQC022) and findings suppressed in source are not.
+- The console prints how many known findings are not shown and, when coverage is complete, how many are no longer found. Write the file again to drop those.
+- An incomplete scan does not write the file and exits 2.
+- Paths are relative to the git root. Use the same scan target, `--files-root`, `--signatures` and `--catalog` for both commands.
 
 ### Signatures
 
@@ -184,6 +204,7 @@ The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-
 | [PQC014](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC014.md) | DES, Triple DES and RC2 are not in CNSA 1.0 or 2.0 | not CNSA 1.0 | hidden | warning |
 | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
 | [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | info | warning |
+| [PQC022](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC022.md) | CNSA-approved algorithm present | CNSA-approved inventory | hidden | hidden |
 | [PQC900](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC900.md) | User catalog entry cannot be used | none (configuration) | warning | warning |
 
 Each rule page gives the classification, why it matters and the fix.
@@ -303,7 +324,9 @@ pqc-ready scan src/LegacyApp --from-sources --framework net472 --reference packa
 
 ## How it compares
 
-[`dotnet-cbom`](https://github.com/systemslibrarian/PostQuantum.CryptographicBillOfMaterials) 1.2.0 is the other .NET tool. It mixes classical weaknesses with quantum risk into a 0-100 score, cites NIST IR 8547 as a draft, and emits CycloneDX 1.6 without `algorithmFamily` or curve fields. On `samples/Legacy` it did not report legacy TLS, RSA below 3072, hashes below SHA-384, the P-256 curve or the ML-KEM-512 parameter set; details in [docs/dotnet-cbom-comparison.md](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/dotnet-cbom-comparison.md).
+[`dotnet-cbom`](https://github.com/systemslibrarian/PostQuantum.CryptographicBillOfMaterials) 1.2.0 is the closest alternative built only for .NET. It mixes classical weaknesses with quantum risk into a 0-100 score, cites NIST IR 8547 as a draft, and emits CycloneDX 1.6 without `algorithmFamily` or curve fields. On `samples/Legacy` it did not report legacy TLS, RSA below 3072, hashes below SHA-384, the P-256 curve or the ML-KEM-512 parameter set; details in [docs/dotnet-cbom-comparison.md](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/dotnet-cbom-comparison.md).
+
+Two multi-language products also read C#. Neither was tested against this tool. The [`sonar-cryptography`](https://github.com/cbomkit/sonar-cryptography) plugin (CBOMkit) needs a SonarQube server and publishes its coverage of `System.Security.Cryptography`. SonarQube 2026.6 has a CBOM and a post-quantum readiness view in beta for C# and VB.NET, as part of SonarQube Advanced Security ([release notes](https://docs.sonarsource.com/sonarqube-server/server-update-and-maintenance/release-notes)).
 
 ## Development
 

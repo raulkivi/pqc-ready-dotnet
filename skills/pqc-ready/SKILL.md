@@ -32,8 +32,9 @@ pqc-ready scan <path.sln|.slnx|.csproj|.vbproj> --output <dir> --sarif --include
 - `--fail-on none` never fails; use it when you only want the inventory. The default fails on `quantum-vulnerable`.
 - `--fail-on` also accepts `legacy-tls`, `not-cnsa1` and `not-cnsa2`.
 - `--catalog <file>` (repeatable) names the crypto wrappers of the user's own libraries, which the rules cannot see through: `<pqcReadyCatalog version="1"><api type="Acme.Keys" method="NewRsa" algorithm="RSA" keyBits="bits" /></pqcReadyCatalog>` in a file named `pqc-ready.catalog.xml`. Format: https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/custom-catalog.md.
+- `--write-baseline <file>` records the current findings; `--baseline <file>` then leaves them out of the console, SARIF and the exit code, so CI fails only on new ones. The CBOM and Markdown keep them. Entries count by rule, algorithm and file, not by line.
 - `--signatures [<path>]` (off by default) reads Authenticode and NuGet package signatures: the file or directory at `<path>`, or without a path each project's own assembly and `bin/` packages.
-- `--include-hidden` shows the hidden-severity findings (PQC011, PQC013, PQC014, PQC020) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding.
+- `--include-hidden` shows the hidden-severity findings (PQC011, PQC013, PQC014, PQC020, PQC022) and suppressed findings on the console and in SARIF. Hidden-severity findings count toward `--fail-on` only with `--include-hidden`; findings suppressed in source never count, and with `--include-hidden` they appear on the console and in SARIF marked as suppressed. The CBOM and Markdown always include every finding.
 - `--fail-on-partial` exits 2 when a project was skipped or references did not resolve; `pqc-ready.md` has a `## Coverage` section.
 - Paths outside the repository root appear as `<external>/<file name>`.
 
@@ -63,6 +64,7 @@ Classification ids:
 | `not-cnsa2` | Not CNSA 2.0. |
 | `pqc-below-cnsa2` | Post-quantum, below the CNSA 2.0 parameter set. |
 | `pqc-inventory` | Post-quantum algorithm present; an inventory entry, not a problem. |
+| `cnsa-approved` | AES-256, SHA-384 or SHA-512 present; an inventory entry, not a problem. |
 
 ## Look up the policy without a scan
 
@@ -112,6 +114,7 @@ Each rule page has the full finding, classification and limits.
 | PQC014 | DES, Triple DES or RC2, in code or in `web.config` (`machineKey`, WCF `algorithmSuite`). | `not-cnsa1` | `Aes.Create()` with `aes.KeySize = 256`; existing data must be decrypted and encrypted again. | [PQC014](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC014.md) |
 | PQC020 | Post-quantum algorithm present (`MLDsa`, `MLKem`, `SlhDsa`, `CompositeMLDsa`). | `pqc-inventory` | No fix; this is an inventory entry. The CBOM lists it regardless of severity. | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) |
 | PQC021 | ML-DSA or ML-KEM parameter set below the CNSA 2.0 set (`MLDsa44`, `MLDsa65`, `MLKem512`, `MLKem768`), and every SLH-DSA parameter set. | `pqc-below-cnsa2` or `not-cnsa2` | `MLKem.GenerateKey(MLKemAlgorithm.MLKem1024)` and `MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87)`. | [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) |
+| PQC022 | CNSA-approved algorithm present (AES-256, SHA-384, SHA-512). | `cnsa-approved` | No fix; this is an inventory entry. The CBOM lists it regardless of severity. | [PQC022](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC022.md) |
 | PQC900 | A line of a user catalog (`pqc-ready.catalog.xml`) that cannot match: invalid XML, an unknown algorithm, or a member that the type does not have. | none | Correct the entry. The tool prints it as a warning, not as a finding. | [PQC900](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC900.md) |
 
 To tune or suppress a rule, set `dotnet_diagnostic.PQCxxx.severity` in `.editorconfig`, or use `#pragma warning disable PQCxxx` at one site. A rule turned off this way stays in the CBOM and `pqc-ready.md` as a hidden finding.
