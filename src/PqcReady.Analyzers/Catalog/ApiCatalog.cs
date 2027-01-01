@@ -80,6 +80,50 @@ internal static class ApiCatalog
         Constructor(BcAgreement + "X448Agreement", "X448"),
         Factory("Chaos.NaCl.MontgomeryCurve25519", "X25519"),
 
+        // Pairing-based cryptography (PQC008). .NET and Bouncy Castle have no pairing API, so these are the libraries that do.
+        // Names read from the assembly metadata of each package; a library that also does other work is listed type by type.
+        Pairing("CkzgLib.Ckzg"), // Ckzg.Bindings
+        Pairing("Nethermind.Crypto.Bls"), // Nethermind.Crypto.Bls, with its nested types
+        Pairing("Nethermind.MclBindings"), // Nethermind.MclBindings
+        Pairing("Nethermind.Crypto.Pairings"), // Nethermind.Crypto.Pairings
+        Pairing("Neo.Cryptography.BLS12_381"), // Neo.Cryptography.BLS12_381
+        Pairing("MCL.BLS12_381.Net"), // MCL.BLS12_381.Net
+        Pairing("Nethereum.Signer.Bls"), // Nethereum.Signer.Bls and Nethereum.Signer.Bls.Herumi
+        Pairing("mcl.BLS"), // Nethereum.Signer.Bls.Herumi
+        Pairing("Nethereum.EVM.Precompiles.Kzg"), // Nethereum.EVM.Precompiles.Kzg
+        Pairing("Nethereum.ZkProofsVerifier.Groth16.Groth16Verifier"), // Nethereum.ZkProofsVerifier
+        Pairing("Nethereum.ZkProofsVerifier.Circom.CircomGroth16Adapter"), // Nethereum.ZkProofsVerifier
+        Pairing("Nethereum.EVM.Precompiles.Backends.DefaultBn128Backend"), // Nethereum.EVM.Precompiles
+        Pairing("Nethereum.EVM.Precompiles.Backends.ManagedBn254Backend"), // Nethereum.EVM.Precompiles
+        Pairing("NetCrypto.DefaultBbsCryptoProvider"), // NetCrypto
+        Pairing("Lumoin.Veridical.Bbs"), // Lumoin.Veridical.Bbs
+        Pairing("BbsSignatures.BbsSignatureService"), // BbsSignatures
+        Pairing("BbsSignatures.IBbsSignatureService"),
+        Pairing("BbsSignatures.BlsKeyPair"),
+        Pairing("BbsSignatures.BlindedBlsKeyPair"),
+        Pairing("E4A.PostGuard.PostGuard"), // E4A.PostGuard: identity-based encryption
+        Pairing("Cortex.Cryptography.BLS"), // Cortex.Cryptography.BLS
+        Pairing("Cortex.Cryptography.BLSHerumi"),
+        Pairing("Cortex.Cryptography.BLSApi"),
+        Pairing("Cortex.Cryptography.Bls384Interop"),
+        Pairing("chia.dotnet.bls.PrivateKey"), // chia.dotnet.bls
+        Pairing("chia.dotnet.bls.JacobianPoint"),
+        Pairing("chia.dotnet.bls.AffinePoint"),
+        Pairing("chia.dotnet.bls.AugSchemeMPL"),
+        Pairing("chia.dotnet.bls.BasicSchemeMPL"),
+        Pairing("chia.dotnet.bls.PopSchemeMPL"),
+        Pairing("chia.dotnet.bls.Pairing"),
+        Pairing("Planetarium.Cryptography.BLS12_381"), // Planetarium.Cryptography.BLS12_381
+        Pairing("Groth16.Net"), // Groth16.Net
+        Pairing("Bn254.Net.Bn254"), // Bn254.Net
+        Pairing("EthKZG.EthKZG"), // EthKZG.Bindings
+        Pairing("SolSharp.Wallet.BlsKeypair"), // SolSharp
+        Pairing("SolSharp.Wallet.BlsPublicKey"),
+        Pairing("SolSharp.Wallet.BlsSignature"),
+        Pairing("SolSharp.Wallet.BlsProofOfPossession"),
+        Pairing("SolSharp.Wallet.BlsPopVerifiedPublicKey"),
+        Pairing("SolSharp.Wallet.BlsAggregatePublicKey"),
+
         // Deprecated Diffie-Hellman groups (PQC015): by field, or by a constant prime. Bouncy Castle 1.8.8 and later have no rfc5114 fields.
         new(BcDhGroups, ApiAccess.Field, "rfc5114_1024_160", ApiRole.DhGroup, "DH-Group-22"),
         new(BcDhGroups, ApiAccess.Field, "rfc5114_2048_224", ApiRole.DhGroup, "DH-Group-23"),
@@ -354,6 +398,10 @@ internal static class ApiCatalog
 
     private static ApiRow Create(string type, string algorithm, int? defaultBits = null, FrameworkDefault? frameworkDefault = null) =>
         new(type, ApiAccess.StaticMethod, "Create", ApiRole.KeyFactory, algorithm, defaultKeySizeBits: defaultBits, frameworkDefault: frameworkDefault);
+
+    // Object members and disposal do no pairing work.
+    private static ApiRow Pairing(string typeOrNamespace) =>
+        new(typeOrNamespace, ApiAccess.Library, null, ApiRole.LibraryUse, "Pairing", except: new[] { "Dispose", "Equals", "GetHashCode", "ToString" });
 
     private static ApiRow Selector(string type, string parameter, IAlgorithmNameTable names) =>
         new(type, ApiAccess.Constructor, null, ApiRole.AlgorithmSelector, parameter: parameter, names: names);

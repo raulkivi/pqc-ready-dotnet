@@ -58,7 +58,7 @@ Classification ids:
 
 | Id | Meaning |
 |---|---|
-| `quantum-vulnerable` | Quantum-vulnerable asymmetric algorithm, certificate key, EdDSA, DSA, X25519, X448 or deprecated Diffie-Hellman group. |
+| `quantum-vulnerable` | Quantum-vulnerable asymmetric algorithm, certificate key, EdDSA, DSA, X25519, X448, deprecated Diffie-Hellman group or pairing-based cryptography. |
 | `legacy-tls` | Legacy TLS protocol version. |
 | `not-cnsa1` | Not CNSA 1.0. |
 | `not-cnsa2` | Not CNSA 2.0. |
@@ -74,7 +74,7 @@ pqc-ready catalog <algorithm> [--key-size N] [--curve NAME] [--hash-bits N] [--p
 ```
 
 - `pqc-ready catalog` lists every catalog row.
-- Algorithm names are the catalog names: RSA, ECDSA, EdDSA, DSA, DH, DH-Group-22, DH-Group-23, DH-Group-24, ECDH, X25519, X448, RSA-KeyTransport, AES, DES, 3DES, RC2, SHA-2, SHA-3, SHA-1, MD5, ML-KEM, ML-DSA, SLH-DSA, LMS, XMSS, TLS.
+- Algorithm names are the catalog names: RSA, ECDSA, EdDSA, DSA, DH, Pairing, DH-Group-22, DH-Group-23, DH-Group-24, ECDH, X25519, X448, RSA-KeyTransport, AES, DES, 3DES, RC2, SHA-2, SHA-3, SHA-1, MD5, ML-KEM, ML-DSA, SLH-DSA, LMS, XMSS, TLS.
 - An unknown algorithm exits 3.
 
 Examples:
@@ -108,6 +108,7 @@ Each rule page has the full finding, classification and limits.
 | PQC005 | Algorithm picked by a name that is not a compile-time constant (`CryptoConfig.CreateFromName(name)`, `AsymmetricAlgorithm.Create(name)`, `SymmetricAlgorithm.Create(name)`, `HashAlgorithm.Create(name)`, `new HashAlgorithmName(name)` in a signature call, Bouncy Castle `SignerUtilities.GetSigner(name)` and the other `Org.BouncyCastle.Security` name factories). Constant names are classified by PQC001, PQC003, PQC011 and PQC014. | none (not a CBOM component) | Use a constant name or the typed API so the other rules can classify it; check a configured name against an allow-list. | [PQC005](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC005.md) |
 | PQC006 | X25519 and X448 key agreement through NSec, Bouncy Castle or `Chaos.NaCl`. No NIST IR 8547 transition date applies. | `quantum-vulnerable` | Use ML-KEM (`MLKem.GenerateKey(MLKemAlgorithm.MLKem1024)`). Where ML-KEM is impractical today, use ECDH on P-384 (`ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384)`), the CNSA 1.0 interim, deprecated after 2030. | [PQC006](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC006.md) |
 | PQC007 | DSA: `DSA.Create`, the DSA providers, Bouncy Castle DSA, XML `dsa-sha1` and DSA certificate keys. Severity error by default; mitigate immediately (USG joint statement of 2026-12-30). | `quantum-vulnerable` | Use ML-DSA (`MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87)`). Where ML-DSA is impractical today, use ECDSA with P-384 and SHA-384, deprecated after 2030. | [PQC007](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC007.md) |
+| PQC008 | Pairing-based cryptography (BLS, BBS, KZG, Groth16, identity-based encryption) through third-party .NET libraries such as `Ckzg.Bindings`, `Nethermind.Crypto.Bls` and `Neo.Cryptography.BLS12_381`. An error by default: the US Government joint statement of 2026-12-30 says to mitigate it immediately. | `quantum-vulnerable` | No drop-in post-quantum replacement. Plain signatures: ML-DSA (`MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87)`). Aggregation, BBS, KZG, Groth16 and identity-based encryption need a redesign. | [PQC008](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC008.md) |
 | PQC010 | RSA key size below 3072 bits. | `not-cnsa1` | `RSA.Create(3072)`. 3072-bit RSA is the CNSA 1.0 interim only, deprecated after 2030; the destination is ML-DSA or ML-KEM. | [PQC010](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC010.md) |
 | PQC011 | Hash below SHA-384, in code (including HMAC and password-based key derivation), `web.config` or a certificate signature (SHA-1, MD5, SHA-2 below 384 bits are `not-cnsa1`; every SHA-3 use is `not-cnsa2`). | `not-cnsa1` or `not-cnsa2` | `SHA384.HashData(data)`; pass `HashAlgorithmName.SHA384` to signatures and certificate requests. | [PQC011](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC011.md) |
 | PQC012 | ECC curve other than P-384 or P-521 (ECDSA and ECDH). | `not-cnsa1` | `ECDsa.Create(ECCurve.NamedCurves.nistP384)`. P-384 is the CNSA 1.0 interim, deprecated after 2030; migrate to ML-DSA or ML-KEM. | [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md) |

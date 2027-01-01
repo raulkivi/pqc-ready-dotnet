@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 
@@ -13,6 +14,11 @@ internal sealed class KnownTypes
     private static readonly ConditionalWeakTable<Compilation, KnownTypes> Cache = new();
 
     private readonly Dictionary<INamedTypeSymbol, ApiRow[]> rowsByType = new(SymbolEqualityComparer.Default);
+
+    private static readonly ILookup<string, ApiRow> LibraryRows =
+        ApiCatalog.Rows.Where(row => row.Access == ApiAccess.Library).ToLookup(row => row.Type, StringComparer.Ordinal);
+
+    private readonly ConcurrentDictionary<INamedTypeSymbol, ApiRow[]> libraryRowsByType = new(SymbolEqualityComparer.Default);
 
     private KnownTypes(Compilation compilation)
     {
@@ -31,6 +37,29 @@ internal sealed class KnownTypes
 
     internal IReadOnlyList<ApiRow> RowsOf(ITypeSymbol? type) =>
         type is INamedTypeSymbol named && rowsByType.TryGetValue(named.OriginalDefinition, out var rows) ? rows : Array.Empty<ApiRow>();
+
+    /// <summary>The <see cref="ApiAccess.Library"/> rows that name the type, a type around it or a namespace around it.</summary>
+    internal IReadOnlyList<ApiRow> LibraryRowsOf(INamedTypeSymbol type) => libraryRowsByType.GetOrAdd(type.OriginalDefinition, MatchLibraryRows);
+
+    private static ApiRow[] MatchLibraryRows(INamedTypeSymbol type)
+    {
+        // Creating or inspecting a library's exception does no cryptography.
+        if (SelfAndBases(type).Any(IsException))
+        {
+            return Array.Empty<ApiRow>();
+        }
+
+        var rows = new List<ApiRow>();
+        for (ISymbol scope = type; scope is not INamespaceSymbol { IsGlobalNamespace: true }; scope = scope.ContainingSymbol)
+        {
+            rows.AddRange(LibraryRows[scope.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat)]);
+        }
+
+        return rows.ToArray();
+    }
+
+    private static bool IsException(ITypeSymbol type) =>
+        type is { Name: "Exception", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } };
 
     /// <summary>The type and its base types, most derived first.</summary>
     internal static IEnumerable<ITypeSymbol> SelfAndBases(ITypeSymbol? type)

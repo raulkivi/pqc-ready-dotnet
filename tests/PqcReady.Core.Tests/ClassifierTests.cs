@@ -75,6 +75,24 @@ public class ClassifierTests
             "'DSA' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; no NIST IR 8547 transition date; mitigate immediately per the USG follow-up joint statement of 2026-12-30)",
             Classifier.Classify(new AlgorithmUse("DSA")).Single().Message);
 
+    [Fact]
+    public void PairingRow_CitesTheJointStatementAndHasNoNistDates()
+    {
+        var row = Catalog.Find("pairing")!;
+
+        Assert.Equal(
+            new Citation(Sources.UsgFollowUpStatement, "Most vulnerable, mitigate immediately", "Elliptic Curve Pairing-based cryptography"),
+            row.Citation);
+        Assert.Equal((Classification.QuantumVulnerable, Primitive.Other, "pairing-based"), (row.Classification!.Value, row.Primitive, row.Family));
+        Assert.Equal((null, null), (row.DeprecatedAfter, row.DisallowedAfter));
+
+        var finding = Assert.Single(Classifier.Classify(new AlgorithmUse("Pairing")));
+        Assert.Equal("PQC008", finding.RuleId);
+        Assert.Equal(
+            "'Pairing' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; no NIST IR 8547 transition date; mitigate immediately per the USG follow-up joint statement of 2026-12-30)",
+            finding.Message);
+    }
+
     [Theory]
     [InlineData("DH-Group-22")]
     [InlineData("DH-Group-23")]

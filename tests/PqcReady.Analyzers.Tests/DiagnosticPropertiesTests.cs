@@ -207,6 +207,25 @@ public class DiagnosticPropertiesTests
     }
 
     [Fact]
+    public async Task Pqc008_cites_the_joint_statement_and_no_nist_dates()
+    {
+        var properties = await PropertiesOf<PairingAnalyzer>(
+            RuleIds.PQC008, "var ok = CkzgLib.Ckzg.VerifyKzgProof(default, default, default, default, default);", PairingAnalyzerTests.Packages);
+
+        AssertProperties(
+            properties,
+            (P.Algorithm, "Pairing"),
+            (P.Family, "pairing-based"),
+            (P.Primitive, nameof(Primitive.Other)),
+            (P.Classification, nameof(Classification.QuantumVulnerable)),
+            (P.CitationDocument, Sources.UsgFollowUpStatement),
+            (P.CitationTable, "Most vulnerable, mitigate immediately"),
+            (P.CitationRow, "Elliptic Curve Pairing-based cryptography"));
+        Assert.False(properties.ContainsKey(P.DeprecatedAfter));
+        Assert.False(properties.ContainsKey(P.DisallowedAfter));
+    }
+
+    [Fact]
     public async Task Pqc015_cites_the_joint_statement_and_no_nist_dates()
     {
         var properties = await PropertiesOf<DeprecatedDhGroupAnalyzer>(RuleIds.PQC015, "var g = Org.BouncyCastle.Crypto.Agreement.DHStandardGroups.rfc5114_2048_256;", BouncyCastle18);

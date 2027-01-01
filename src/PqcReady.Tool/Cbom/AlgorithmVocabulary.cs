@@ -15,6 +15,7 @@ public static class AlgorithmVocabulary
         Core.Primitive.Hash => "hash",
         Core.Primitive.BlockCipher => "block-cipher",
         Core.Primitive.Kem => "kem",
+        Core.Primitive.Other => "other",
         _ => "unknown",
     };
 

@@ -29,6 +29,9 @@ internal static class CatalogData
         new("EdDSA", "EdDSA", Primitive.Signature, Classification.QuantumVulnerable, RuleIds.PQC003, new(Sources.NistIr8547, "Table 2", "EdDSA"), 2030, 2035),
         // IR 8547 Table 2 has no DSA row, so DSA carries no NIST dates.
         new("DSA", "DSA", Primitive.Signature, Classification.QuantumVulnerable, RuleIds.PQC007, new(Sources.UsgFollowUpStatement, Sources.UsgMitigateImmediately, "DSA (Digital Signature Algorithm)"), null, null),
+        // A pairing library serves signatures (BLS, BBS), commitments and proofs (KZG, Groth16) and identity-based encryption, so the
+        // row names no scheme, curve or primitive. IR 8547 has no pairing row, so no NIST dates.
+        new("Pairing", "pairing-based", Primitive.Other, Classification.QuantumVulnerable, RuleIds.PQC008, new(Sources.UsgFollowUpStatement, Sources.UsgMitigateImmediately, "Elliptic Curve Pairing-based cryptography"), null, null),
         new("DH", "FFDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NistIr8547, "Table 4", "Finite Field DH and MQV"), 2030, 2035),
         new("ECDH", "ECDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NistIr8547, "Table 4", "Elliptic Curve DH and MQV"), 2030, 2035),
         // ECDH over Curve25519 and Curve448 (RFC 7748). IR 8547 Table 4 covers SP 800-56A schemes, which exclude these curves,

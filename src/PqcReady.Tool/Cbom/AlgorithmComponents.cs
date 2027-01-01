@@ -57,7 +57,8 @@ public static class AlgorithmComponents
 
     // The RSA family depends on the padding (RSASSA-PKCS1, RSASSA-PSS, RSAES-OAEP), which a bare RSA key or RSA.Create() does not
     // reveal, and the 1.7 algorithmFamily enum has no plain RSA value. Writing the row's RSASSA-PKCS1 would mislabel OAEP and PSS use.
-    private static string? Family(AlgorithmRow? row) => row?.Algorithm == "RSA" ? null : row?.Family;
+    // The enum has no value for pairing-based cryptography as a whole either.
+    private static string? Family(AlgorithmRow? row) => row?.Algorithm is "RSA" or "Pairing" ? null : row?.Family;
 
     private static string? ParameterSetIdentifier(AlgorithmUse use, AlgorithmRow? row) =>
         use.ParameterSet
