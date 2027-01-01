@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.5] - 2027-01-01
+
 ### Added
 - PQC007: DSA is quantum-vulnerable and should be mitigated immediately. Severity error by default and in both profiles. The catalog row `DSA` cites the US Government follow-up joint statement of 2026-12-30.
 - PQC008: pairing-based cryptography is quantum-vulnerable and should be mitigated immediately. Severity error by default and in both profiles, so a build that uses a pairing library now fails; lower `dotnet_diagnostic.PQC008.severity` to keep it running. Reported where a type of a known pairing, BLS, BBS, KZG, Groth16 or identity-based encryption library is constructed or called; `docs/rules/PQC008.md` lists the packages. The catalog row `Pairing` cites the US Government follow-up joint statement of 2026-12-30 and carries no NIST IR 8547 dates; the CBOM writes it with primitive `other`.
@@ -156,7 +158,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PQC002 reports a certificate request once, at its constructor.
 - The NSA advisory keeps its PDF date (2026-12-01); the sources list gives the press release date (2026-12-02).
 
-[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.4...HEAD
+[Unreleased]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.5...HEAD
+[0.1.0-alpha.5]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.4...v0.1.0-alpha.5
 [0.1.0-alpha.4]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.3...v0.1.0-alpha.4
 [0.1.0-alpha.3]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.2...v0.1.0-alpha.3
 [0.1.0-alpha.2]: https://github.com/raulkivi/pqc-ready-dotnet/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
