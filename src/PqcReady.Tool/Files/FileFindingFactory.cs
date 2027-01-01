@@ -45,11 +45,22 @@ public sealed class FileFindingFactory(IReadOnlyDictionary<string, FindingSeveri
 
     private IEnumerable<LocatedFinding> KeyFindings(CertificateRecord certificate) =>
         certificate.PublicKey is { } key
-            // A certificate carrying a quantum-vulnerable key is PQC002, not the generic PQC001.
             ? Classifier.Classify(key)
-                .Select(f => f.RuleId == RuleIds.PQC001 ? f with { RuleId = RuleIds.PQC002, Message = $"Certificate key: {f.Message}" } : f)
+                .Select(OfCertificateKey)
                 .Select(f => Located(f, key, certificate.Location, FindingOrigin.Certificate))
             : [];
+
+    // A certificate carrying a quantum-vulnerable key is PQC002, not the generic PQC001. DSA keeps PQC007 and its error severity.
+    private static Finding OfCertificateKey(Finding finding)
+    {
+        if (finding.RuleId is not (RuleIds.PQC001 or RuleIds.PQC007))
+        {
+            return finding;
+        }
+
+        var ruleId = finding.RuleId == RuleIds.PQC001 ? RuleIds.PQC002 : finding.RuleId;
+        return finding with { RuleId = ruleId, Message = $"Certificate key: {finding.Message}" };
+    }
 
     private IEnumerable<LocatedFinding> SignatureHashFindings(CertificateRecord certificate) =>
         certificate.Signature?.HashUse is { } hash

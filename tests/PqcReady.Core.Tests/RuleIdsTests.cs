@@ -5,7 +5,7 @@ public class RuleIdsTests
     [Theory]
     [InlineData("RSA", "PQC001")]
     [InlineData("ECDSA", "PQC001")]
-    [InlineData("DSA", "PQC001")]
+    [InlineData("DSA", "PQC007")]
     [InlineData("DH", "PQC001")]
     [InlineData("ECDH", "PQC001")]
     [InlineData("RSA-KeyTransport", "PQC001")]

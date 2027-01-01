@@ -47,7 +47,6 @@ public class XmlAlgorithmTests
     [InlineData("var m = new EncryptionMethod({|#0:EncryptedXml.XmlEncRSA15Url|});")]
     [InlineData("var m = new EncryptionMethod({|#0:EncryptedXml.XmlEncRSAOAEPUrl|});")]
     [InlineData("signed.SignedInfo.SignatureMethod = {|#0:SignedXml.XmlDsigRSASHA1Url|};")]
-    [InlineData("signed.SignedInfo.SignatureMethod = {|#0:SignedXml.XmlDsigDSAUrl|};")]
     [InlineData("signed.SignedInfo.SignatureMethod = {|#0:\"http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha384\"|};")]
     public Task APublicKeyAlgorithm_IsPqc001(string statement) =>
         Verify<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(statement, At(DiagnosticIds.PQC001, DiagnosticSeverity.Warning));

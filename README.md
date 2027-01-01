@@ -198,6 +198,7 @@ The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-
 | [PQC004](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC004.md) | Legacy TLS protocol version | legacy TLS | warning | warning |
 | [PQC005](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC005.md) | Algorithm chosen by name at run time | none (inventory note) | info | warning |
 | [PQC006](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC006.md) | X25519 and X448 key agreement is quantum-vulnerable and not in CNSA 1.0 or 2.0 | quantum-vulnerable | warning | warning |
+| [PQC007](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC007.md) | DSA is quantum-vulnerable and should be mitigated immediately | quantum-vulnerable | error | error |
 | [PQC010](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC010.md) | RSA modulus below 3072 bits | not CNSA 1.0 | info | warning |
 | [PQC011](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC011.md) | Hash below SHA-384 | not CNSA 1.0 | hidden | warning |
 | [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |

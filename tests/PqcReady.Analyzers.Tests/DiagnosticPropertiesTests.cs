@@ -55,12 +55,22 @@ public class DiagnosticPropertiesTests
     [Theory]
     [InlineData("var k = RSA.Create(3072);", "3072")]
     [InlineData("var k = new RSACryptoServiceProvider(2048);", "2048")]
-    [InlineData("var k = DSA.Create(2048);", "2048")]
     [InlineData("var k = RSA.Create(); k.KeySize = 4096;", "4096")]
     public async Task Pqc001_carries_a_constant_key_size(string body, string bits) =>
         AssertProperties(
             await PropertiesOf<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(RuleIds.PQC001, body, Net80),
             (P.KeySizeBits, bits));
+
+    [Fact]
+    public async Task Pqc007_carries_the_catalog_properties_and_a_constant_key_size() =>
+        AssertProperties(
+            await PropertiesOf<DsaAnalyzer>(RuleIds.PQC007, "var k = DSA.Create(2048);", Net80),
+            (P.Algorithm, "DSA"),
+            (P.KeySizeBits, "2048"),
+            (P.Classification, nameof(Classification.QuantumVulnerable)),
+            (P.CitationDocument, Sources.UsgFollowUpStatement),
+            (P.CitationTable, "Most vulnerable, mitigate immediately"),
+            (P.CitationRow, "DSA (Digital Signature Algorithm)"));
 
     [Theory]
     [InlineData(nameof(Net48), "1024")]

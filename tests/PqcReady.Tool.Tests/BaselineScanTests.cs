@@ -70,7 +70,8 @@ public sealed class BaselineScanTests : IDisposable
         var (exitCode, console, _) = await ScanAsync(Known + "var b = DSA.Create();\n");
 
         Assert.Equal(ExitCodes.FindingsAtOrAboveThreshold, exitCode);
-        Assert.Equal(["PQC001"], SarifRules());
+        Assert.Equal(["PQC007"], SarifRules());
+        Assert.Equal("error", Assert.Single(SarifWriter.Deserialize(File.ReadAllText(OutputPath(ScanRunner.SarifFile))).Runs[0].Results).Level);
         Assert.Contains("DSA", console, StringComparison.Ordinal);
         Assert.DoesNotContain("RSA", console, StringComparison.Ordinal);
     }

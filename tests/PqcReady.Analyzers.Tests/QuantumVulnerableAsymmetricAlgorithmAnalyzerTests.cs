@@ -6,9 +6,8 @@ namespace PqcReady.Analyzers.Tests;
 public class QuantumVulnerableAsymmetricAlgorithmAnalyzerTests
 {
     // The full text is pinned here because the descriptor formats only "{0}"; the README quotes these lines.
-    internal static string Text(string algorithm) => algorithm == "DSA"
-        ? "'DSA' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; no NIST IR 8547 transition date; listed in NSA PP-26-4956 action 1)"
-        : $"'{algorithm}' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)";
+    internal static string Text(string algorithm) =>
+        $"'{algorithm}' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; NIST IR 8547: deprecated after 2030, disallowed after 2035)";
 
     private static Task VerifyUseAsync(string usings, string expression, string algorithm, Microsoft.CodeAnalysis.Testing.ReferenceAssemblies references) =>
         VerifyAsync<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(
@@ -25,11 +24,6 @@ public class QuantumVulnerableAsymmetricAlgorithmAnalyzerTests
         "new RSACryptoServiceProvider()", "new RSACng()", "new RSAOpenSsl()",
     };
 
-    public static TheoryData<string> DsaApis() => new()
-    {
-        "DSA.Create()", "new DSACryptoServiceProvider()", "new DSACng()", "new DSAOpenSsl()",
-    };
-
     public static TheoryData<string> EcdsaApis() => new()
     {
         "ECDsa.Create()", "new ECDsaCng()", "new ECDsaOpenSsl()",
@@ -44,10 +38,6 @@ public class QuantumVulnerableAsymmetricAlgorithmAnalyzerTests
     public Task BclRsa_Reports(string expression) =>
         VerifyUseAsync("using System.Security.Cryptography;", expression, "RSA", Net80);
 
-    [Theory, MemberData(nameof(DsaApis))]
-    public Task BclDsa_Reports(string expression) =>
-        VerifyUseAsync("using System.Security.Cryptography;", expression, "DSA", Net80);
-
     [Theory, MemberData(nameof(EcdsaApis))]
     public Task BclEcdsa_Reports(string expression) =>
         VerifyUseAsync("using System.Security.Cryptography;", expression, "ECDSA", Net80);
@@ -59,14 +49,12 @@ public class QuantumVulnerableAsymmetricAlgorithmAnalyzerTests
     public static TheoryData<string, string> BouncyCastleApis() => new()
     {
         { "new RsaKeyPairGenerator()", "RSA" },
-        { "new DsaKeyPairGenerator()", "DSA" },
         { "new ECKeyPairGenerator()", "ECDSA" },
         { "new DHKeyPairGenerator()", "DH" },
         { "new DHBasicKeyPairGenerator()", "DH" },
         { "new RsaEngine()", "RSA" },
         { "new RsaBlindedEngine()", "RSA" },
         { "new ECDsaSigner()", "ECDSA" },
-        { "new DsaSigner()", "DSA" },
         { "new RsaDigestSigner(null)", "RSA" },
         { "new ECDHBasicAgreement()", "ECDH" },
         { "new ECDHCBasicAgreement()", "ECDH" },
@@ -110,6 +98,13 @@ public class QuantumVulnerableAsymmetricAlgorithmAnalyzerTests
             [System.Diagnostics.CodeAnalysis.SuppressMessage("PqcReady", "PQC001")]
             void M() { var r = RSA.Create(); }
         }
+        """);
+
+    [Fact]
+    public Task DsaApi_IsLeftToPqc007() => VerifyAsync<QuantumVulnerableAsymmetricAlgorithmAnalyzer>(
+        """
+        using System.Security.Cryptography;
+        class C { void M() { var d = DSA.Create(); } }
         """);
 
     [Fact]

@@ -7,8 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- PQC007: DSA is quantum-vulnerable and should be mitigated immediately. Severity error by default and in both profiles. The catalog row `DSA` cites the US Government follow-up joint statement of 2026-12-30.
+
 ### Changed
-- The US Government follow-up joint statement on post-quantum cryptography of 2026-12-30 (ODNI, ONCD, NSA, CISA, NIST) is a fifth document that classifications may cite. Its text is in `docs/sources/`, and the README summarizes its algorithm list and its two urgency tiers. No catalog row cites it yet and no classification changed.
+- **Breaking:** DSA moved from PQC001 (warning) to PQC007 (error), so builds that use DSA now fail by default. Suppressions and severity settings for PQC001 no longer cover DSA, and a baseline that recorded DSA under PQC001 shows it as new. The tool reports a DSA certificate key as PQC007 instead of PQC002.
+- The US Government follow-up joint statement on post-quantum cryptography of 2026-12-30 (ODNI, ONCD, NSA, CISA, NIST) is a fifth document that classifications may cite. Its text is in `docs/sources/`, and the README summarizes its algorithm list and its two urgency tiers. The `DSA` row cites it; no classification changed.
 - Docs: the README names all four documents that classifications come from: CNSS Policy 15, NIST IR 8547, the NSA advisory PP-26-4956 and the NSA CNSA 2.0 FAQ. The catalog already cited them; no classification changed. The component and scan sequence diagrams show the user catalog and the baseline.
 
 ## [0.1.0-alpha.4] - 2026-12-22

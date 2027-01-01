@@ -7,7 +7,7 @@ public static class Messages
     public static string QuantumVulnerableCertificate(AlgorithmRow row) =>
         $"Certificate request uses a quantum-vulnerable key ({row.Algorithm}; CNSA 2.0 not approved; {Status(row)})";
 
-    /// <summary>The PQC001, PQC003 and PQC006 text. The dates come from the row, so a row without IR 8547 dates never quotes them.</summary>
+    /// <summary>The PQC001, PQC003, PQC006 and PQC007 text. The dates come from the row, so a row without IR 8547 dates never quotes them.</summary>
     public static string QuantumVulnerable(AlgorithmRow row) =>
         $"'{row.Algorithm}' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; {Status(row)})";
 
@@ -29,7 +29,11 @@ public static class Messages
 
     private static string Status(AlgorithmRow row) => row is { DeprecatedAfter: { } deprecated, DisallowedAfter: { } disallowed }
         ? $"NIST IR 8547: deprecated after {deprecated}, disallowed after {disallowed}"
-        : "no NIST IR 8547 transition date; listed in NSA PP-26-4956 action 1";
+        : $"no NIST IR 8547 transition date; {Urgency(row.Citation)}";
+
+    private static string Urgency(Citation citation) => citation.Table == Sources.UsgMitigateImmediately
+        ? "mitigate immediately per the USG follow-up joint statement of 2026-12-30"
+        : "listed in NSA PP-26-4956 action 1";
 
     private static string Note(string? note) => note is null ? string.Empty : $" ({note})";
 

@@ -31,7 +31,7 @@ public sealed class MessagesRequirementTests
 
     [Fact] public void CertificateMessage_WithoutRowDates_QuotesNoNistDates() =>
         Assert.Equal(
-            "Certificate request uses a quantum-vulnerable key (DSA; CNSA 2.0 not approved; no NIST IR 8547 transition date; listed in NSA PP-26-4956 action 1)",
+            "Certificate request uses a quantum-vulnerable key (DSA; CNSA 2.0 not approved; no NIST IR 8547 transition date; mitigate immediately per the USG follow-up joint statement of 2026-12-30)",
             Messages.QuantumVulnerableCertificate(Catalog.Find("DSA")!));
 
     [Fact] public void TlsMessage_TakesDeadlineFromRuleNote() =>

@@ -71,6 +71,18 @@ public class CatalogReportBuilderTests
     }
 
     [Fact]
+    public void DsaIsPqc007CitingTheJointStatement()
+    {
+        var entry = Single(Query("dsa"));
+
+        Assert.Equal(["PQC007"], RuleIds(entry));
+        Assert.Equal("quantum-vulnerable", entry.Classification);
+        Assert.Null(entry.DeprecatedAfter);
+        Assert.Null(entry.DisallowedAfter);
+        Assert.Contains(Sources.UsgFollowUpStatement, entry.Citation, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AlgorithmLookupIsCaseInsensitive() =>
         Assert.Contains("PQC012", RuleIds(Single(Query("ecdsa", curve: "P-256"))));
 

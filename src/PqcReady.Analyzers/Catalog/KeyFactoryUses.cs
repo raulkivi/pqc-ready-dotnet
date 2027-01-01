@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace PqcReady.Analyzers.Catalog;
 
 /// <summary>
-/// Shared by PQC001, PQC003, PQC006, PQC014 and PQC020: each reports the <see cref="ApiRole.KeyFactory"/> calls, the parameter-set
+/// Shared by PQC001, PQC003, PQC006, PQC007, PQC014 and PQC020: each reports the <see cref="ApiRole.KeyFactory"/> calls, the parameter-set
 /// components and the XML algorithm URIs whose algorithm the classifier gives its rule, so the rules never overlap.
 /// </summary>
 internal static class KeyFactoryUses
