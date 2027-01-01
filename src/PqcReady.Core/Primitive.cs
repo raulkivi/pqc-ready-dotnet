@@ -8,4 +8,7 @@ public enum Primitive
     BlockCipher,
     Kem,
     Protocol,
+
+    /// <summary>No single primitive: pairings serve signatures, commitments, proof verification and identity-based encryption.</summary>
+    Other,
 }

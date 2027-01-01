@@ -78,7 +78,8 @@ public class AlgorithmApiMapTests
         var identityTokens = await CompilationOf(IdentityModelTokens);
         var bouncyCastle1 = await CompilationOf(BouncyCastle1);
 
-        var missing = ApiCatalog.Rows.Select(row => row.Type).Distinct()
+        // A Library row may name a namespace; PairingAnalyzerTests covers those.
+        var missing = ApiCatalog.Rows.Where(row => row.Access != ApiAccess.Library).Select(row => row.Type).Distinct()
             .Where(name => CompilationFor(name).GetTypeByMetadataName(name) is null)
             .ToList();
 

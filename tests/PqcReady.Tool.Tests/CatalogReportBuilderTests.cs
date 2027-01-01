@@ -83,6 +83,19 @@ public class CatalogReportBuilderTests
     }
 
     [Fact]
+    public void PairingIsPqc008CitingTheJointStatement()
+    {
+        var entry = Single(Query("pairing"));
+
+        Assert.Equal(["PQC008"], RuleIds(entry));
+        Assert.Equal("quantum-vulnerable", entry.Classification);
+        Assert.Equal("other", entry.Primitive);
+        Assert.Null(entry.DeprecatedAfter);
+        Assert.Null(entry.DisallowedAfter);
+        Assert.Contains(Sources.UsgFollowUpStatement, entry.Citation, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DhGroup24IsPqc015WithoutNistDates()
     {
         var entry = Single(Query("dh-group-24"));

@@ -18,6 +18,7 @@ public class AnalyzerDiscoveryTests
         Assert.Equal(FindingSeverity.Warning, severities[RuleIds.PQC004]);
         Assert.Equal(FindingSeverity.Warning, severities[RuleIds.PQC006]);
         Assert.Equal(FindingSeverity.Error, severities[RuleIds.PQC007]);
+        Assert.Equal(FindingSeverity.Error, severities[RuleIds.PQC008]);
         Assert.Equal(FindingSeverity.Error, severities[RuleIds.PQC015]);
     }
 
@@ -31,6 +32,7 @@ public class AnalyzerDiscoveryTests
         Assert.Equal("RSA modulus below 3072 bits", titles[RuleIds.PQC010]);
         Assert.Equal("X25519 and X448 key agreement is quantum-vulnerable and not in CNSA 1.0 or 2.0", titles[RuleIds.PQC006]);
         Assert.Equal("DSA is quantum-vulnerable and should be mitigated immediately", titles[RuleIds.PQC007]);
+        Assert.Equal("Pairing-based cryptography is quantum-vulnerable and should be mitigated immediately", titles[RuleIds.PQC008]);
         Assert.Equal("Deprecated Diffie-Hellman group (RFC 5114 groups 22, 23, 24)", titles[RuleIds.PQC015]);
     }
 }

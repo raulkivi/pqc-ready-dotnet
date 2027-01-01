@@ -28,6 +28,12 @@ internal enum ApiAccess
 
     /// <summary>A value whose type is the type or derives from it.</summary>
     Type,
+
+    /// <summary>
+    /// Any constructor or method of a type the row names, of a type nested in it, or of a type in the namespace it names.
+    /// The name is matched as text, so one row covers a whole library. Exception types are not matched.
+    /// </summary>
+    Library,
 }
 
 /// <summary>What a matched API means to the rules.</summary>
@@ -35,6 +41,11 @@ internal enum ApiRole
 {
     /// <summary>Creates a key or an algorithm instance; PQC001, PQC003, PQC006, PQC007, PQC014 and PQC020 report it.</summary>
     KeyFactory,
+
+    /// <summary>
+    /// A library member whose use is the algorithm itself, with no key size or parameter to read; PQC008 reports it.
+    /// </summary>
+    LibraryUse,
 
     /// <summary>A field that holds a named Diffie-Hellman group; PQC015 reports it.</summary>
     DhGroup,

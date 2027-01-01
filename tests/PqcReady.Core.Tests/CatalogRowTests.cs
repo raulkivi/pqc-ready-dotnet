@@ -62,6 +62,13 @@ public class CatalogRowTests
             return;
         }
 
+        // The registry has no family for pairing-based cryptography as a whole ("BLS" is one scheme of it), so the CBOM writes none.
+        if (row.Algorithm == "Pairing")
+        {
+            Assert.DoesNotContain(row.Family, Families);
+            return;
+        }
+
         Assert.Contains(row.Family, Families);
     }
 

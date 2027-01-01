@@ -42,8 +42,14 @@ internal sealed class AlgorithmApiMap
         var types = member.IsStatic || member is IMethodSymbol { MethodKind: MethodKind.Constructor }
             ? new ITypeSymbol[] { member.ContainingType }
             : KnownTypes.SelfAndBases(receiver ?? member.ContainingType);
-        return types.SelectMany(known.RowsOf).Where(row => IsAccessMatch(row, member));
+        return types.SelectMany(known.RowsOf).Where(row => IsAccessMatch(row, member)).Concat(LibraryRowsFor(member));
     }
+
+    // Only the declaring type counts: a method that a derived class adds to a library type is not the library's.
+    private IEnumerable<ApiRow> LibraryRowsFor(ISymbol member) =>
+        member is IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.Ordinary or MethodKind.ReducedExtension, ContainingType: { } type }
+            ? known.LibraryRowsOf(type).Where(row => !row.Except.Contains(member.Name))
+            : Array.Empty<ApiRow>();
 
     private static bool IsAccessMatch(ApiRow row, ISymbol member) => !row.Except.Contains(member.Name) && row.Access switch
     {

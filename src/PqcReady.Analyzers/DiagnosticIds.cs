@@ -11,6 +11,7 @@ public static class DiagnosticIds
     public const string PQC005 = RuleIds.PQC005;
     public const string PQC006 = RuleIds.PQC006;
     public const string PQC007 = RuleIds.PQC007;
+    public const string PQC008 = RuleIds.PQC008;
     public const string PQC010 = RuleIds.PQC010;
     public const string PQC011 = RuleIds.PQC011;
     public const string PQC012 = RuleIds.PQC012;

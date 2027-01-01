@@ -46,6 +46,12 @@ public class VisualBasicRulesTests
             .WithArguments(DsaAnalyzerTests.Text).WithLocation(0));
 
     [Fact]
+    public Task Pqc008_Pairing_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<PairingAnalyzer>(
+        "Namespace Global.CkzgLib\n    Public Class Ckzg\n        Public Shared Sub VerifyKzgProof()\n        End Sub\n    End Class\nEnd Namespace\nClass C\n    Sub M()\n        {|#0:CkzgLib.Ckzg.VerifyKzgProof()|}\n        Dim t = GetType(CkzgLib.Ckzg)\n    End Sub\nEnd Class\n",
+        Net80,
+        Error(DiagnosticIds.PQC008, PairingAnalyzerTests.Text).WithLocation(0));
+
+    [Fact]
     public Task Pqc014_TripleDes_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<LegacyBlockCipherAnalyzer>(
         Body("Imports System.Security.Cryptography\n", "Dim d = {|#0:TripleDES.Create()|}"),
         Net80,

@@ -58,6 +58,12 @@ public class UserCatalogRuleTests
     private static DiagnosticResult Pqc001(int location = 0) => new DiagnosticResult(DiagnosticIds.PQC001, DiagnosticSeverity.Warning).WithLocation(location);
 
     [Fact]
+    public Task PairingWrapper_ReportsPqc008() => Verify<PairingAnalyzer>(
+        "<api type=\"Acme.Cipher\" constructor=\"true\" algorithm=\"Pairing\" />",
+        "var c = {|#0:new Acme.Cipher()|};",
+        Error(DiagnosticIds.PQC008, PairingAnalyzerTests.Text).WithLocation(0));
+
+    [Fact]
     public Task DhGroupWrapper_ReportsPqc015() => Verify<DeprecatedDhGroupAnalyzer>(
         "<api type=\"Acme.Cipher\" constructor=\"true\" algorithm=\"DH-Group-24\" />",
         "var c = {|#0:new Acme.Cipher()|};",
