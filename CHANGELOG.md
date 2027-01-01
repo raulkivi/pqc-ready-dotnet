@@ -1,6 +1,6 @@
 # Changelog
 
-Last changed: 2026-12-22 · Source: https://github.com/raulkivi/pqc-ready-dotnet
+Last changed: 2027-01-01 · Source: https://github.com/raulkivi/pqc-ready-dotnet
 
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- The US Government follow-up joint statement on post-quantum cryptography of 2026-12-30 (ODNI, ONCD, NSA, CISA, NIST) is a fifth document that classifications may cite. Its text is in `docs/sources/`, and the README summarizes its algorithm list and its two urgency tiers. No catalog row cites it yet and no classification changed.
 - Docs: the README names all four documents that classifications come from: CNSS Policy 15, NIST IR 8547, the NSA advisory PP-26-4956 and the NSA CNSA 2.0 FAQ. The catalog already cited them; no classification changed. The component and scan sequence diagrams show the user catalog and the baseline.
 
 ## [0.1.0-alpha.4] - 2026-12-22

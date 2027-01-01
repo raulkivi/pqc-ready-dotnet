@@ -12,6 +12,7 @@ public class CatalogRowTests
         Sources.NsaCsaPp264956,
         Sources.CnsaFaq22,
         Sources.CnssPolicy15,
+        Sources.UsgFollowUpStatement,
     };
 
     public static TheoryData<string> AlgorithmNames()
