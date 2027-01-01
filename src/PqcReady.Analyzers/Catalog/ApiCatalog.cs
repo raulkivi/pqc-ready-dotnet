@@ -20,6 +20,7 @@ internal static class ApiCatalog
     private const string BcSigners = "Org.BouncyCastle.Crypto.Signers.";
     private const string BcAgreement = "Org.BouncyCastle.Crypto.Agreement.";
     private const string BcSecurity = "Org.BouncyCastle.Security.";
+    private const string BcDhGroups = BcAgreement + "DHStandardGroups";
     private const string SslProtocols = "System.Security.Authentication.SslProtocols";
     private const string SecurityProtocolType = "System.Net.SecurityProtocolType";
 
@@ -78,6 +79,13 @@ internal static class ApiCatalog
         Constructor(BcAgreement + "X25519Agreement", "X25519"),
         Constructor(BcAgreement + "X448Agreement", "X448"),
         Factory("Chaos.NaCl.MontgomeryCurve25519", "X25519"),
+
+        // Deprecated Diffie-Hellman groups (PQC015): by field, or by a constant prime. Bouncy Castle 1.8.8 and later have no rfc5114 fields.
+        new(BcDhGroups, ApiAccess.Field, "rfc5114_1024_160", ApiRole.DhGroup, "DH-Group-22"),
+        new(BcDhGroups, ApiAccess.Field, "rfc5114_2048_224", ApiRole.DhGroup, "DH-Group-23"),
+        new(BcDhGroups, ApiAccess.Field, "rfc5114_2048_256", ApiRole.DhGroup, "DH-Group-24"),
+        new("Org.BouncyCastle.Crypto.Parameters.DHParameters", ApiAccess.Constructor, null, ApiRole.DhPrime, parameter: "p"),
+        new("Org.BouncyCastle.Math.BigInteger", ApiAccess.Constructor, null, ApiRole.BigInteger, parameter: "str"),
 
         // Post-quantum factories (PQC020).
         Factory(Bcl + "MLDsa", "ML-DSA"),

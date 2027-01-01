@@ -36,6 +36,15 @@ internal enum ApiRole
     /// <summary>Creates a key or an algorithm instance; PQC001, PQC003, PQC006, PQC007, PQC014 and PQC020 report it.</summary>
     KeyFactory,
 
+    /// <summary>A field that holds a named Diffie-Hellman group; PQC015 reports it.</summary>
+    DhGroup,
+
+    /// <summary>Builds Diffie-Hellman parameters from a prime, the <see cref="ApiRow.Parameter"/> argument.</summary>
+    DhPrime,
+
+    /// <summary>Parses a number from the string in the <see cref="ApiRow.Parameter"/> argument and an <c>int</c> radix.</summary>
+    BigInteger,
+
     /// <summary>Carries a key size in bits without creating a key: the <see cref="ApiRow.Parameter"/> argument or the assigned value.</summary>
     KeyBits,
 

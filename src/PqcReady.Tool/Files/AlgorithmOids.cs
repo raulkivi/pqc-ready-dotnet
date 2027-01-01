@@ -59,6 +59,12 @@ public static class AlgorithmOids
     public const string EcPublicKey = "1.2.840.10045.2.1";
     public const string Dsa = "1.2.840.10040.4.1";
 
+    /// <summary>PKCS#3 dhKeyAgreement.</summary>
+    public const string DhKeyAgreement = "1.2.840.113549.1.3.1";
+
+    /// <summary>X9.42 dhpublicnumber.</summary>
+    public const string DhPublicNumber = "1.2.840.10046.2.1";
+
     /// <summary>Keys whose OID alone names the parameter set; RSA, EC and DSA need the key itself.</summary>
     public static AlgorithmUse? PublicKey(string? oid) => oid is not null && PublicKeys.TryGetValue(oid, out var use) ? use : null;
 

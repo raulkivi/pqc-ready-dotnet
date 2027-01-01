@@ -182,7 +182,7 @@ Exit code 0 means the lookup found the algorithm; 3 means an unknown algorithm o
 - NIST IR 8547 final (2026-10-27): every quantum-vulnerable public-key algorithm, including RSA-3072, P-384 and Ed25519, is deprecated after 2030 and disallowed after 2035 (Table 2, signatures; Table 4, key establishment; `docs/sources/nist-ir-8547.txt`).
 - CNSA 2.0 in brief: AES-256, ML-KEM-1024, ML-DSA-87, LMS and XMSS for firmware and software signing, SHA-384 or SHA-512. SHA3-384 and SHA3-512 are allowed only for internal hardware integrity checks such as secure boot. Source: NSA CNSA 2.0 FAQ v2.2 (`docs/sources/CSI_CNSA_2.0_FAQ_v2.2.txt`).
 
-Ed25519, X25519 and P-256 are not CNSA-approved, and the advisory's inventory list names EdDSA and curves other than P-384 and P-521. PQC003, PQC006 and PQC012 therefore warn by default. X25519 and X448 have no NIST IR 8547 date: Table 4 covers SP 800-56A schemes, and SP 800-56A does not approve Curve25519 or Curve448. The interim is P-384 and RSA-3072, both still deprecated after 2030.
+Ed25519, X25519 and P-256 are not CNSA-approved, and the advisory's inventory list names EdDSA and curves other than P-384 and P-521. PQC003, PQC006 and PQC012 therefore warn by default. X25519 and X448 have no NIST IR 8547 date: Table 4 covers SP 800-56A schemes, and SP 800-56A does not approve Curve25519 or Curve448. The interim is P-384 and RSA-3072, both still deprecated after 2030. The deprecated Diffie-Hellman groups are in the "mitigated immediately" tier of the follow-up joint statement, so PQC015 is an error by default.
 
 Anthropic published [lattice papers](https://github.com/anthropics/formal-math/tree/main/lattices) on 2026-11-30 describing a quasi-polynomial-time quantum algorithm for certain module-lattice problems. The [CIRG assessment](https://cirg.org/statements/1/) of 2026-11-30 and [Cloudflare](https://blog.cloudflare.com/pq-is-still-safe/) find that the attack does not compromise ML-KEM or ML-DSA. CIRG recommends "the highest security level each application can support", which is the CNSA 2.0 set (PQC021).
 
@@ -204,6 +204,7 @@ The [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-
 | [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md) | ECC curve other than P-384 or P-521 | not CNSA 1.0 | warning | warning |
 | [PQC013](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC013.md) | AES key below 256 bits | not CNSA 1.0 | hidden | warning |
 | [PQC014](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC014.md) | DES, Triple DES and RC2 are not in CNSA 1.0 or 2.0 | not CNSA 1.0 | hidden | warning |
+| [PQC015](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC015.md) | Deprecated Diffie-Hellman group (RFC 5114 groups 22, 23, 24) | quantum-vulnerable | error | error |
 | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) | Post-quantum algorithm present | PQC inventory | hidden | hidden |
 | [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) | PQC parameter set below CNSA 2.0 | not CNSA 2.0 | info | warning |
 | [PQC022](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC022.md) | CNSA-approved algorithm present | CNSA-approved inventory | hidden | hidden |

@@ -31,7 +31,7 @@ public sealed class ShippedMetadataTests
     public void Every_descriptor_links_to_its_own_existing_rule_page()
     {
         var descriptors = Descriptors().ToList();
-        Assert.Equal(16, descriptors.Count);
+        Assert.Equal(17, descriptors.Count);
         foreach (var d in descriptors)
         {
             Assert.Equal($"https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/{d.Id}.md", d.HelpLinkUri);
@@ -117,7 +117,7 @@ public sealed class ShippedMetadataTests
     {
         foreach (var (id, severity) in ReadProfile("cnsa2-strict"))
         {
-            var expected = id switch { "PQC007" => "error", "PQC020" or "PQC022" => "silent", _ => "warning" };
+            var expected = id switch { "PQC007" or "PQC015" => "error", "PQC020" or "PQC022" => "silent", _ => "warning" };
             Assert.Equal(expected, severity);
         }
     }

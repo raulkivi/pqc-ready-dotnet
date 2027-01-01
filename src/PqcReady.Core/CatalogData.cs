@@ -9,6 +9,11 @@ internal static class CatalogData
     // No allowed source names X25519 or X448; they fail the CNSA 1.0 ECDH requirement they would have to meet.
     private static readonly Citation Cnsa1EcdhP384 = new(Sources.CnssPolicy15, "CNSA 1.0", "ECDH P-384");
 
+    private static readonly Citation DeprecatedDhGroups = new(
+        Sources.UsgFollowUpStatement,
+        Sources.UsgMitigateImmediately,
+        "Deprecated Diffie-Hellman groups (such as IKE groups 22, 23 and 24)");
+
     // The P-521 allowance is the advisory's inventory list; CNSS Policy 15 CNSA 1.0 names P-384 only.
     private static readonly AllowedCurves AdvisoryCurves = new(
         RuleIds.PQC012,
@@ -30,6 +35,12 @@ internal static class CatalogData
         // so the rows carry no NIST dates. Kept apart from ECDH so its dates and curve rule (PQC012) do not apply.
         new("X25519", "ECDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC006, Cnsa1EcdhP384, null, null),
         new("X448", "ECDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC006, Cnsa1EcdhP384, null, null),
+        // The RFC 5114 groups, by IKE group number; DhGroups holds their primes. IR 8547 Table 4 names no group and covers finite-field
+        // DH from 112 bits of strength, which group 22 does not reach, so the rows carry no NIST dates. Kept apart from DH so that
+        // the immediate tier has its own rule.
+        new("DH-Group-22", "FFDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC015, DeprecatedDhGroups, null, null),
+        new("DH-Group-23", "FFDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC015, DeprecatedDhGroups, null, null),
+        new("DH-Group-24", "FFDH", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC015, DeprecatedDhGroups, null, null),
         new("RSA-KeyTransport", "RSAES-OAEP", Primitive.KeyEstablishment, Classification.QuantumVulnerable, RuleIds.PQC001, new(Sources.NistIr8547, "Table 4", "RSA [SP80056B]"), 2030, 2035),
         new("AES", "AES", Primitive.BlockCipher, null, null, new(Sources.NistIr8547, "Table 6", "AES"), null, null),
         // IR 8547 Table 6 does not list DES, Triple DES or RC2; the rows cite the CNSA 1.0 cipher requirement they fail.

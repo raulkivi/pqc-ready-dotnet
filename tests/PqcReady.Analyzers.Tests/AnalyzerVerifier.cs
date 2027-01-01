@@ -45,6 +45,10 @@ internal static class AnalyzerVerifier
     internal static readonly ReferenceAssemblies BouncyCastle1 = Net48.AddPackages(
         ImmutableArray.Create(new PackageIdentity("Portable.BouncyCastle", "1.9.0")));
 
+    /// <summary>A 1.x release with the <c>rfc5114</c> fields of <c>DHStandardGroups</c>; 1.8.8 and later, 1.9.0 and 2.x have none.</summary>
+    internal static readonly ReferenceAssemblies BouncyCastle18 = Net80.AddPackages(
+        ImmutableArray.Create(new PackageIdentity("Portable.BouncyCastle", "1.8.5")));
+
     internal static readonly ReferenceAssemblies EdDsaPackages = Net80.AddPackages(
         ImmutableArray.Create(
             new PackageIdentity("BouncyCastle.Cryptography", "2.4.0"),
@@ -66,6 +70,9 @@ internal static class AnalyzerVerifier
     internal static Task VerifyAsync<TAnalyzer>(string source, params DiagnosticResult[] expected)
         where TAnalyzer : DiagnosticAnalyzer, new() =>
         VerifyAsync<TAnalyzer>(source, Net80, expected);
+
+    internal static DiagnosticResult Error(string id, params string[] arguments) =>
+        new DiagnosticResult(id, DiagnosticSeverity.Error).WithArguments(arguments);
 
     internal static DiagnosticResult Warning(string id, params string[] arguments) =>
         new DiagnosticResult(id, DiagnosticSeverity.Warning).WithArguments(arguments);

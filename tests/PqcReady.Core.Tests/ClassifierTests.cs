@@ -76,6 +76,27 @@ public class ClassifierTests
             Classifier.Classify(new AlgorithmUse("DSA")).Single().Message);
 
     [Theory]
+    [InlineData("DH-Group-22")]
+    [InlineData("DH-Group-23")]
+    [InlineData("DH-Group-24")]
+    public void DeprecatedDhGroupRows_CiteTheJointStatementAndHaveNoNistDates(string algorithm)
+    {
+        var row = Catalog.Find(algorithm)!;
+
+        Assert.Equal(
+            new Citation(Sources.UsgFollowUpStatement, "Most vulnerable, mitigate immediately", "Deprecated Diffie-Hellman groups (such as IKE groups 22, 23 and 24)"),
+            row.Citation);
+        Assert.Equal((Classification.QuantumVulnerable, Primitive.KeyEstablishment, "FFDH"), (row.Classification!.Value, row.Primitive, row.Family));
+        Assert.Equal((null, null), (row.DeprecatedAfter, row.DisallowedAfter));
+
+        var finding = Assert.Single(Classifier.Classify(new AlgorithmUse(algorithm)));
+        Assert.Equal("PQC015", finding.RuleId);
+        Assert.Equal(
+            $"'{algorithm}' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; no NIST IR 8547 transition date; mitigate immediately per the USG follow-up joint statement of 2026-12-30)",
+            finding.Message);
+    }
+
+    [Theory]
     [InlineData("X25519")]
     [InlineData("X448")]
     public void X25519X448Rows_CiteTheCnsa1EcdhRowAndHaveNoNistDates(string algorithm)

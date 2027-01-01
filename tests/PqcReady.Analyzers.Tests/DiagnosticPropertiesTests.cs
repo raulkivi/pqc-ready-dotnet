@@ -206,6 +206,24 @@ public class DiagnosticPropertiesTests
         Assert.False(properties.ContainsKey(P.DisallowedAfter));
     }
 
+    [Fact]
+    public async Task Pqc015_cites_the_joint_statement_and_no_nist_dates()
+    {
+        var properties = await PropertiesOf<DeprecatedDhGroupAnalyzer>(RuleIds.PQC015, "var g = Org.BouncyCastle.Crypto.Agreement.DHStandardGroups.rfc5114_2048_256;", BouncyCastle18);
+
+        AssertProperties(
+            properties,
+            (P.Algorithm, "DH-Group-24"),
+            (P.Family, "FFDH"),
+            (P.Primitive, nameof(Primitive.KeyEstablishment)),
+            (P.Classification, nameof(Classification.QuantumVulnerable)),
+            (P.CitationDocument, Sources.UsgFollowUpStatement),
+            (P.CitationTable, "Most vulnerable, mitigate immediately"),
+            (P.CitationRow, "Deprecated Diffie-Hellman groups (such as IKE groups 22, 23 and 24)"));
+        Assert.False(properties.ContainsKey(P.DeprecatedAfter));
+        Assert.False(properties.ContainsKey(P.DisallowedAfter));
+    }
+
     [Theory]
     [InlineData("SslProtocols.Tls12", "TLS", "1.2")]
     [InlineData("SslProtocols.Ssl3", "TLS", "SSL 3.0")]
