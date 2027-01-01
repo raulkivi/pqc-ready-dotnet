@@ -32,8 +32,6 @@ public class AlgorithmNameResolutionTests
         Verify<QuantumVulnerableAsymmetricAlgorithmAnalyzer>($"var r = {{|#0:CryptoConfig.CreateFromName(\"{name}\")|}};", Vulnerable("RSA"));
 
     [Theory]
-    [InlineData("DSA", "DSA")]
-    [InlineData("System.Security.Cryptography.DSA", "DSA")]
     [InlineData("ECDsa", "ECDSA")]
     [InlineData("ECDsaCng", "ECDSA")]
     [InlineData("System.Security.Cryptography.ECDsaCng", "ECDSA")]

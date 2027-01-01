@@ -28,7 +28,7 @@ internal static class ApiCatalog
 
     internal static readonly ApiRow[] Rows =
     {
-        // Quantum-vulnerable key factories (PQC001).
+        // Quantum-vulnerable key factories (PQC001; the catalog rows map DSA to PQC007).
         Create(Bcl + "RSA", "RSA", defaultBits: 2048, frameworkDefault: new FrameworkDefault("mscorlib", 1024)),
         Constructor(Bcl + "RSACryptoServiceProvider", "RSA", defaultBits: 1024),
         Constructor(Bcl + "RSACng", "RSA", defaultBits: 2048),

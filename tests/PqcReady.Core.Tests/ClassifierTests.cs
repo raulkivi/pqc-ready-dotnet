@@ -12,7 +12,7 @@ public class ClassifierTests
     [Fact] public void EdDsa() => Assert.Equal(new[] { "PQC003" }, Ids(new("EdDSA")));
     [Fact] public void X25519() => Assert.Equal(new[] { "PQC006" }, Ids(new("X25519")));
     [Fact] public void X448() => Assert.Equal(new[] { "PQC006" }, Ids(new("X448")));
-    [Fact] public void Dsa() => Assert.Equal(new[] { "PQC001" }, Ids(new("DSA")));
+    [Fact] public void Dsa() => Assert.Equal(new[] { "PQC007" }, Ids(new("DSA")));
     [Fact] public void DsaRowHasNoNistDates() => Assert.Equal((null, null), (Catalog.Find("DSA")!.DeprecatedAfter, Catalog.Find("DSA")!.DisallowedAfter));
     [Fact] public void Dh2048() => Assert.Equal(new[] { "PQC001", "PQC010" }, Ids(new("DH", KeySizeBits: 2048)));
     [Fact] public void EcdhP256() => Assert.Equal(new[] { "PQC001", "PQC012" }, Ids(new("ECDH", Curve: "P-256")));
@@ -72,7 +72,7 @@ public class ClassifierTests
     [Fact]
     public void QuantumVulnerableMessage_WithoutRowDates_NamesCnsaOnly() =>
         Assert.Equal(
-            "'DSA' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; no NIST IR 8547 transition date; listed in NSA PP-26-4956 action 1)",
+            "'DSA' is quantum-vulnerable (CNSS Policy 15 / CNSA 2.0 not approved; no NIST IR 8547 transition date; mitigate immediately per the USG follow-up joint statement of 2026-12-30)",
             Classifier.Classify(new AlgorithmUse("DSA")).Single().Message);
 
     [Theory]
@@ -114,7 +114,9 @@ public class ClassifierTests
     {
         const string Action1 = "Action 1: Inventory where cryptography is currently used";
         const string Action2 = "Action 2: Move TLS services to TLS 1.3 with approved crypto profiles";
-        Assert.Equal(new Citation(Sources.NsaCsaPp264956, Action1, "DSA"), Catalog.Find("DSA")!.Citation);
+        Assert.Equal(
+            new Citation(Sources.UsgFollowUpStatement, "Most vulnerable, mitigate immediately", "DSA (Digital Signature Algorithm)"),
+            Catalog.Find("DSA")!.Citation);
         Assert.Equal(new Citation(Sources.NsaCsaPp264956, Action1, "elliptic curves other than P-384 or P-521"), Classifier.Classify(new AlgorithmUse("ECDSA", Curve: "P-256"))[1].Citation);
         Assert.Equal(new Citation(Sources.NsaCsaPp264956, Action2, "TLS 1.3"), Catalog.Find("TLS")!.Citation);
         Assert.Equal(new Citation(Sources.NsaCsaPp264956, Action2, "TLS 1.3"), Classifier.Classify(new AlgorithmUse("TLS", ProtocolVersion: "1.2")).Single().Citation);

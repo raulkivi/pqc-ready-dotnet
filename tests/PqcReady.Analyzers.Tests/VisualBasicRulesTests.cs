@@ -39,6 +39,13 @@ public class VisualBasicRulesTests
         Warning(DiagnosticIds.PQC006, X25519X448AnalyzerTests.Text("X25519")).WithLocation(0));
 
     [Fact]
+    public Task Pqc007_Dsa_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<DsaAnalyzer>(
+        Body("Imports System.Security.Cryptography\n", "Dim d = {|#0:DSA.Create()|}"),
+        Net80,
+        new Microsoft.CodeAnalysis.Testing.DiagnosticResult(DiagnosticIds.PQC007, Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
+            .WithArguments(DsaAnalyzerTests.Text).WithLocation(0));
+
+    [Fact]
     public Task Pqc014_TripleDes_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<LegacyBlockCipherAnalyzer>(
         Body("Imports System.Security.Cryptography\n", "Dim d = {|#0:TripleDES.Create()|}"),
         Net80,

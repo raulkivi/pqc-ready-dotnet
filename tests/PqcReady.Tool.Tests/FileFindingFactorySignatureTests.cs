@@ -1,4 +1,5 @@
 using PqcReady.Core;
+using PqcReady.Tool.Analysis;
 using PqcReady.Tool.Files;
 using PqcReady.Tool.Model;
 
@@ -67,5 +68,31 @@ public sealed class FileFindingFactorySignatureTests
         var record = new SignatureRecord(Location, SignatureFileScanner.Authenticode, Problem: "unreadable");
 
         Assert.Empty(Factory().ForSignature(record));
+    }
+
+    // Certificates and key files take their severity from the analyzers, so DSA is an error there too.
+    [Fact]
+    public void A_dsa_certificate_key_is_pqc007_at_error_severity()
+    {
+        var factory = new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(AnalyzerDiscovery.FromPqcReadyAnalyzers()));
+        var certificate = new CertificateRecord(Location, "PEM", PublicKey: new AlgorithmUse("DSA", KeySizeBits: 2048));
+
+        var finding = Assert.Single(factory.ForCertificate(certificate));
+
+        Assert.Equal(RuleIds.PQC007, finding.RuleId);
+        Assert.Equal(FindingSeverity.Error, finding.Severity);
+        Assert.StartsWith("Certificate key: ", finding.Finding.Message);
+    }
+
+    [Fact]
+    public void A_dsa_key_file_is_pqc007_at_error_severity()
+    {
+        var factory = new FileFindingFactory(AnalyzerDiscovery.DefaultSeverities(AnalyzerDiscovery.FromPqcReadyAnalyzers()));
+        var key = new KeyRecord(Location, KeyKind.PublicKey, "PEM", new AlgorithmUse("DSA", KeySizeBits: 2048));
+
+        var finding = Assert.Single(factory.ForKey(key));
+
+        Assert.Equal(RuleIds.PQC007, finding.RuleId);
+        Assert.Equal(FindingSeverity.Error, finding.Severity);
     }
 }
