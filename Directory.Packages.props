@@ -7,10 +7,10 @@
   <ItemGroup>
     <!-- Analyzer stays on the oldest Roslyn that still restores cleanly so consumers on older SDKs and IDEs load it; the tool may use a newer one. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="4.8.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.*" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" Version="1.1.4" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.8.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.VisualBasic.Analyzer.Testing" Version="1.1.4" />
@@ -22,8 +22,8 @@
     <!-- Workspaces.MSBuild 5.x depends on Microsoft.Build.Framework; MSBuildLocator (MSBL001) requires it compile-time only so the SDK's MSBuild is loaded at run time. -->
     <PackageVersion Include="Microsoft.Build.Framework" Version="18.7.1" />
     <PackageVersion Include="Microsoft.NET.StringTools" Version="18.7.1" />
-    <PackageVersion Include="System.CommandLine" Version="3.0.0" />
-    <PackageVersion Include="JsonSchema.Net" Version="9.7.1" />
+    <PackageVersion Include="System.CommandLine" Version="3.0.1" />
+    <PackageVersion Include="JsonSchema.Net" Version="9.7.3" />
     <!-- samples/NetFramework only. -->
     <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
   </ItemGroup>
