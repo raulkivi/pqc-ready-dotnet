@@ -64,7 +64,7 @@ public static class MaterialComponents
             CryptoProperties: new CbomCryptoProperties(
                 "related-crypto-material",
                 RelatedCryptoMaterialProperties: new CbomRelatedCryptoMaterialProperties(
-                    key.Kind == KeyKind.PrivateKey ? "private-key" : "public-key",
+                    MaterialType(key.Kind),
                     algorithmRef,
                     key.Use?.KeySizeBits,
                     key.Format,
@@ -79,6 +79,14 @@ public static class MaterialComponents
     /// </summary>
     private static IEnumerable<LocatedFinding> FindingsFor(IReadOnlyList<LocatedFinding> findings, FindingOrigin origin, IReadOnlyList<FindingLocation> locations, params AlgorithmUse?[] uses) =>
         findings.Where(f => f.Origin == origin && locations.Contains(f.Location) && uses.Contains(f.Use));
+
+    // The CycloneDX 1.7 type enum has no value for key-agreement parameters.
+    private static string MaterialType(KeyKind kind) => kind switch
+    {
+        KeyKind.PrivateKey => "private-key",
+        KeyKind.PublicKey => "public-key",
+        _ => "other",
+    };
 
     private static string? Format(DateTimeOffset? value) =>
         value?.UtcDateTime.ToString(DateFormat, CultureInfo.InvariantCulture);

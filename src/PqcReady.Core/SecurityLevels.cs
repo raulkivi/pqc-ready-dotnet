@@ -17,6 +17,9 @@ public static class SecurityLevels
     private static SecurityLevelRow Modulus(string algorithm, int bits, int classical) =>
         new(new AlgorithmUse(algorithm, KeySizeBits: bits), classical, null, new(Sources.Sp80057Part1, "Table 2", $"IFC k / FFC L = {bits}"));
 
+    // A named group fixes its modulus, so the use states no key size.
+    private static SecurityLevelRow Group(string algorithm) => Modulus(algorithm, 2048, 112) with { Match = new AlgorithmUse(algorithm) };
+
     private static readonly SecurityLevelRow[] Data =
     {
         Aes(128, 1),
@@ -67,6 +70,9 @@ public static class SecurityLevels
         Modulus("DH", 3072, 128),
         Modulus("DH", 7680, 192),
         Modulus("DH", 15360, 256),
+        // Group 22 (L = 1024) is below 112 bits, the lowest strength listed here, so its classical level stays unknown.
+        Group("DH-Group-23"),
+        Group("DH-Group-24"),
         Modulus("DSA", 2048, 112),
         Modulus("DSA", 3072, 128),
     };

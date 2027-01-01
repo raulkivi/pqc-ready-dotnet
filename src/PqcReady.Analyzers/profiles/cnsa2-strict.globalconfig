@@ -1,4 +1,4 @@
-# Strict CNSA 2.0 profile: PQC007 is an error, the PQC020 and PQC022 inventories are silent, every other rule warns.
+# Strict CNSA 2.0 profile: PQC007 and PQC015 are errors, the PQC020 and PQC022 inventories are silent, every other rule warns.
 # Package-shipped levels sit below the consumer's (100) so a consumer's own config wins.
 is_global = true
 global_level = 50
@@ -15,6 +15,7 @@ dotnet_diagnostic.PQC011.severity = warning
 dotnet_diagnostic.PQC012.severity = warning
 dotnet_diagnostic.PQC013.severity = warning
 dotnet_diagnostic.PQC014.severity = warning
+dotnet_diagnostic.PQC015.severity = error
 dotnet_diagnostic.PQC020.severity = silent
 dotnet_diagnostic.PQC021.severity = warning
 dotnet_diagnostic.PQC022.severity = silent

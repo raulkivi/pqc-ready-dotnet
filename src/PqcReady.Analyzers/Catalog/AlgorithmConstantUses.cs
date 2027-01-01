@@ -76,7 +76,8 @@ internal static class AlgorithmConstantUses
         }
     }
 
-    private static bool IsSelected(IOperation constant)
+    /// <summary>True when the value is stored, returned or passed on; false when it is compared, named or asked for a member.</summary>
+    internal static bool IsSelected(IOperation constant)
     {
         var parent = constant.Parent;
         while (parent is IConversionOperation or IParenthesizedOperation)

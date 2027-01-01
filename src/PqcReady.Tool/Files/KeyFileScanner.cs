@@ -28,7 +28,7 @@ public static class KeyFileScanner
         ["RSA PUBLIC KEY"] = KeyKind.PublicKey,
     };
 
-    private static readonly Func<PemBlocks.Block, AlgorithmUse?>[] Importers = [Rsa, Ecc, MlDsa, MlKem];
+    private static readonly Func<PemBlocks.Block, AlgorithmUse?>[] Importers = [Rsa, Ecc, MlDsa, MlKem, DhGroupReader.OfKey];
 
     public static IReadOnlyList<KeyRecord> Scan(string fullPath, FindingLocation location)
     {
@@ -39,9 +39,11 @@ public static class KeyFileScanner
             return keyOnly ? [new KeyRecord(location, KindFromExtension(fullPath), "unknown", null, UnsupportedFormat)] : [];
         }
 
-        var records = PemBlocks.Read(bytes)
+        var blocks = PemBlocks.Read(bytes);
+        var records = blocks
             .Where(block => KeyLabels.ContainsKey(block.Label))
             .Select(block => Describe(block, location))
+            .Concat(DeprecatedParameters(blocks, location))
             .ToList();
         if (records.Count == 0 && keyOnly)
         {
@@ -65,6 +67,13 @@ public static class KeyFileScanner
         var use = Importers.Select(import => TryImport(import, block)).FirstOrDefault(found => found is not null);
         return new KeyRecord(location, kind, "PEM", use, use is null ? UnsupportedAlgorithm : null);
     }
+
+    // Parameters are not a key, so they are listed only for a group that has a finding.
+    private static IEnumerable<KeyRecord> DeprecatedParameters(IEnumerable<PemBlocks.Block> blocks, FindingLocation location) =>
+        blocks.Where(DhGroupReader.IsParameters)
+            .Select(DhGroupReader.OfParameters)
+            .OfType<AlgorithmUse>()
+            .Select(use => new KeyRecord(location, KeyKind.Parameters, "PEM", use));
 
     private static KeyKind KindFromExtension(string path) =>
         string.Equals(Path.GetExtension(path), ".pub", StringComparison.OrdinalIgnoreCase) ? KeyKind.PublicKey : KeyKind.PrivateKey;

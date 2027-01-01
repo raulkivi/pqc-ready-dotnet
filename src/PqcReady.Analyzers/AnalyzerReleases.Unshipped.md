@@ -6,3 +6,4 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 PQC007 | PqcReady.QuantumVulnerable | Error | DSA is quantum-vulnerable and should be mitigated immediately
+PQC015 | PqcReady.QuantumVulnerable | Error | Deprecated Diffie-Hellman group (RFC 5114 groups 22, 23, 24)

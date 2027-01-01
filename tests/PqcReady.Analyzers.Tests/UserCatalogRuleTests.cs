@@ -57,6 +57,12 @@ public class UserCatalogRuleTests
 
     private static DiagnosticResult Pqc001(int location = 0) => new DiagnosticResult(DiagnosticIds.PQC001, DiagnosticSeverity.Warning).WithLocation(location);
 
+    [Fact]
+    public Task DhGroupWrapper_ReportsPqc015() => Verify<DeprecatedDhGroupAnalyzer>(
+        "<api type=\"Acme.Cipher\" constructor=\"true\" algorithm=\"DH-Group-24\" />",
+        "var c = {|#0:new Acme.Cipher()|};",
+        Error(DiagnosticIds.PQC015, DeprecatedDhGroupAnalyzerTests.Text("DH-Group-24")).WithLocation(0));
+
     private static DiagnosticResult Pqc010(string text) => Info(DiagnosticIds.PQC010, text).WithLocation(0);
 
     [Theory]

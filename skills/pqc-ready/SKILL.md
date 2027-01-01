@@ -58,7 +58,7 @@ Classification ids:
 
 | Id | Meaning |
 |---|---|
-| `quantum-vulnerable` | Quantum-vulnerable asymmetric algorithm, certificate key, EdDSA, DSA, X25519 or X448. |
+| `quantum-vulnerable` | Quantum-vulnerable asymmetric algorithm, certificate key, EdDSA, DSA, X25519, X448 or deprecated Diffie-Hellman group. |
 | `legacy-tls` | Legacy TLS protocol version. |
 | `not-cnsa1` | Not CNSA 1.0. |
 | `not-cnsa2` | Not CNSA 2.0. |
@@ -74,7 +74,7 @@ pqc-ready catalog <algorithm> [--key-size N] [--curve NAME] [--hash-bits N] [--p
 ```
 
 - `pqc-ready catalog` lists every catalog row.
-- Algorithm names are the catalog names: RSA, ECDSA, EdDSA, DSA, DH, ECDH, X25519, X448, RSA-KeyTransport, AES, DES, 3DES, RC2, SHA-2, SHA-3, SHA-1, MD5, ML-KEM, ML-DSA, SLH-DSA, LMS, XMSS, TLS.
+- Algorithm names are the catalog names: RSA, ECDSA, EdDSA, DSA, DH, DH-Group-22, DH-Group-23, DH-Group-24, ECDH, X25519, X448, RSA-KeyTransport, AES, DES, 3DES, RC2, SHA-2, SHA-3, SHA-1, MD5, ML-KEM, ML-DSA, SLH-DSA, LMS, XMSS, TLS.
 - An unknown algorithm exits 3.
 
 Examples:
@@ -113,6 +113,7 @@ Each rule page has the full finding, classification and limits.
 | PQC012 | ECC curve other than P-384 or P-521 (ECDSA and ECDH). | `not-cnsa1` | `ECDsa.Create(ECCurve.NamedCurves.nistP384)`. P-384 is the CNSA 1.0 interim, deprecated after 2030; migrate to ML-DSA or ML-KEM. | [PQC012](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC012.md) |
 | PQC013 | AES key below 256 bits, through .NET or Bouncy Castle. | `not-cnsa1` | `aes.KeySize = 256`; for `AesGcm` and `AesCcm` use a 32-byte key (`RandomNumberGenerator.GetBytes(32)`). | [PQC013](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC013.md) |
 | PQC014 | DES, Triple DES or RC2, in code or in `web.config` (`machineKey`, WCF `algorithmSuite`). | `not-cnsa1` | `Aes.Create()` with `aes.KeySize = 256`; existing data must be decrypted and encrypted again. | [PQC014](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC014.md) |
+| PQC015 | The RFC 5114 Diffie-Hellman groups (IKE groups 22, 23 and 24): Bouncy Castle `DHStandardGroups.rfc5114_*`, `new DHParameters` with one of their primes as a constant, or PEM DH parameters and keys. An error by default: the US Government joint statement of 2026-12-30 says to mitigate them immediately. | `quantum-vulnerable` | Use ML-KEM (`MLKem.GenerateKey(MLKemAlgorithm.MLKem1024)`). Where ML-KEM is impractical today, use ECDH on P-384, or a finite-field group of 3072 bits or more such as `ffdhe3072` (RFC 7919). | [PQC015](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC015.md) |
 | PQC020 | Post-quantum algorithm present (`MLDsa`, `MLKem`, `SlhDsa`, `CompositeMLDsa`). | `pqc-inventory` | No fix; this is an inventory entry. The CBOM lists it regardless of severity. | [PQC020](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC020.md) |
 | PQC021 | ML-DSA or ML-KEM parameter set below the CNSA 2.0 set (`MLDsa44`, `MLDsa65`, `MLKem512`, `MLKem768`), and every SLH-DSA parameter set. | `pqc-below-cnsa2` or `not-cnsa2` | `MLKem.GenerateKey(MLKemAlgorithm.MLKem1024)` and `MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87)`. | [PQC021](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC021.md) |
 | PQC022 | CNSA-approved algorithm present (AES-256, SHA-384, SHA-512). | `cnsa-approved` | No fix; this is an inventory entry. The CBOM lists it regardless of severity. | [PQC022](https://github.com/raulkivi/pqc-ready-dotnet/blob/main/docs/rules/PQC022.md) |

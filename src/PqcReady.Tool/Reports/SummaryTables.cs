@@ -110,11 +110,18 @@ public static class SummaryTables
                 .Select(k => (IReadOnlyList<string>)
                 [
                     k.Location.Path,
-                    k.Kind == KeyKind.PrivateKey ? "private" : "public",
+                    KindName(k.Kind),
                     k.Use is { } use ? AlgorithmNames.Name(use) : string.Empty,
                     k.Problem ?? RulesAt(findings, k.Location, FindingOrigin.Key),
                 ])
                 .ToList());
+
+    private static string KindName(KeyKind kind) => kind switch
+    {
+        KeyKind.PrivateKey => "private",
+        KeyKind.PublicKey => "public",
+        _ => "parameters",
+    };
 
     private static List<IReadOnlyList<string>> Rows(IEnumerable<LocatedFinding> findings) =>
         findings

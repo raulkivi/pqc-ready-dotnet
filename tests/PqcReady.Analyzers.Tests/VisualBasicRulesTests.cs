@@ -52,6 +52,12 @@ public class VisualBasicRulesTests
         Hidden(DiagnosticIds.PQC014, LegacyBlockCipherAnalyzerTests.Text).WithLocation(0));
 
     [Fact]
+    public Task Pqc015_NamedGroup_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<DeprecatedDhGroupAnalyzer>(
+        Body("Imports Org.BouncyCastle.Crypto.Agreement\n", "Dim g = {|#0:DHStandardGroups.rfc5114_2048_224|}"),
+        BouncyCastle18,
+        Error(DiagnosticIds.PQC015, DeprecatedDhGroupAnalyzerTests.Text("DH-Group-23")).WithLocation(0));
+
+    [Fact]
     public Task Pqc004_ProtocolInObjectInitializer_Reports() => VisualBasicAnalyzerVerifier.VerifyAsync<LegacyTlsProtocolAnalyzer>(
         Body("Imports System.Net.Http\nImports System.Security.Authentication\n", "Dim h = New HttpClientHandler With {.SslProtocols = {|#0:SslProtocols.Tls12|}}"),
         Net80,
